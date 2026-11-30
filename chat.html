@@ -136,6 +136,58 @@ var CFG=window.ALHAMRA_CHAT||{};
 var history=[];      /* শুধু ব্রাউজারের মেমোরিতে; বেতনের তথ্য এখানে রাখা হয় না */
 var busy=false;
 
+/* ---------- AI চ্যাট ইতিহাস সংরক্ষণ (নতুন) ----------
+   প্রতিটি প্রশ্ন-উত্তর জোড়া Firebase-এর আলাদা পথ aiChatHistory/messages-এ জমা হয়।
+   * শুধু নতুন রেকর্ড লেখা যায়; পড়া, বদলানো, মোছা শুধু অ্যাডমিন (Firebase Rules দেখুন)।
+   * সংরক্ষণ ব্যর্থ হলেও চ্যাটবটের উত্তর দেওয়া কখনো থামে না (সবকিছু try/catch-এ)।
+   * বেতন-যাচাই ফরমের তথ্য (/verify-fee) ও বেতনের খতিয়ান কখনোই সংরক্ষণ করা হয় না। */
+var LOG_DB="https://madrasa-admission-system-default-rtdb.firebaseio.com";
+var LOG_PATH="/aiChatHistory/messages/";
+function rid(n){var a="abcdefghijklmnopqrstuvwxyz0123456789",o="";try{var u=new Uint8Array(n);crypto.getRandomValues(u);for(var i=0;i<n;i++)o+=a[u[i]%36]}catch(e){for(var j=0;j<n;j++)o+=a[Math.floor(Math.random()*36)]}return o}
+function newConvId(){return "c"+Date.now().toString(36)+rid(8)}
+function store(kind,key,make){
+  try{var st=window[kind];var v=st.getItem(key);if(v)return v;v=make();st.setItem(key,v);return v}catch(e){return make()}
+}
+var visitorId=store("localStorage","alhamra_chat_uid",function(){return "u"+rid(14)});    /* এই ব্রাউজারের বেনামী পরিচয় */
+var sessionId=store("sessionStorage","alhamra_chat_sid",function(){return "s"+rid(14)});   /* এই ট্যাব/সেশন */
+var convId=newConvId();                                                                   /* বর্তমান কথোপকথন */
+var convSeq=0;
+function msgKey(){return Date.now().toString(36).padStart(9,"0")+"_"+rid(6)}              /* সময় অনুযায়ী সাজানো, ডুপ্লিকেট-নিরাপদ */
+function clip(s,n){s=String(s==null?"":s);return s.length>n?s.slice(0,n):s}
+function saveLog(rec){
+  try{
+    var key=rec.id,url=LOG_DB+LOG_PATH+key+".json",body=JSON.stringify(rec),tries=0;
+    (function go(){
+      tries++;
+      fetch(url,{method:"PUT",headers:{"Content-Type":"application/json"},body:body})
+        .then(function(r){
+          /* ২xx = সংরক্ষিত; ৪০১/৪০৩ = ইতিমধ্যে আছে বা অনুমতি নেই (আবার চেষ্টা অর্থহীন) */
+          if(!r.ok&&r.status>=500&&tries<3)setTimeout(go,1500*tries);
+        })
+        .catch(function(){if(tries<3)setTimeout(go,1500*tries)});
+    })();
+  }catch(e){}
+}
+function logExchange(userText,ansText,status,data,errText){
+  try{
+    data=data||{};
+    var id=msgKey();
+    var rec={
+      id:id,conversationId:convId,sessionId:sessionId,userId:visitorId,userName:"Guest",
+      seq:++convSeq,
+      userMessage:clip(userText,2000),
+      aiResponse:clip(ansText,8000),
+      status:status,
+      provider:clip(data.provider||data.model||data.source||data.ai||"unknown",40),
+      device:(/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent||"")?"mobile":"desktop"),
+      timestamp:{".sv":"timestamp"}
+    };
+    if(data.action)rec.action=clip(data.action,40);
+    if(errText)rec.errorMessage=clip(errText,300);
+    saveLog(rec);
+  }catch(e){}
+}
+
 var SUGS=[
  ["🏫","মাদ্রাসার পরিচিতি জানতে চাই।"],
  ["📝","ভর্তি কীভাবে হতে পারবে?"],
@@ -235,16 +287,21 @@ async function send(text){
   try{
     var r=await post("/",{message:text,history:history.slice(-10)});
     typing.remove();
-    if(!r.ok){addBot(r.data.error||"AI উত্তর দিতে পারছে না। আবার চেষ্টা করুন।",true)}
+    if(!r.ok){
+      var em=r.data.error||"AI উত্তর দিতে পারছে না। আবার চেষ্টা করুন।";
+      addBot(em,true);
+      logExchange(text,em,"error",r.data,"HTTP "+r.status);
+    }
     else{
       var ans=r.data.answer||"উত্তর পাওয়া যায়নি।";
       addBot(ans);
+      logExchange(text,ans,r.data.answer?"ok":"error",r.data,r.data.answer?"":"empty answer");
       history.push({role:"user",text:text});
       if(r.data.action==="fee_verify"){showFeeForm()}
       else history.push({role:"model",text:ans});
       if(history.length>20)history=history.slice(-20);
     }
-  }catch(e){typing.remove();addBot(netError(e),true)}
+  }catch(e){typing.remove();var ne=netError(e);addBot(ne,true);logExchange(text,ne,"error",null,(e&&e.name)||"network")}
   busy=false;sendBtn.disabled=false;q.focus();
 }
 
@@ -281,7 +338,7 @@ function showLedger(d){
 }
 
 /* ---------- নিয়ন্ত্রণ ---------- */
-function reset(){history=[];welcome();chat.scrollTop=0;q.focus()}
+function reset(){history=[];convId=newConvId();convSeq=0;welcome();chat.scrollTop=0;q.focus()}
 $("newBtn").addEventListener("click",reset);
 $("clearBtn").addEventListener("click",function(){if(!wrap.querySelector(".row")||confirm("পুরো চ্যাট মুছে ফেলবেন?"))reset()});
 sendBtn.addEventListener("click",function(){send(q.value)});
