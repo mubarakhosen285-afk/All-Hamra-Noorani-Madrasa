@@ -6,7 +6,7 @@
    - শুধু অ্যাপের কাঠামো (HTML, CSS, লোগো, আইকন, ফন্ট, Firebase SDK কোড) ক্যাশ হয়।
    - নতুন সংস্করণ দিলে নিচের VERSION বদলান।
    ===================================================================== */
-const VERSION = 'v1.7.1';
+const VERSION = 'v1.7.2';
 const SHELL_CACHE = 'alhamra-shell-' + VERSION;
 const RUNTIME_CACHE = 'alhamra-runtime-' + VERSION;
 
@@ -31,6 +31,7 @@ const SHELL_FILES = [
   'chat-config.js',
   'mobile-fit.css',
   'site-extras.js',
+  'identity-guard.js',
   'nav-restore.js',
   'pwa-config.js',
   'icons/icon-192.png',

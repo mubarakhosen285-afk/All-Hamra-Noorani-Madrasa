@@ -2032,6 +2032,18 @@
             overflow-y: auto;
         }
         .visitorGate.hidden { display: none; }
+        .gateSkip {
+            display: block; width: 100%; margin-top: 10px; padding: 11px 12px;
+            border: 0; border-radius: 12px; background: transparent; color: var(--muted);
+            font: 700 .92rem "Hind Siliguri", sans-serif; cursor: pointer; text-decoration: underline;
+        }
+        .gateSkip:hover { color: var(--deep); }
+        .gateSkip:focus-visible { outline: 3px solid #c9a227; outline-offset: 2px; }
+        .identity-guest-btn {
+            display: block; width: 100%; margin-top: 10px; padding: 12px 14px; border: 0;
+            border-radius: 12px; background: #0f3d2e; color: #fff;
+            font: 700 1rem "Hind Siliguri", sans-serif; cursor: pointer;
+        }
         .visitorGateBox {
             width: min(520px, 100%);
             max-height: 92vh;
@@ -2292,13 +2304,14 @@
     <meta name="theme-color" content="#0f3d2e">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-title" content="আল হামরা মাদ্রাসা">
+    <meta name="apple-mobile-web-app-title" content="আল হামরা নূরানী মাদ্রাসা">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
     <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
     <script src="nav-restore.js"></script>
 <script src="pwa-config.js" defer></script>
     <script src="pwa.js" defer></script>
+<script src="identity-guard.js"></script>
 </head>
 
 
@@ -2334,6 +2347,7 @@
                 <button type="button" class="gateBack" id="gateBack" style="display:none">← আগের ধাপ</button>
                 <button type="button" class="gateNext" id="gateNext" disabled>পরবর্তী ধাপ →</button>
             </div>
+            <button type="button" class="gateSkip" id="gateSkip">এড়িয়ে যান</button>
             <p style="font-size:.72rem;color:var(--muted);margin:14px 0 0">শিক্ষার্থীর তথ্য খুঁজে পেতে সঠিক শ্রেণি ও নাম নির্বাচন করুন।</p>
         </div>
     </div>
@@ -2808,7 +2822,7 @@
 
                         <div>
                             <h3>আপনার মতামত জানান</h3>
-                            <p>মাদ্রাসা সম্পর্কে আপনার পরামর্শ বা মতামত এখানে লিখুন।</p>
+                            <p>এই সাইটে আরো কি কি সুবিধা যুক্ত করা যায় সে সম্পর্কে জানাতে পারেন</p>
                         </div>
 
                     </div>
@@ -3940,6 +3954,8 @@
             cls
         ) => {
 
+            if (window.AhnmIdentity && !window.AhnmIdentity.ensure()) return;
+
             const s =
                 findStudent(
                     roll,
@@ -4753,6 +4769,11 @@
                 if (localStorage.getItem("ahnm_visitor_entry_done") === "yes" && localStorage.getItem("ahnm_visitor_entry_data")) {
                     gate.classList.add("hidden");
                 }
+                // "এড়িয়ে যান" চাপা হলে এই ভিজিটে আর জোর করে ফরম দেখাবে না
+                // (অন্য পেজ থেকে "পরিচয় দিন" চাপলে ?identify=1 দিয়ে আবার খুলবে)
+                if (sessionStorage.getItem("ahnm_visitor_entry_skipped") === "yes" && !/[?&]identify=1/.test(location.search)) {
+                    gate.classList.add("hidden");
+                }
             } catch (storageError) {
                 console.warn("Visitor information storage is unavailable:", storageError);
             }
@@ -4941,6 +4962,13 @@
                     }
                     gate.classList.add("hidden");
                     document.body.style.overflow = "";
+                    try { sessionStorage.removeItem("ahnm_visitor_entry_skipped"); } catch (_) {}
+                    document.dispatchEvent(new Event("ahnm:identity-saved"));
+                    // অন্য পেজ থেকে এসে থাকলে সেই পেজে ফিরে যান
+                    const backPage = new URLSearchParams(location.search).get("back") || "";
+                    if (/^(results|routine|class-c[0-3])\.html$/.test(backPage)) {
+                        location.href = backPage;
+                    }
                 }
             });
 
@@ -4953,6 +4981,26 @@
                 document.body.style.overflow = "hidden";
                 showStep(1);
             }
+
+            // "এড়িয়ে যান" — পরিচয় না দিয়েই সাইট দেখা
+            document.getElementById("gateSkip").addEventListener("click", () => {
+                try { sessionStorage.setItem("ahnm_visitor_entry_skipped", "yes"); } catch (_) {}
+                gate.classList.add("hidden");
+                document.body.style.overflow = "";
+                document.dispatchEvent(new Event("ahnm:identity-skipped"));
+            });
+
+            // পরে "পরিচয় দিন" চাপলে ফরম আবার খোলার জন্য
+            window.ahnmOpenVisitorGate = function () {
+                selectedRelation = ""; selectedRelationDetail = ""; selectedClass = ""; selectedStudent = null;
+                visitorNameInput.value = ""; otherInput.value = "";
+                next.textContent = "পরবর্তী ধাপ →";
+                showStep(1);
+                gate.classList.remove("hidden");
+                document.body.style.overflow = "hidden";
+                const m = document.getElementById("visitorIdentityModal");
+                if (m) { m.classList.remove("show"); m.setAttribute("aria-hidden", "true"); }
+            };
         })();
 
         /* =====================================================
@@ -4979,10 +5027,21 @@
             function updateStudentCard() {
                 if (!studentCard) return;
                 const record = getRecord();
+                const guestAction = studentCard.querySelector(".vsc-action");
+                const guestLabel = studentCard.querySelector(".vsc-label");
                 if (!record || !record.studentName) {
-                    studentCard.style.display = "none";
+                    // পরিচয় দেওয়া হয়নি — সাধারণ ভিজিটরের জন্য "পরিচয় দিন" কার্ড
+                    document.getElementById("visitorStudentCardName").textContent = "আপনার পরিচয় দেওয়া হয়নি";
+                    document.getElementById("visitorStudentCardMeta").textContent = "পরিচয় দিয়ে সঠিক শিক্ষার্থী সম্পর্কে জানুন";
+                    if (guestLabel) guestLabel.textContent = "পরিচয় দিন";
+                    if (guestAction) guestAction.textContent = "পরিচয় দিন ›";
+                    studentCard.dataset.guest = "yes";
+                    studentCard.style.display = "block";
                     return;
                 }
+                studentCard.dataset.guest = "";
+                if (guestLabel) guestLabel.textContent = "আপনি যে শিক্ষার্থীর পরিচয়ে প্রবেশ করেছেন";
+                if (guestAction) guestAction.textContent = "বিস্তারিত দেখুন ›";
                 document.getElementById("visitorStudentCardName").textContent = safeValue(record.studentName);
                 document.getElementById("visitorStudentCardMeta").textContent = "শ্রেণি: " + safeValue(record.className) + "  •  রোল: " + safeValue(record.studentRoll);
                 studentCard.style.display = "block";
@@ -4992,7 +5051,12 @@
                 const record = getRecord();
                 if (!record) {
                     const empty = document.createElement("div"); empty.className = "identity-empty";
-                    empty.textContent = "এই ব্রাউজারে আপনার পরিচয়ের তথ্য পাওয়া যায়নি।"; content.appendChild(empty);
+                    empty.innerHTML = "<strong>আপনার পরিচয় দেওয়া হয়নি।</strong><br>পরিচয় দিয়ে সঠিক শিক্ষার্থী সম্পর্কে জানুন।"; content.appendChild(empty);
+                    const giveBtn = document.createElement("button");
+                    giveBtn.type = "button"; giveBtn.className = "identity-guest-btn";
+                    giveBtn.textContent = "🪪 পরিচয় দিন";
+                    giveBtn.addEventListener("click", () => { closeIdentity(); window.ahnmOpenVisitorGate && window.ahnmOpenVisitorGate(); });
+                    content.appendChild(giveBtn);
                 } else {
                     addRow("আপনার নাম", safeValue(record.visitorName));
                     addRow("শিক্ষার্থীর সঙ্গে সম্পর্ক", record.relation === "অন্যান্য" ? "" + safeValue(record.relationDetail) : safeValue(record.relation));
@@ -5052,8 +5116,15 @@
             }
             function closeIdentity() { modal.classList.remove("show"); modal.setAttribute("aria-hidden", "true"); document.body.style.overflow = ""; }
             link.addEventListener("click", e => { e.preventDefault(); openIdentity(); });
-            studentCard?.addEventListener("click", openIdentity);
+            studentCard?.addEventListener("click", () => {
+                if (studentCard.dataset.guest === "yes") {
+                    if (window.ahnmOpenVisitorGate) window.ahnmOpenVisitorGate(); else openIdentity();
+                    return;
+                }
+                openIdentity();
+            });
             updateStudentCard();
+            document.addEventListener("ahnm:identity-saved", updateStudentCard);
             modal.querySelectorAll("[data-identity-close]").forEach(el => el.addEventListener("click", closeIdentity));
             document.addEventListener("keydown", e => { if (e.key === "Escape") closeIdentity(); });
         })();

@@ -866,6 +866,7 @@
     <link rel="stylesheet" href="design-upgrade.css">
     <link rel="stylesheet" href="mobile-fit.css">
 <script src="nav-restore.js"></script>
+<script src="identity-guard.js"></script>
 </head>
 
 <body>
@@ -1733,6 +1734,7 @@
         ========================== */
 
         function openStudentByRoll(roll) {
+        if (window.AhnmIdentity && !window.AhnmIdentity.ensure()) return;
 
             const student =
                 students.find(
