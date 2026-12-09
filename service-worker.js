@@ -6,7 +6,7 @@
    - শুধু অ্যাপের কাঠামো (HTML, CSS, লোগো, আইকন, ফন্ট, Firebase SDK কোড) ক্যাশ হয়।
    - নতুন সংস্করণ দিলে নিচের VERSION বদলান।
    ===================================================================== */
-const VERSION = 'v1.7.2';
+const VERSION = 'v1.7.5'; // v1.7.5: হাজিরা খাতা পেজ নতুন হয়েছে (দিনের + মাসিক হাজিরা) — hajira.html নতুন করে ক্যাশ হবে।
 const SHELL_CACHE = 'alhamra-shell-' + VERSION;
 const RUNTIME_CACHE = 'alhamra-runtime-' + VERSION;
 
@@ -33,6 +33,8 @@ const SHELL_FILES = [
   'site-extras.js',
   'identity-guard.js',
   'nav-restore.js',
+  'bottom-nav.js',
+  'hajira.html',
   'pwa-config.js',
   'icons/icon-192.png',
   'icons/icon-512.png',

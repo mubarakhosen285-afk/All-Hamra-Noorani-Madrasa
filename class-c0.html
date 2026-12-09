@@ -635,6 +635,7 @@
             font-weight: 800;
         }
 
+        .statusNone{display:inline-block;padding:3px 6px;border-radius:7px;font-weight:700;white-space:nowrap;background:#eee;color:#666;}
         .statusPaid,
         .statusDue {
             display: inline-block;
@@ -1116,7 +1117,9 @@
             query,
             orderByKey,
             startAt,
-            endAt
+            endAt,
+            push,
+            set
         } from "https://www.gstatic.com/firebasejs/12.17.1/firebase-database.js";
 
 
@@ -2130,6 +2133,8 @@
             let totalDue = 0;
 
             let rows = "";
+            let startMonth = 0;
+            if (student.admissionDate) { var __opAd = new Date(student.admissionDate); if (!isNaN(__opAd.getTime())) { if (__opAd.getFullYear() === year) { startMonth = __opAd.getMonth(); } else if (__opAd.getFullYear() > year) { startMonth = endMonth + 1; } } }
 
 
             /* January → Current month */
@@ -2144,19 +2149,11 @@
 
             ) {
 
-                const paid =
-                    paidFor(
-                        fees,
-                        months[monthIndex],
-                        year
-                    );
+                const applicable = monthIndex >= startMonth;
+                const paid = applicable ? paidFor(fees, months[monthIndex], year) : 0;
 
 
-                const due =
-                    Math.max(
-                        0,
-                        monthlyFee - paid
-                    );
+                const due = applicable ? Math.max(0, monthlyFee - paid) : 0;
 
 
                 totalPaid += paid;
@@ -2200,7 +2197,9 @@
                         <td>
 
                             ${
-                                due <= 0
+                                !applicable
+                  ? `<span class="statusNone">প্রযোজ্য নয়</span>`
+                  : due <= 0
 
                                     ? `
 
@@ -2232,8 +2231,7 @@
             }
 
 
-            const monthCount =
-                endMonth + 1;
+            const monthCount = Math.max(0, endMonth - startMonth + 1);
 
 
             const totalExpected =
@@ -2244,7 +2242,8 @@
 
             ledgerArea.innerHTML = `
 
-                <div class="summaryGrid">
+                <div id="opStatusArea"></div>
+                  <div class="summaryGrid">
 
                     <div class="sumCard">
 
@@ -2302,11 +2301,14 @@
 
                         </span>
 
+                            <div id="opDuePaySlot"></div>
+
                     </div>
 
                 </div>
 
 
+                
                 <div class="ledgerScroll">
 
                     <table class="ledger">
@@ -2358,6 +2360,10 @@
                 </p>
 
             `;
+
+            window.__onlinePayDue = totalDue;
+            window.__onlinePayYear = year;
+            if (typeof refreshOnlinePayArea === "function") { refreshOnlinePayArea(); }
 
         }
 
@@ -2531,8 +2537,445 @@
 
         load();
 
-    </script>
+    
+        /* =====================================================
+           ONLINE PAYMENT — অনলাইন বেতন পরিশোধ আবেদন (নতুন)
+           - আবেদন যায় আলাদা পাথ onlinePayments-এ। মূল fee: রেকর্ডে
+             কিছু লেখা হয় না, কোনো স্বয়ংক্রিয় জমা হয় না।
+           - পরিচয় নেওয়া হয় window.__selectedStudent থেকে, যা
+             নাম+মোবাইল যাচাইয়ের পর সেট করা হয়। অভিভাবকের
+             টাইপ করা নাম/রোল থেকে নয়।
+           - বিকাশ নম্বর ও চালু/বন্ধ: onlinePaymentSettings থেকে
+             পড়া হয় (অ্যাডমিন প্যানেলে সেট করা হয়)।
+        ===================================================== */
+        function __opToEnDigits(s) {
+            return String(s || "").replace(/[\u09E6-\u09EF]/g, function (d) {
+                return String("\u09E6\u09E7\u09E8\u09E9\u09EA\u09EB\u09EC\u09ED\u09EE\u09EF".indexOf(d));
+            });
+        }
+        function __opParseAmount(v) {
+            var t = __opToEnDigits(String(v || "")).replace(/[^0-9]/g, "");
+            return t ? parseInt(t, 10) : NaN;
+        }
+        var __opSettingsCache = null;
+        var __opSettingsPromise = null;
+        async function loadOnlinePaySettings() {
+            if (__opSettingsCache) return __opSettingsCache;
+            if (__opSettingsPromise) return __opSettingsPromise;
+            __opSettingsPromise = (async function () {
+                try {
+                    var snap = await Promise.race([
+                        get(ref(db, "onlinePaymentSettings")),
+                        new Promise(function (_, rej) { setTimeout(function () { rej(new Error("timeout")); }, 8000); })
+                    ]);
+                    var v = snap && snap.exists() ? snap.val() : null;
+                    __opSettingsCache = v && typeof v === "object" ? v : null;
+                    return __opSettingsCache;
+                } catch (e) {
+                    console.warn("Online payment settings load failed:", e);
+                    return null;
+                }
+            })();
+            return __opSettingsPromise;
+        }
+        async function refreshOnlinePayArea() {
+            var slot = document.getElementById("opDuePaySlot");
+            if (slot) {
+                var s0 = window.__selectedStudent;
+                if (!s0) { slot.innerHTML = ""; }
+                else {
+                    var due0 = Number(window.__onlinePayDue) || 0;
+                    var settings0 = await loadOnlinePaySettings();
+                    if (!settings0 || settings0.enabled !== true || !settings0.bkashNumber) { slot.innerHTML = ""; }
+                    else if (!(due0 > 0)) {
+                        slot.innerHTML = '<button type="button" class="btn primary" disabled style="width:auto;min-width:96px;min-height:26px;padding:3px 12px;margin-top:6px;opacity:.55;cursor:not-allowed;font-size:.74rem;border-radius:8px">পরিশোধ করুন</button>';
+                    } else {
+                        slot.innerHTML = '<button type="button" class="btn primary" onclick="openOnlinePayModal()" style="width:auto;min-width:96px;min-height:26px;padding:3px 12px;margin-top:6px;font-size:.74rem;border-radius:8px">পরিশোধ করুন</button>';
+                    }
+                }
+            }
+            if (typeof window.refreshOpStatus === "function") window.refreshOpStatus();
+            if (typeof window.refreshHomeOpStatus === "function") window.refreshHomeOpStatus();
+            if (typeof window.opUpdateHistoryMenuVisibility === "function") window.opUpdateHistoryMenuVisibility();
+        }
+        function openOnlinePayModal() {
+            var s = window.__selectedStudent;
+            if (!s) return;
+            if (!(Number(window.__onlinePayDue) > 0)) { alert("এই মুহূর্তে কোনো বকেয়া নেই।"); return; }
+            loadOnlinePaySettings().then(function (settings) {
+                if (!settings || settings.enabled !== true || !settings.bkashNumber) {
+                    alert("\u0985\u09A8\u09B2\u09BE\u0987\u09A8 \u09AA\u09C7\u09AE\u09C7\u09A8\u09CD\u099F \u09AC\u09B0\u09CD\u09A4\u09AE\u09BE\u09A8\u09C7 \u09AC\u09A8\u09CD\u09A7 \u0986\u099B\u09C7\u0964");
+                    return;
+                }
+                document.getElementById("opBkashNumber").textContent = settings.bkashNumber;
+                document.getElementById("opStudentLine").textContent = (s.name || "") + " \u2022 " + (s.className || "") + " \u2022 \u09B0\u09CB\u09B2 " + (s.roll || "");
+                document.getElementById("opDueLine").textContent = "\u09AE\u09CB\u099F \u09AC\u0995\u09C7\u09DF\u09BE: " + ((typeof money === "function") ? money(Number(window.__onlinePayDue) || 0) : (window.__onlinePayDue || 0));
+                var amt = document.getElementById("opAmount");
+                if (amt && !amt.value) amt.value = String(Number(window.__onlinePayDue) || "");
+                document.getElementById("opForm").style.display = "";
+                document.getElementById("opSuccess").style.display = "none";
+                document.getElementById("opError").textContent = "";
+                document.getElementById("opOverWarn").style.display = "none";
+                var m = document.getElementById("onlinePayModal");
+                m.classList.add("show");
+                m.setAttribute("aria-hidden", "false");
+            });
+        }
+        function closeOnlinePayModal() {
+            var m = document.getElementById("onlinePayModal");
+            if (m) { m.classList.remove("show"); m.setAttribute("aria-hidden", "true"); }
+        }
+        window.openOnlinePayModal = openOnlinePayModal;
+        window.closeOnlinePayModal = closeOnlinePayModal;
+        window.refreshOnlinePayArea = refreshOnlinePayArea;
+        window.loadOnlinePaySettings = loadOnlinePaySettings;
+        (function () {
+            var __opSubmitting = false;
+            var form = document.getElementById("opForm");
+            if (!form) return;
+            var amtInput = document.getElementById("opAmount");
+            if (amtInput) amtInput.addEventListener("input", function () {
+                var v = __opParseAmount(amtInput.value);
+                var due = Number(window.__onlinePayDue) || 0;
+                document.getElementById("opOverWarn").style.display = (v && due && v > due) ? "" : "none";
+            });
+            form.addEventListener("submit", async function (e) {
+                e.preventDefault();
+                if (__opSubmitting) return;
+                var errEl = document.getElementById("opError");
+                errEl.textContent = "";
+                var s = window.__selectedStudent;
+                if (!s) { errEl.textContent = "\u09B6\u09BF\u0995\u09CD\u09B7\u09BE\u09B0\u09CD\u09A5\u09C0\u09B0 \u09A4\u09A5\u09CD\u09AF \u09AA\u09BE\u0993\u09DF\u09BE \u09AF\u09BE\u09DF\u09A8\u09BF\u0964 \u0996\u09BE\u09A4\u09BE \u0986\u09AC\u09BE\u09B0 \u0996\u09C1\u09B2\u09C1\u09A8\u0964"; return; }
+                var amount = __opParseAmount(document.getElementById("opAmount").value);
+                var last2 = __opToEnDigits(document.getElementById("opLast2").value || "").replace(/[^0-9]/g, "");
+                if (!amount || amount < 1 || amount > 100000) { errEl.textContent = "\u09B8\u09A0\u09BF\u0995 \u099F\u09BE\u0995\u09BE\u09B0 \u09AA\u09B0\u09BF\u09AE\u09BE\u09A3 \u09B2\u09BF\u0996\u09C1\u09A8 (\u09E7 \u09A5\u09C7\u0995\u09C7 \u09E7,\u09E6\u09E6,\u09E6\u09E6\u09E6 \u099F\u09BE\u0995\u09BE)\u0964"; return; }
+                if (!/^[0-9]{2}$/.test(last2)) { errEl.textContent = "\u09AC\u09BF\u0995\u09BE\u09B6 \u09A8\u09AE\u09CD\u09AC\u09B0\u09C7\u09B0 \u09B6\u09C7\u09B7 \u09E8\u099F\u09BF \u09B8\u0982\u0996\u09CD\u09AF\u09BE \u09B2\u09BF\u0996\u09C1\u09A8 (\u09AF\u09C7\u09AE\u09A8 \u09ED\u09EE)\u0964"; return; }
+                var due = Number(window.__onlinePayDue) || 0;
+                var settings = await loadOnlinePaySettings();
+                if (!settings || settings.enabled !== true || !settings.bkashNumber) { errEl.textContent = "\u0985\u09A8\u09B2\u09BE\u0987\u09A8 \u09AA\u09C7\u09AE\u09C7\u09A8\u09CD\u099F \u09AC\u09B0\u09CD\u09A4\u09AE\u09BE\u09A8\u09C7 \u09AC\u09A8\u09CD\u09A7 \u0986\u099B\u09C7\u0964"; return; }
+                __opSubmitting = true;
+                var btn = document.getElementById("opSubmitBtn");
+                if (btn) { btn.disabled = true; btn.textContent = "\u09AA\u09BE\u09A0\u09BE\u09A8\u09CB \u09B9\u099A\u09CD\u099B\u09C7\u2026"; }
+                try {
+                    var classCode = (typeof CLASS_CODE !== "undefined" && CLASS_CODE) ? CLASS_CODE : ((typeof codes !== "undefined" && codes && codes[s.className]) ? codes[s.className] : "legacy");
+                    var newRef = push(ref(db, "onlinePayments"));
+                    var key = newRef.key;
+                    if (!key) throw new Error("no key");
+                    var req = {
+                        id: key,
+                        studentName: String(s.name || "").slice(0, 80),
+                        fatherName: String(s.father || "").slice(0, 80),
+                        className: String(s.className || "").slice(0, 40),
+                        roll: String(s.roll || "").slice(0, 20),
+                        classCode: String(classCode).slice(0, 20),
+                        studentKey: "student:" + classCode + ":" + String(s.roll || ""),
+                        amount: amount,
+                        bkashLast2: last2,
+                        dueAtSubmit: due,
+                        status: "pending",
+                        createdAt: Date.now(),
+                        createdAtISO: new Date().toISOString()
+                    };
+                    await Promise.race([
+                        set(newRef, req),
+                        new Promise(function (_, rej) { setTimeout(function () { rej(new Error("timeout")); }, 15000); })
+                    ]);
+                    opSaveMyApplication(req);
+                    refreshOpStatus();
+                    refreshHomeOpStatus();
+                    opUpdateHistoryMenuVisibility();
+                    document.getElementById("opForm").style.display = "none";
+                    document.getElementById("opAmount").value = "";
+                    document.getElementById("opLast2").value = "";
+                    var ok = document.getElementById("opSuccess");
+                    ok.style.display = "";
+                    ok.innerHTML = "\u0986\u09AA\u09A8\u09BE\u09B0 \u09AA\u09C7\u09AE\u09C7\u09A8\u09CD\u099F\u09C7\u09B0 \u0986\u09AC\u09C7\u09A6\u09A8 \u0997\u09CD\u09B0\u09B9\u09A3 \u0995\u09B0\u09BE \u09B9\u09DF\u09C7\u099B\u09C7\u0964 \u09AE\u09BE\u09A6\u09CD\u09B0\u09BE\u09B8\u09BE \u0995\u09B0\u09CD\u09A4\u09C3\u09AA\u0995\u09CD\u09B7 \u0986\u09AA\u09A8\u09BE\u09B0 \u09AA\u09BE\u09A0\u09BE\u09A8\u09CB \u099F\u09BE\u0995\u09BE \u09AF\u09BE\u099A\u09BE\u0987 \u0995\u09B0\u09AC\u09C7\u09A8\u0964 \u09AF\u09BE\u099A\u09BE\u0987 \u09B8\u09AE\u09CD\u09AA\u09A8\u09CD\u09A8 \u09B9\u09B2\u09C7 \u0986\u09AA\u09A8\u09BE\u0995\u09C7 SMS-\u098F\u09B0 \u09AE\u09BE\u09A7\u09CD\u09AF\u09AE\u09C7 \u099C\u09BE\u09A8\u09BE\u09A8\u09CB \u09B9\u09AC\u09C7\u0964<br><br><b>\u09AE\u09A8\u09C7 \u09B0\u09BE\u0996\u09AC\u09C7\u09A8:</b> \u0986\u09AC\u09C7\u09A6\u09A8 \u099C\u09AE\u09BE \u09B9\u0993\u09DF\u09BE \u09AE\u09BE\u09A8\u09C7\u0987 \u09AC\u09C7\u09A4\u09A8 \u09AA\u09B0\u09BF\u09B6\u09CB\u09A7 \u09B8\u09AE\u09CD\u09AA\u09A8\u09CD\u09A8 \u09B9\u0993\u09DF\u09BE \u09A8\u09DF\u0964";
+                } catch (err) {
+                    console.error("Online payment submit failed:", err);
+                    errEl.textContent = "\u0986\u09AC\u09C7\u09A6\u09A8 \u09AA\u09BE\u09A0\u09BE\u09A8\u09CB \u09AF\u09BE\u09DF\u09A8\u09BF\u0964 \u0987\u09A8\u09CD\u099F\u09BE\u09B0\u09A8\u09C7\u099F \u09B8\u0982\u09AF\u09CB\u0997 \u09AA\u09B0\u09C0\u0995\u09CD\u09B7\u09BE \u0995\u09B0\u09C7 \u0986\u09AC\u09BE\u09B0 \u099A\u09C7\u09B7\u09CD\u099F\u09BE \u0995\u09B0\u09C1\u09A8\u0964";
+                } finally {
+                    __opSubmitting = false;
+                    if (btn) { btn.disabled = false; btn.textContent = "\u0986\u09AC\u09C7\u09A6\u09A8 \u099C\u09AE\u09BE \u09A6\u09BF\u09A8"; }
+                }
+            });
+            var modal = document.getElementById("onlinePayModal");
+            if (modal) modal.addEventListener("click", function (e) { if (e.target === modal) closeOnlinePayModal(); });
+            document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeOnlinePayModal(); });
 
+        /* ---------- ONLINE PAYMENT STATUS + HISTORY (নতুন, রাউন্ড ২) ----------
+           সামনে শুধু যাচাই প্রক্রিয়াধীন (pending) আবেদন দেখায়, আর শুধু তাকেই
+           দেখায় যিনি এই ব্রাউজার থেকে আবেদন করেছেন (localStorage-এ রাখা ID)।
+           অনুমোদন / বাতিল / সম্পূর্ণ হলে সামনের কার্ড সরে যায়, ইতিহাসে থাকে। */
+        var OP_HISTORY_KEY = "ahnm_online_pay_history_v1";
+        function opEscHtml(x) { return String(x == null ? "" : x).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+        function opGetMyHistory() { try { var a = JSON.parse(localStorage.getItem(OP_HISTORY_KEY) || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+        function opSaveMyHistory(list) { try { localStorage.setItem(OP_HISTORY_KEY, JSON.stringify(list.slice(0, 30))); } catch (e) {} }
+        function opStudentKeyOf(s) {
+            if (!s) return "";
+            var cc = (typeof CLASS_CODE !== "undefined" && CLASS_CODE) ? CLASS_CODE : ((typeof codes !== "undefined" && codes && codes[s.className]) ? codes[s.className] : "legacy");
+            return "student:" + cc + ":" + String(s.roll || "");
+        }
+        function opSaveMyApplication(req) {
+            var list = opGetMyHistory();
+            var item = { id: req.id, studentKey: req.studentKey || opStudentKeyOf(window.__selectedStudent), studentName: req.studentName, fatherName: req.fatherName, className: req.className, roll: req.roll, amount: req.amount, createdAt: req.createdAt, status: "pending", updatedAt: Date.now() };
+            list = list.filter(function (x) { return x.id !== req.id; });
+            list.unshift(item);
+            opSaveMyHistory(list);
+        }
+        function opMyApplicationsFor(s) {
+            if (!s) return [];
+            var key = opStudentKeyOf(s);
+            return opGetMyHistory().filter(function (x) { return (x.studentKey || "") === key; });
+        }
+        function opStatusText(st) {
+            if (st === "pending") return "যাচাই প্রক্রিয়াধীন আছে";
+            if (st === "approved") return "যাচাই সম্পূর্ণ — মূল খাতায় জমা বাকি";
+            if (st === "completed") return "মূল খাতায় জমা সম্পূর্ণ";
+            if (st === "rejected") return "বাতিল হয়েছে";
+            return st || "";
+        }
+        function opStatusChip(st) { return '<span class="op-chip op-chip-' + opEscHtml(st || "pending") + '">' + opEscHtml(opStatusText(st)) + '</span>'; }
+        function opFormatDate(ts) {
+            if (!ts) return "—";
+            var d = new Date(Number(ts));
+            if (isNaN(d.getTime())) return "—";
+            try { return d.toLocaleDateString("bn-BD", { day: "numeric", month: "long", year: "numeric" }) + " " + d.toLocaleTimeString("bn-BD", { hour: "numeric", minute: "2-digit" }); }
+            catch (e) { return d.toLocaleString(); }
+        }
+        async function opFetchOne(id) {
+            try {
+                var snap = await Promise.race([
+                    get(ref(db, "onlinePayments/" + id)),
+                    new Promise(function (_, rej) { setTimeout(function () { rej(new Error("timeout")); }, 10000); })
+                ]);
+                if (!snap || !snap.exists()) return { deleted: true };
+                return { data: snap.val() };
+            } catch (e) { return { error: true }; }
+        }
+        async function opSyncMyApplications() {
+            var list = opGetMyHistory();
+            if (!list.length) return list;
+            var changed = false;
+            for (var i = 0; i < list.length; i++) {
+                var r = await opFetchOne(list[i].id);
+                if (r && r.data) {
+                    var d = r.data;
+                    if (d.status && d.status !== list[i].status) { list[i].status = d.status; changed = true; }
+                    if (d.rejectedReason) { list[i].rejectedReason = d.rejectedReason; changed = true; }
+                    if (d.approvedAt) list[i].approvedAt = d.approvedAt;
+                    if (d.completedAt) list[i].completedAt = d.completedAt;
+                    if (d.rejectedAt) list[i].rejectedAt = d.rejectedAt;
+                    if (d.remainingDueAfterDeposit !== undefined) list[i].remainingDueAfterDeposit = d.remainingDueAfterDeposit;
+                    list[i].updatedAt = Date.now();
+                } else if (r && r.deleted) { list[i].deletedByAdmin = true; changed = true; }
+            }
+            if (changed) opSaveMyHistory(list);
+            return list;
+        }
+        async function refreshOpStatus() {
+            var box = document.getElementById("opStatusArea");
+            if (!box) return;
+            var s = window.__selectedStudent;
+            if (!s) { box.innerHTML = ""; return; }
+            var list = opMyApplicationsFor(s);
+            if (!list.length) { box.innerHTML = ""; return; }
+            await opSyncMyApplications();
+            list = opMyApplicationsFor(s);
+            var pending = list.filter(function (x) { return x.status === "pending" && !x.deletedByAdmin; });
+            if (!pending.length) { box.innerHTML = ""; return; }
+            var p = pending[0];
+            var amt = (typeof money === "function") ? money(Number(p.amount) || 0) : (p.amount + " টাকা");
+            box.innerHTML = '<div class="op-status-card"><div class="op-status-title">⏳ আপনার পেমেন্টের আবেদন যাচাই প্রক্রিয়াধীন আছে</div>'
+                + '<div class="op-status-meta">' + opEscHtml(p.studentName || "") + ' • ' + opEscHtml(p.className || "") + ' • রোল ' + opEscHtml(p.roll || "")
+                + '<br>পরিমাণ: <b>' + opEscHtml(amt) + '</b> • জমা: ' + opEscHtml(opFormatDate(p.createdAt)) + '</div>'
+                + '<div class="op-status-note">মাদ্রাসা যাচাই করার পর SMS-এর মাধ্যমে জানানো হবে। যাচাই সম্পূর্ণ বা বাতিল হলে এই কার্ডটি সামনে থেকে সরে যাবে — তখন “পেমেন্ট ইতিহাস”-এ দেখতে পাবেন।</div></div>';
+        }
+        function opVisitorStudent() {
+            try {
+                var rec = JSON.parse(localStorage.getItem("ahnm_visitor_entry_data") || sessionStorage.getItem("ahnm_visitor_entry_data") || "null");
+                if (rec && rec.studentName && rec.className && rec.studentRoll) return { name: rec.studentName, className: rec.className, roll: rec.studentRoll };
+            } catch (e) {}
+            return null;
+        }
+        async function refreshHomeOpStatus() {
+            var box = document.getElementById("opHomeStatus");
+            if (!box) return;
+            var s = window.__selectedStudent || opVisitorStudent();
+            if (!s) { box.style.display = "none"; box.innerHTML = ""; return; }
+            var list = opMyApplicationsFor(s);
+            if (!list.length) { box.style.display = "none"; box.innerHTML = ""; return; }
+            await opSyncMyApplications();
+            list = opMyApplicationsFor(s);
+            var pending = list.filter(function (x) { return x.status === "pending" && !x.deletedByAdmin; });
+            if (!pending.length) { box.style.display = "none"; box.innerHTML = ""; return; }
+            var p = pending[0];
+            var amt = (typeof money === "function") ? money(Number(p.amount) || 0) : (p.amount + " টাকা");
+            box.style.display = "";
+            box.innerHTML = '<div class="op-status-card"><div class="op-status-title">⏳ আপনার পেমেন্টের আবেদন যাচাই প্রক্রিয়াধীন আছে</div>'
+                + '<div class="op-status-meta">' + opEscHtml(p.studentName || "") + ' • ' + opEscHtml(p.className || "") + ' • রোল ' + opEscHtml(p.roll || "")
+                + '<br>পরিমাণ: <b>' + opEscHtml(amt) + '</b> • জমা: ' + opEscHtml(opFormatDate(p.createdAt)) + '</div>'
+                + '<div class="op-status-note">মাদ্রাসা যাচাই করার পর SMS-এর মাধ্যমে জানানো হবে। যাচাই সম্পূর্ণ বা বাতিল হলে এই কার্ডটি সামনে থেকে সরে যাবে — তখন “পেমেন্ট ইতিহাস”-এ দেখতে পাবেন।</div></div>';
+        }
+
+        function opUpdateHistoryMenuVisibility() {
+            var link = document.getElementById("opHistoryMenuLink");
+            if (!link) return;
+            var s = window.__selectedStudent || opVisitorStudent();
+            var list = s ? opMyApplicationsFor(s) : opGetMyHistory();
+            link.style.display = (list && list.length) ? "" : "none";
+        }
+        function opCurrentStudentForHistory() { return window.__selectedStudent || opVisitorStudent(); }
+        async function openPaymentHistory() {
+            var m = document.getElementById("opHistoryModal");
+            if (!m) return;
+            var listEl = document.getElementById("opHistoryList");
+            var s = opCurrentStudentForHistory();
+            m.classList.add("show");
+            m.setAttribute("aria-hidden", "false");
+            if (!s) {
+                listEl.innerHTML = '<p class="op-history-empty">এই ব্রাউজারে আপনার কোনো পেমেন্ট আবেদন পাওয়া যায়নি। প্রথমে শিক্ষার্থীর বেতন খাতা খুলে পরিচয় যাচাই করুন, তারপর আবেদন করুন।</p>';
+                return;
+            }
+            listEl.innerHTML = '<p class="op-history-empty">লোড হচ্ছে…</p>';
+            await opSyncMyApplications();
+            var list = opMyApplicationsFor(s).slice().sort(function (a, b) { return (b.createdAt || 0) - (a.createdAt || 0); });
+            if (!list.length) {
+                listEl.innerHTML = '<p class="op-history-empty">এই শিক্ষার্থীর কোনো পেমেন্ট আবেদন পাওয়া যায়নি।</p>';
+                return;
+            }
+            listEl.innerHTML = list.map(function (x) {
+                var amt = (typeof money === "function") ? money(Number(x.amount) || 0) : (x.amount + " টাকা");
+                var h = '<div class="op-history-item"><div class="op-history-head"><b>' + opEscHtml(amt) + '</b>' + opStatusChip(x.deletedByAdmin ? "rejected" : x.status) + '</div>'
+                    + '<div class="op-history-meta">' + opEscHtml(x.studentName || "") + ' • ' + opEscHtml(x.className || "") + ' • রোল ' + opEscHtml(x.roll || "")
+                    + '<br>আবেদন: ' + opEscHtml(opFormatDate(x.createdAt));
+                if (x.approvedAt) h += '<br>যাচাই সম্পূর্ণ: ' + opEscHtml(opFormatDate(x.approvedAt));
+                if (x.completedAt) h += '<br>মূল খাতায় জমা সম্পূর্ণ: ' + opEscHtml(opFormatDate(x.completedAt));
+                if (x.rejectedAt) h += '<br>বাতিল: ' + opEscHtml(opFormatDate(x.rejectedAt));
+                h += '</div>';
+                if (x.deletedByAdmin) h += '<div class="op-reject-reason">এই আবেদনটি মাদ্রাসা থেকে মুছে ফেলা হয়েছে।</div>';
+                else if (x.status === "rejected" && x.rejectedReason) h += '<div class="op-reject-reason">বাতিলের কারণ: ' + opEscHtml(x.rejectedReason) + '</div>';
+                else if (x.status === "rejected") h += '<div class="op-reject-reason">বাতিলের কারণ মাদ্রাসা থেকে জানানো হয়নি — মাদ্রাসায় যোগাযোগ করুন।</div>';
+                h += '<button type="button" class="op-del-btn" onclick="opDeleteLocalHistory(\'' + opEscHtml(x.id) + '\')">🗑 মুছুন</button></div>';
+                return h;
+            }).join("");
+        }
+        function closePaymentHistory() {
+            var m = document.getElementById("opHistoryModal");
+            if (m) { m.classList.remove("show"); m.setAttribute("aria-hidden", "true"); }
+        }
+        function opDeleteLocalHistory(id) {
+            var list = opGetMyHistory();
+            var item = null;
+            list.forEach(function (x) { if (x.id === id) item = x; });
+            if (!item) return;
+            var msg = "এই আবেদনটি আপনার পেমেন্ট ইতিহাস থেকে মুছে ফেলবেন?\n\nমাদ্রাসার খাতা থেকে এটি মুছবে না।";
+            if (item.status === "pending") msg += "\n\nআবেদনটি এখনো যাচাই প্রক্রিয়াধীন আছে — ইতিহাস মুছে ফেললে আপনি আর এর স্ট্যাটাস দেখতে পাবেন না, তবে আবেদনটি বাতিল হবে না। বাতিল করতে মাদ্রাসায় যোগাযোগ করুন।";
+            if (!confirm(msg)) return;
+            opSaveMyHistory(list.filter(function (x) { return x.id !== id; }));
+            openPaymentHistory();
+            refreshOpStatus();
+            refreshHomeOpStatus();
+        }
+        window.openPaymentHistory = openPaymentHistory;
+        window.closePaymentHistory = closePaymentHistory;
+        window.opDeleteLocalHistory = opDeleteLocalHistory;
+        window.refreshOpStatus = refreshOpStatus;
+        window.refreshHomeOpStatus = refreshHomeOpStatus;
+        window.opUpdateHistoryMenuVisibility = opUpdateHistoryMenuVisibility;
+        (function () {
+            var hm = document.getElementById("opHistoryModal");
+            if (hm) hm.addEventListener("click", function (e) { if (e.target === hm) closePaymentHistory(); });
+            document.addEventListener("keydown", function (e) { if (e.key === "Escape") closePaymentHistory(); });
+            document.addEventListener("ahnm:identity-saved", function () { refreshHomeOpStatus(); });
+            setInterval(function () { if (!document.hidden) { refreshOpStatus(); refreshHomeOpStatus(); } }, 45000);
+        })();
+        refreshHomeOpStatus();
+        opUpdateHistoryMenuVisibility();
+
+        })();
+
+</script>
+
+
+<!-- ================= ONLINE PAYMENT (অনলাইন বেতন পরিশোধ আবেদন) ================= -->
+<!-- নতুন: আলাদা খাতায় আবেদন জমা হয়। মূল fee: রেকর্ডে কিছু লেখা হয় না। -->
+<style>
+.online-pay-box{margin:14px 2px 4px;padding:14px;border:1px solid var(--line,#ded8c8);border-radius:14px;background:var(--paper,#fff);text-align:center}
+.online-pay-due{margin:0 0 10px;font-size:1rem;color:var(--ink,#202820)}
+.online-pay-btn{width:100%;min-height:48px;font-size:1.05rem}
+.online-pay-note{margin:10px 0 0;font-size:.8rem;color:var(--muted,#657067);line-height:1.6}
+.op-field{margin:12px 0;text-align:left}
+.op-field label{display:block;font-weight:700;margin-bottom:6px}
+.op-field input{width:100%;padding:12px;border:1px solid var(--line,#ded8c8);border-radius:10px;font-size:16px;box-sizing:border-box}
+.op-bkash{font-size:1.3rem;font-weight:800;letter-spacing:1px;color:var(--deep,#0f3d2e);text-align:center;background:var(--soft,#e7efe8);border-radius:10px;padding:10px;margin:6px 0}
+.op-warn{font-size:.85rem;color:#a6402f;background:#fff0ec;border-radius:8px;padding:8px 10px;margin-top:8px}
+.op-success{font-size:1rem;line-height:1.8;color:var(--green,#1b5e42);background:#e7efe8;border-radius:10px;padding:14px}
+.op-error{color:#a6402f;font-weight:700;min-height:1.2em;margin-top:8px}
+</style>
+<style>
+.op-status-card{margin:0 0 12px;padding:14px;border:2px solid #c9a227;border-radius:12px;background:#fff8e1;color:#1b5e42}
+.op-status-title{font-weight:800;font-size:1.05rem;line-height:1.5}
+.op-status-meta{margin-top:6px;line-height:1.7}
+.op-status-note{margin-top:8px;font-size:.9rem;color:#5b6b60;line-height:1.6}
+.op-history-item{border:1px solid #e3dcc6;border-radius:12px;padding:12px;margin-bottom:10px;background:#fff;text-align:left}
+.op-history-head{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
+.op-chip{display:inline-block;padding:2px 10px;border-radius:20px;font-size:.8rem;font-weight:800;white-space:nowrap}
+.op-chip-pending{background:#fff3cd;color:#7a5b00}
+.op-chip-approved{background:#dbeafe;color:#1e4e8c}
+.op-chip-completed{background:#dcf5e3;color:#14532d}
+.op-chip-rejected{background:#fde2de;color:#8c1d18}
+.op-history-meta{margin-top:6px;line-height:1.7;color:#33413a}
+.op-reject-reason{margin-top:8px;padding:8px 10px;background:#fdeceb;border-radius:8px;color:#8c1d18;font-weight:700;line-height:1.6}
+.op-del-btn{margin-top:8px;background:#fff;border:1px solid #d33;color:#b3261e;border-radius:8px;padding:6px 12px;cursor:pointer;font-weight:700}
+.op-history-empty{color:#5b6b60;line-height:1.7}
+#opHomeStatus{margin-top:12px}
+#opHomeStatus:empty{display:none}
+</style>
+<div class="modal" id="opHistoryModal" aria-hidden="true">
+  <div class="modalBox">
+    <div class="modalHead">
+      <h3>পেমেন্ট ইতিহাস</h3>
+      <button class="close" type="button" onclick="closePaymentHistory()">&times;</button>
+    </div>
+    <div style="padding:18px">
+      <p style="margin:0 0 12px;color:var(--muted,#657067)">এখানে শুধু এই ব্রাউজার থেকে করা আপনার আবেদনগুলো দেখাবে।</p>
+      <div id="opHistoryList"></div>
+      <button class="btn outline" type="button" onclick="closePaymentHistory()" style="width:100%;min-height:44px;margin-top:8px">বন্ধ করুন</button>
+    </div>
+  </div>
+</div>
+<div class="modal" id="onlinePayModal" aria-hidden="true">
+  <div class="modalBox">
+    <div class="modalHead">
+      <h3>অনলাইন বেতন পরিশোধ</h3>
+      <button class="close" type="button" onclick="closeOnlinePayModal()">&times;</button>
+    </div>
+    <div style="padding:18px">
+      <p id="opStudentLine" style="margin:0 0 4px;font-weight:700"></p>
+      <p id="opDueLine" style="margin:0 0 12px;color:var(--muted,#657067)"></p>
+      <p style="margin:0 0 6px">নিচের বিকাশ নম্বরে টাকা পাঠিয়ে নিচের তথ্যগুলো পূরণ করুন।</p>
+      <div class="op-bkash" id="opBkashNumber">—</div>
+      <p style="margin:6px 0 0;font-size:.85rem;color:var(--muted,#657067)">বিকাশ (পার্সোনাল) — এই নম্বরে Send Money করুন।</p>
+      <form id="opForm">
+        <div class="op-field">
+          <label for="opAmount">কত টাকা পাঠিয়েছেন? (৳)</label>
+          <input id="opAmount" type="text" inputmode="numeric" autocomplete="off" placeholder="যেমন ২৫০" required>
+        </div>
+        <div class="op-field">
+          <label for="opLast2">যে বিকাশ নম্বর থেকে পাঠিয়েছেন, তার শেষ ২টি সংখ্যা</label>
+          <input id="opLast2" type="text" inputmode="numeric" autocomplete="off" maxlength="2" placeholder="যেমন ৭৮" required>
+        </div>
+        <div class="op-warn" id="opOverWarn" style="display:none">আপনার বকেয়ার চেয়ে বেশি টাকা লিখেছেন। বেশি টাকা স্বয়ংক্রিয়ভাবে কাটা হবে না — মাদ্রাসা যাচাই করে জানাবে।</div>
+        <button class="btn primary" type="submit" id="opSubmitBtn" style="width:100%;min-height:48px;margin-top:10px">আবেদন জমা দিন</button>
+        <button class="btn outline" type="button" onclick="closeOnlinePayModal()" style="width:100%;min-height:44px;margin-top:8px">বন্ধ করুন</button>
+        <div class="op-error" id="opError"></div>
+      </form>
+      <div class="op-success" id="opSuccess" style="display:none"></div>
+    </div>
+  </div>
+</div>
+
+<script src="bottom-nav.js" defer></script>
 </body>
 
 </html>

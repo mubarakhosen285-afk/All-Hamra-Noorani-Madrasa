@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>হাজিরা খাতা — আল হামরা নূরানী মাদ্রাসা</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Serif+Bengali:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0f3d2e">
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+    <script src="pwa-config.js" defer></script>
+    <script src="pwa.js" defer></script>
+    <style>
+        *{box-sizing:border-box}
+        body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:#fbf7ee;color:#202820;font-family:"Hind Siliguri",sans-serif}
+        .top{background:linear-gradient(135deg,#0f3d2e,#1b5e42);color:#fff;border-bottom:3px solid #c9a227;padding:12px 14px;display:flex;align-items:center;gap:10px}
+        .top a{color:#fff;text-decoration:none;border:1px solid #ffffff70;border-radius:8px;padding:4px 10px;background:#ffffff12}
+        .top img{width:38px;height:38px;border-radius:10px;object-fit:cover;border:2px solid #c9a227a6}
+        .top h1{margin:0;font:700 .95rem "Noto Serif Bengali",serif}
+        main{flex:1;padding:18px 14px 30px;max-width:760px;width:100%;margin:0 auto}
+        .card{background:#fff;border:2px solid #c9a227;border-radius:20px;padding:20px 16px;box-shadow:0 12px 35px rgba(15,61,46,.10);margin-bottom:16px}
+        .card h2{margin:0 0 6px;color:#0f3d2e;font:700 1.15rem "Noto Serif Bengali",serif}
+        .card p.sub{margin:0 0 12px;color:#5c665e;line-height:1.7}
+        .controls{display:flex;gap:8px;flex-wrap:wrap;align-items:end}
+        .controls label{font-weight:600;font-size:.9rem;color:#0f3d2e;display:flex;flex-direction:column;gap:4px}
+        .controls input,.controls select{padding:10px;border:1px solid #cfcfcf;border-radius:9px;font:16px "Hind Siliguri",sans-serif;background:#fff;color:#202820}
+        .btn{font:600 .95rem "Hind Siliguri",sans-serif;border:0;border-radius:10px;padding:11px 18px;cursor:pointer;background:#0f3d2e;color:#fff}
+        .btn.gold{background:#c9a227;color:#0f3d2e}
+        .btn:disabled{opacity:.55;cursor:not-allowed}
+        .counts{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+        .count{flex:1;min-width:70px;text-align:center;background:#f6f3e8;border:1px solid #e5dfca;border-radius:12px;padding:10px 6px}
+        .count b{display:block;font-size:1.25rem;color:#0f3d2e}
+        .count span{font-size:.82rem;color:#5c665e}
+        .att-list{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+        .att-row{display:flex;align-items:center;gap:10px;border:1px solid #e5dfca;border-radius:12px;padding:9px 12px;background:#fff}
+        .att-roll{flex:none;background:#e7efe8;color:#0f3d2e;font-weight:700;border-radius:8px;padding:4px 9px;font-size:.85rem}
+        .att-name{flex:1;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+        .badge{flex:none;padding:4px 12px;border-radius:999px;font-size:.82rem;font-weight:700}
+        .badge.present{background:#e7f3e8;color:#1b5e42}
+        .badge.absent{background:#fdecea;color:#a12626}
+        .badge.leave{background:#fdf0d5;color:#8a6d1a}
+        .note{background:#f6f3e8;border:1px solid #e5dfca;border-radius:10px;padding:12px;margin-top:12px;color:#5c665e;line-height:1.8}
+        .warn{background:#fdf0d5;border:1px solid #e0bd54;border-radius:10px;padding:12px;margin-top:12px;color:#6d5a10;line-height:1.8}
+        .day-chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+        .day-chip{border:1px solid #e5dfca;border-radius:12px;padding:8px 10px;background:#fff;font-size:.85rem;line-height:1.6;min-width:86px}
+        .day-chip b{color:#0f3d2e}
+        .verify-box{margin-top:14px;border-top:1px dashed #d8dccf;padding-top:14px}
+        .verify-box h3{margin:0 0 6px;color:#0f3d2e;font:700 1rem "Noto Serif Bengali",serif}
+        .child-days{margin-top:10px}
+        .child-days .att-row{padding:7px 12px}
+        @media (max-width:560px){
+            .controls input,.controls select{font-size:16px}
+            .btn{padding:11px 14px}
+        }
+    </style>
+</head>
+<body>
+    <header class="top">
+        <a href="index.html" aria-label="হোমে ফিরুন">←</a>
+        <img src="madrasa.jpeg" alt="লোগো">
+        <h1>আল হামরা নূরানী মাদ্রাসা, ধানুয়াখালী</h1>
+    </header>
+    <main>
+        <div class="card">
+            <h2>📝 হাজিরা খাতা</h2>
+            <p class="sub">তারিখ ও শ্রেণি বেছে ওই দিনের হাজিরা দেখুন। এখানে শুধু অ্যাডমিনের সম্পূর্ণ করে প্রকাশ করা হাজিরাই দেখা যায়।</p>
+            <div class="controls">
+                <label>তারিখ
+                    <input type="date" id="hjDate">
+                </label>
+                <label>শ্রেণি
+                    <select id="hjClass">
+                        <option value="">শ্রেণি নির্বাচন করুন</option>
+                        <option value="c0">শিশু শ্রেণি</option>
+                        <option value="c1">প্রথম শ্রেণি</option>
+                        <option value="c2">দ্বিতীয় শ্রেণি</option>
+                        <option value="c3">তৃতীয় শ্রেণি</option>
+                    </select>
+                </label>
+                <button type="button" class="btn" id="hjShowBtn">দেখুন</button>
+            </div>
+            <div id="hjResult"></div>
+        </div>
+
+        <div class="card">
+            <h2>📅 মাসিক হাজিরা</h2>
+            <p class="sub">মাস ও শ্রেণি বেছে প্রতিদিনের সারাংশ দেখুন। নিজের সন্তানের দিনভিত্তিক হাজিরা দেখতে নিচে পরিচয় যাচাই করুন।</p>
+            <div class="controls">
+                <label>মাস
+                    <input type="month" id="hjMonth">
+                </label>
+                <label>শ্রেণি
+                    <select id="hjMonthClass">
+                        <option value="">শ্রেণি নির্বাচন করুন</option>
+                        <option value="c0">শিশু শ্রেণি</option>
+                        <option value="c1">প্রথম শ্রেণি</option>
+                        <option value="c2">দ্বিতীয় শ্রেণি</option>
+                        <option value="c3">তৃতীয় শ্রেণি</option>
+                    </select>
+                </label>
+                <button type="button" class="btn" id="hjMonthBtn">মাসিক হাজিরা দেখুন</button>
+            </div>
+            <div id="hjMonthResult"></div>
+            <div class="verify-box" id="hjVerifyBox" style="display:none">
+                <h3>নিজের সন্তানের হাজিরা দেখুন</h3>
+                <p class="sub">বেতন খাতার মতোই নাম ও মোবাইল নম্বর দিয়ে পরিচয় যাচাই করুন। শুধু আপনার সন্তানের হাজিরাই দেখা যাবে।</p>
+                <div class="controls">
+                    <label>শিক্ষার্থীর নাম
+                        <input type="text" id="hjChildName" placeholder="যেমন: আব্দুল্লাহ" autocomplete="off">
+                    </label>
+                    <label>অভিভাবকের মোবাইল
+                        <input type="tel" id="hjChildMobile" placeholder="01XXXXXXXXX" inputmode="numeric" autocomplete="off">
+                    </label>
+                    <button type="button" class="btn gold" id="hjVerifyBtn">যাচাই করুন</button>
+                </div>
+                <div id="hjChildResult"></div>
+            </div>
+        </div>
+    </main>
+    <script src="bottom-nav.js" defer></script>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/12.17.1/firebase-app.js";
+        import { getDatabase, ref, get } from "https://www.gstatic.com/firebasejs/12.17.1/firebase-database.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyCIoSIq3Ci9wODl_OMk5XDMrAK7mVLQvzs",
+            authDomain: "madrasa-admission-system.firebaseapp.com",
+            databaseURL: "https://madrasa-admission-system-default-rtdb.firebaseio.com",
+            projectId: "madrasa-admission-system",
+            storageBucket: "madrasa-admission-system.firebasestorage.app",
+            messagingSenderId: "722552487890",
+            appId: "1:722552487890:web:7a8f6d8deb5da44c11520b"
+        };
+
+        const db = getDatabase(initializeApp(firebaseConfig));
+
+        const CLASS_NAMES = { c0: 'শিশু শ্রেণি', c1: 'প্রথম শ্রেণি', c2: 'দ্বিতীয় শ্রেণি', c3: 'তৃতীয় শ্রেণি' };
+        const STATUS_BN = { present: 'উপস্থিত', absent: 'অনুপস্থিত', leave: 'ছুটি' };
+
+        function $(id) { return document.getElementById(id); }
+        function bn(n) {
+            n = Number(n) || 0;
+            try { return n.toLocaleString('bn-BD'); } catch (e) { return String(n); }
+        }
+        function esc(s) {
+            return String(s === undefined || s === null ? '' : s)
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        }
+        function pad2(n) { return (n < 10 ? '0' : '') + n; }
+        function todayStr() {
+            var d = new Date();
+            return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+        }
+        function fmtDateBn(ds) {
+            var p = String(ds).split('-');
+            if (p.length !== 3) return ds;
+            var months = ['জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর'];
+            return bn(parseInt(p[2], 10)) + ' ' + (months[parseInt(p[1], 10) - 1] || '') + ' ' + bn(parseInt(p[0], 10));
+        }
+        function normName(s) {
+            return String(s === undefined || s === null ? '' : s).trim().replace(/\s+/g, ' ');
+        }
+        function normMobile(m) {
+            var d = String(m || '')
+                .replace(/[০-৯]/g, function (c) { return '০১২৩৪৫৬৭৮৯'.indexOf(c); })
+                .replace(/\D/g, '');
+            if (d.length === 11 && d.charAt(0) === '0') return d;
+            if (d.length === 10) return '0' + d;
+            if (d.length === 13 && d.indexOf('880') === 0) return '0' + d.slice(3);
+            return d;
+        }
+
+        /* ---------- দিনের হাজিরা ---------- */
+
+        function renderDay(rec) {
+            var box = $('hjResult');
+            if (!rec) {
+                box.innerHTML = '<div class="warn">এই দিনের হাজিরা এখনো প্রকাশ হয়নি। হাজিরা সম্পূর্ণ করে প্রকাশিত হলে এখানে দেখা যাবে।</div>';
+                return;
+            }
+            var counts = rec.counts || { total: 0, present: 0, absent: 0, leave: 0 };
+            var list = Object.keys(rec.records || {}).map(function (k) { return rec.records[k]; })
+                .filter(function (r) { return r && r.status; })
+                .sort(function (a, b) {
+                    var ra = parseInt(a.roll, 10), rb = parseInt(b.roll, 10);
+                    if (!isNaN(ra) && !isNaN(rb) && ra !== rb) return ra - rb;
+                    return String(a.roll).localeCompare(String(b.roll), 'bn');
+                });
+            box.innerHTML =
+                '<div class="counts">' +
+                '<div class="count"><b>' + bn(counts.total) + '</b><span>মোট শিক্ষার্থী</span></div>' +
+                '<div class="count"><b>' + bn(counts.present) + '</b><span>উপস্থিত</span></div>' +
+                '<div class="count"><b>' + bn(counts.absent) + '</b><span>অনুপস্থিত</span></div>' +
+                '<div class="count"><b>' + bn(counts.leave) + '</b><span>ছুটি</span></div>' +
+                '</div>' +
+                '<div class="att-list">' + list.map(function (r) {
+                    return '<div class="att-row"><span class="att-roll">রোল ' + esc(r.roll) + '</span>' +
+                        '<span class="att-name">' + esc(r.name) + '</span>' +
+                        '<span class="badge ' + esc(r.status) + '">' + (STATUS_BN[r.status] || esc(r.status)) + '</span></div>';
+                }).join('') + '</div>';
+        }
+
+        async function showDay() {
+            var date = $('hjDate').value;
+            var cls = $('hjClass').value;
+            var box = $('hjResult');
+            if (!date) { box.innerHTML = '<div class="warn">তারিখ নির্বাচন করুন।</div>'; return; }
+            if (!cls) { box.innerHTML = '<div class="warn">শ্রেণি নির্বাচন করুন।</div>'; return; }
+            box.innerHTML = '<div class="note">হাজিরা লোড হচ্ছে…</div>';
+            try {
+                var snap = await get(ref(db, 'publicAttendance/' + date + '/' + cls));
+                renderDay(snap.exists() ? snap.val() : null);
+            } catch (e) {
+                box.innerHTML = '<div class="warn">হাজিরা লোড করা যায়নি। ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।</div>';
+            }
+        }
+
+        /* ---------- মাসিক হাজিরা ---------- */
+
+        var monthData = {};
+        var monthClass = '';
+        var monthRunId = 0;
+
+        async function showMonth() {
+            var runId = ++monthRunId;
+            var mv = $('hjMonth').value;
+            var cls = $('hjMonthClass').value;
+            var box = $('hjMonthResult');
+            monthData = {};
+            $('hjVerifyBox').style.display = 'none';
+            $('hjChildResult').innerHTML = '';
+            if (!mv) { box.innerHTML = '<div class="warn">মাস নির্বাচন করুন।</div>'; return; }
+            if (!cls) { box.innerHTML = '<div class="warn">শ্রেণি নির্বাচন করুন।</div>'; return; }
+            monthClass = cls;
+            var parts = mv.split('-');
+            var year = parseInt(parts[0], 10), month = parseInt(parts[1], 10);
+            var total = new Date(year, month, 0).getDate();
+            box.innerHTML = '<div class="note">মাসিক হাজিরা লোড হচ্ছে…</div>';
+            var dates = [];
+            for (var d = 1; d <= total; d++) {
+                dates.push(year + '-' + pad2(month) + '-' + pad2(d));
+            }
+            try {
+                var i = 0, CHUNK = 8;
+                async function nextChunk() {
+                    if (runId !== monthRunId) return;
+                    var slice = dates.slice(i, i + CHUNK);
+                    i += CHUNK;
+                    if (!slice.length) return;
+                    await Promise.all(slice.map(async function (ds) {
+                        try {
+                            var snap = await get(ref(db, 'publicAttendance/' + ds + '/' + cls));
+                            if (snap.exists()) monthData[ds] = snap.val();
+                        } catch (e) { /* ওই দিনের রেকর্ড নেই */ }
+                    }));
+                    if (runId !== monthRunId) return;
+                    box.innerHTML = '<div class="note">মাসিক হাজিরা লোড হচ্ছে… (' + bn(Math.min(i, dates.length)) + '/' + bn(dates.length) + ' দিন)</div>';
+                    return nextChunk();
+                }
+                await nextChunk();
+                if (runId !== monthRunId) return;
+                var days = Object.keys(monthData).sort();
+                if (!days.length) {
+                    box.innerHTML = '<div class="warn">এই মাসে এই শ্রেণির কোনো প্রকাশিত হাজিরা পাওয়া যায়নি।</div>';
+                    return;
+                }
+                box.innerHTML = '<div class="day-chips">' + days.map(function (ds) {
+                    var c = monthData[ds].counts || {};
+                    return '<div class="day-chip"><b>' + fmtDateBn(ds) + '</b><br>' +
+                        'উপস্থিত ' + bn(c.present || 0) + ' · অনুপস্থিত ' + bn(c.absent || 0) + ' · ছুটি ' + bn(c.leave || 0) + '</div>';
+                }).join('') + '</div>' +
+                    '<div class="note">এই মাসে ' + bn(days.length) + ' দিনের হাজিরা প্রকাশিত হয়েছে। যে দিন হাজিরা নেওয়া হয়নি, সে দিন এখানে নেই।</div>';
+                $('hjVerifyBox').style.display = '';
+            } catch (e) {
+                box.innerHTML = '<div class="warn">মাসিক হাজিরা লোড করা যায়নি। ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।</div>';
+            }
+        }
+
+        /* ---------- নিজের সন্তানের হাজিরা (পরিচয় যাচাই) ---------- */
+
+        async function verifyChild() {
+            var name = normName($('hjChildName').value);
+            var mobile = normMobile($('hjChildMobile').value);
+            var box = $('hjChildResult');
+            if (!name || !mobile) { box.innerHTML = '<div class="warn">নাম ও মোবাইল নম্বর দুটোই দিন।</div>'; return; }
+            if (!Object.keys(monthData).length) { box.innerHTML = '<div class="warn">আগে উপরে মাসিক হাজিরা দেখুন।</div>'; return; }
+            box.innerHTML = '<div class="note">পরিচয় যাচাই হচ্ছে…</div>';
+            try {
+                var snap = await get(ref(db, 'madrasaData'));
+                var all = snap.exists() ? snap.val() : {};
+                var found = null, foundKey = '';
+                Object.keys(all || {}).forEach(function (k) {
+                    if (k.indexOf('student:') !== 0) return;
+                    var raw = all[k];
+                    try { if (typeof raw === 'string') raw = JSON.parse(raw); } catch (e) { return; }
+                    if (!raw) return;
+                    /* শুধু নির্বাচিত শ্রেণির শিক্ষার্থী (চাবি: student:<শ্রেণি>:<রোল>) */
+                    if (k.split(':')[1] !== monthClass) return;
+                    if (normName(raw.name) === name && normMobile(raw.mobile) === mobile) {
+                        found = raw;
+                        foundKey = k;
+                    }
+                });
+                if (!found) {
+                    box.innerHTML = '<div class="warn">উপরে নির্বাচিত শ্রেণিতে এই নাম ও মোবাইল নম্বরে কোনো শিক্ষার্থী পাওয়া যায়নি। শ্রেণি, নাম ও নম্বর ঠিক করে আবার চেষ্টা করুন।</div>';
+                    return;
+                }
+                var id = found.studentUid || foundKey;
+                var days = Object.keys(monthData).sort();
+                var p = 0, a = 0, l = 0, wd = 0;
+                var rows = days.map(function (ds) {
+                    if (found.admissionDate && ds < found.admissionDate) return '';
+                    wd++;
+                    var r = (monthData[ds].records || {})[id];
+                    var st = r && r.status ? r.status : '';
+                    if (st === 'present') p++;
+                    else if (st === 'absent') a++;
+                    else if (st === 'leave') l++;
+                    return '<div class="att-row"><span class="att-name">' + fmtDateBn(ds) + '</span>' +
+                        (st ? '<span class="badge ' + esc(st) + '">' + (STATUS_BN[st] || esc(st)) + '</span>'
+                            : '<span class="badge leave">তালিকায় নেই</span>') + '</div>';
+                }).join('');
+                box.innerHTML = '<div class="counts">' +
+                    '<div class="count"><b>' + bn(wd) + '</b><span>কার্যদিবস</span></div>' +
+                    '<div class="count"><b>' + bn(p) + '</b><span>উপস্থিত</span></div>' +
+                    '<div class="count"><b>' + bn(a) + '</b><span>অনুপস্থিত</span></div>' +
+                    '<div class="count"><b>' + bn(l) + '</b><span>ছুটি</span></div>' +
+                    '</div>' +
+                    '<div class="child-days">' + rows + '</div>' +
+                    '<div class="note">' + esc(found.name) + ' (রোল ' + esc(found.roll) + ', ' + esc(CLASS_NAMES[monthClass] || '') + ') — ভর্তির আগের দিন গণনায় আসেনি।</div>';
+            } catch (e) {
+                box.innerHTML = '<div class="warn">যাচাই করা যায়নি। ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।</div>';
+            }
+        }
+
+        /* ---------- চালু ---------- */
+
+        $('hjDate').value = todayStr();
+        $('hjDate').max = todayStr();
+        var now = new Date();
+        $('hjMonth').value = now.getFullYear() + '-' + pad2(now.getMonth() + 1);
+        $('hjShowBtn').addEventListener('click', showDay);
+        $('hjMonthBtn').addEventListener('click', showMonth);
+        $('hjVerifyBtn').addEventListener('click', verifyChild);
+    </script>
+</body>
+</html>
