@@ -6,7 +6,7 @@
    - শুধু অ্যাপের কাঠামো (HTML, CSS, লোগো, আইকন, ফন্ট, Firebase SDK কোড) ক্যাশ হয়।
    - নতুন সংস্করণ দিলে নিচের VERSION বদলান।
    ===================================================================== */
-const VERSION = 'v2.2.0'; // v2.2.0: ধীর নেটওয়ার্কে পেজ/JS টাইমআউট ২০ সেকেন্ড (আগে ৫–৬ সেকেন্ডে মডিউল ব্যর্থ হয়ে লোডিংয়ে আটকে যেত); v2.1.0: student-details.html নতুন পেজ + routine.html মূল (প্রথম) ডিজাইনে ফেরত; v2.0.0: নতুন ডিজাইন — identity/fee/payment পেজ, Kalpurush ফন্ট; CSS/JS এখন নেটওয়ার্ক-আগে (পুরোনো ক্যাশে ডিজাইন ভাঙা বন্ধ)
+const VERSION = 'v2.3.0'; // v2.3.0: পেজ/অ্যাসেট এখন ক্যাশ-আগে (stale-while-revalidate) — পেজ বদলে ফিরলে সঙ্গে সঙ্গে দেখায়, রিলোড/সাদা স্ক্রিন হয় না; পেছনে নতুন কপি আপডেট হয়। v2.2.0: ধীর নেটওয়ার্কে পেজ/JS টাইমআউট ২০ সেকেন্ড (আগে ৫–৬ সেকেন্ডে মডিউল ব্যর্থ হয়ে লোডিংয়ে আটকে যেত); v2.1.0: student-details.html নতুন পেজ + routine.html মূল (প্রথম) ডিজাইনে ফেরত; v2.0.0: নতুন ডিজাইন — identity/fee/payment পেজ, Kalpurush ফন্ট; CSS/JS এখন নেটওয়ার্ক-আগে (পুরোনো ক্যাশে ডিজাইন ভাঙা বন্ধ)
 const SHELL_CACHE = 'alhamra-shell-' + VERSION;
 const RUNTIME_CACHE = 'alhamra-runtime-' + VERSION;
 
@@ -141,14 +141,23 @@ self.addEventListener('fetch', function (event) {
 
   if (url.origin === self.location.origin) {
     if (request.mode === 'navigate') {
-      event.respondWith(networkFirstPage(request));
+      /* ক্যাশ-আগে: ফিরে এলে সঙ্গে সঙ্গে আগের পেজ (রিলোডের ঝলক নেই), পেছনে নেট থেকে আপডেট */
+      event.respondWith(
+        staleWhileRevalidate(request, SHELL_CACHE)
+          .then(function (res) { return res || caches.match('offline.html'); })
+          .catch(function () { return networkFirstPage(request); })
+      );
       return;
     }
     /* সার্ভিস ওয়ার্কার ফাইল নিজে কখনো ক্যাশ নয় */
     if (url.pathname.endsWith('/service-worker.js')) return;
-    /* B9: HTML/CSS/JS/JSON — নেটওয়ার্ক আগে (সবসময় নতুন কোড), অফলাইনে ক্যাশ। ছবি/ফন্ট — ক্যাশ আগে। */
+    /* CSS/JS/JSON — ক্যাশ-আগে + পেছনে আপডেট (দ্রুত, রিলোড ছাড়া); Firebase ডেটা ক্যাশ হয় না */
     if (/\.(css|js|json|html)$/i.test(url.pathname)) {
-      event.respondWith(networkFirstAsset(request));
+      event.respondWith(
+        staleWhileRevalidate(request, SHELL_CACHE).then(function (res) {
+          return res || networkFirstAsset(request);
+        })
+      );
       return;
     }
     event.respondWith(

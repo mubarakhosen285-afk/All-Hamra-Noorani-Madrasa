@@ -354,7 +354,7 @@ a{
             justify-content: center;
             border: 0;
             border-radius: 10px;
-            padding: 11px 17px;
+            padding: 9px 15px;
             font-family: inherit;
             font-weight: 700;
             cursor: pointer;
@@ -1036,11 +1036,21 @@ input:focus,
            FOOTER
         ========================================================= */
 footer{
-            background: var(--deep);
+            background: linear-gradient(160deg, #0f3d2e 0%, #14532f 55%, #0f3d2e 100%);
             color: #dce9e0;
-            padding: 35px 0;
+            padding: 28px 0 0;
             margin-top: 20px;
+            border-top: 3px solid var(--gold);
         }
+        .footOrn{ text-align:center; color: var(--gold); letter-spacing:6px; font-size:.8rem; padding-bottom:10px; }
+        .footBrand{ display:flex; align-items:center; gap:12px; }
+        .footLogo{ width:52px; height:52px; border-radius:14px; object-fit:cover; border:2px solid #c9a227a6; background:#fff; flex:0 0 auto; }
+        .footLinks{ display:flex; flex-wrap:wrap; gap:8px; margin-top:4px; }
+        .footLinks a{
+            padding:5px 14px; border:1px solid #ffffff35; border-radius:99px; background:#ffffff12;
+            color:#eef6ef; text-decoration:none; font-weight:600;
+        }
+        .footLinks a:active{ background: var(--gold); color: var(--deep); }
 
 .footerGrid{
             display: grid;
@@ -1060,7 +1070,8 @@ footer p,
             color: #c9d8cf;
         }
 
-.copy{
+.copy #year{ color: var(--gold); font-weight:700; }
+        .copy{
             text-align: center;
             border-top: 1px solid #ffffff20;
             margin-top: 25px;
@@ -2961,19 +2972,26 @@ section{
 
     <footer>
 
+        <div class="footOrn">✦ ✦ ✦</div>
         <div class="container footerGrid">
 
+            <div class="footBrand">
+                <img class="footLogo" src="madrasa.jpeg" alt="মাদ্রাসার লোগো">
+                <div>
+                    <h3>আল হামরা নূরানী মাদ্রাসা</h3>
+                    <p>ধানুয়াখালী, জামালগঞ্জ, সুনামগঞ্জ</p>
+                </div>
+            </div>
+
             <div>
-
-                <h3>
-                    আল হামরা নূরানী মাদ্রাসা
-                </h3>
-
-                <p>
-                    ধানুয়াখালী। শিক্ষার্থী, অভিভাবক ও
-                    মাদ্রাসা কর্তৃপক্ষের জন্য সহজ ডিজিটাল তথ্যসেবা।
-                </p>
-
+                <h3>দ্রুত সেবা</h3>
+                <div class="footLinks">
+                    <a href="results.html">ফলাফল</a>
+                    <a href="identity.html">আপনার পরিচয়</a>
+                    <a href="hajira.html">হাজিরা খাতা</a>
+                    <a href="routine.html">পরীক্ষার রুটিন</a>
+                </div>
+                <p>শিক্ষার্থী, অভিভাবক ও মাদ্রাসা কর্তৃপক্ষের জন্য সহজ ডিজিটাল তথ্যসেবা।</p>
             </div>
 
         </div>

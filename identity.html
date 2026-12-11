@@ -21,8 +21,13 @@
 <style>
   .idRow { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; border-top: 1px dashed var(--line); align-items: baseline; }
   .idRow:first-child { border-top: 0; }
-  .idRow span { color: var(--muted); font-size: 16px; flex: 0 0 42%; }
-  .idRow strong { font-size: 18px; color: var(--deep); text-align: right; overflow-wrap: anywhere; flex: 1; }
+  .idRow span { color: var(--muted); font-size: 16px; flex: 0 1 42%; min-width: 0; }
+  .idRow strong { font-size: 18px; color: var(--deep); text-align: right; overflow-wrap: break-word; flex: 1; min-width: 0; }
+  @media (max-width: 480px) {
+    .idRow { flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px 0; }
+    .idRow span { flex: none; font-size: 14px; }
+    .idRow strong { text-align: left; font-size: 17px; }
+  }
   .stepCard { position: relative; }
   .stepCard.locked { opacity: .55; pointer-events: none; }
   .stepHead { display: flex; align-items: center; gap: 12px; margin: 0 0 12px; }

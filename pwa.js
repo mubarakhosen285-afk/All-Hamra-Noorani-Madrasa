@@ -204,4 +204,35 @@
     }).catch(function (err) { console.warn('Notification চালু করা যায়নি:', err); });
   }
   window.alHamraEnableNotifications = function () { return enableNotifications(false); };
+
+  /* ---------- ফিরে এলে রিলোড-ঝলক ছাড়া আগের জায়গায় (সব পেজে) ---------- */
+  try {
+    var sKey = 'alhamra_scroll_v1:' + location.pathname;
+    var savePos = function () { try { sessionStorage.setItem(sKey, String(Math.round(window.pageYOffset || 0))); } catch (e) {} };
+    var sTimer = null;
+    window.addEventListener('scroll', function () { if (sTimer) return; sTimer = setTimeout(function () { sTimer = null; savePos(); }, 150); }, { passive: true });
+    window.addEventListener('pagehide', savePos);
+    function restorePos() {
+      var y = 0; try { y = parseInt(sessionStorage.getItem(sKey) || '0', 10) || 0; } catch (e) {}
+      if (y > 0) { try { window.scrollTo(0, y); } catch (e) {} }
+    }
+    var navType = null;
+    try { navType = (performance.getEntriesByType('navigation')[0] || {}).type; } catch (e) {}
+    if (navType === 'back_forward') { restorePos(); window.addEventListener('load', restorePos); }
+    window.addEventListener('pageshow', function (e) { if (e.persisted) restorePos(); });
+  } catch (e) {}
+
+  /* ---------- নিচের মেনুর পেজগুলো আগে থেকে ক্যাশে (ট্যাপ করলেই সঙ্গে সঙ্গে খোলে) ---------- */
+  function prefetchNav() {
+    if (!navigator.onLine || navigator.connection && navigator.connection.saveData) return;
+    var seen = {};
+    document.querySelectorAll('.bnav a[href]').forEach(function (a) {
+      var u = a.getAttribute('href');
+      if (!u || seen[u] || /^https?:\/\//i.test(u)) return;
+      seen[u] = 1;
+      fetch(u, { credentials: 'same-origin' }).catch(function () {});
+    });
+  }
+  if (window.requestIdleCallback) window.requestIdleCallback(prefetchNav, { timeout: 4000 });
+  else setTimeout(prefetchNav, 2500);
 })();
