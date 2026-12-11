@@ -45,6 +45,21 @@
     const t = $("aboutText"); t.textContent = "";
     text.forEach((p) => t.appendChild(el("p", null, p)));
     if (!text.length) t.hidden = true; else t.hidden = false;
+    const oldBtn = t.parentNode ? t.parentNode.querySelector(".aboutMoreBtn") : null;
+    if (oldBtn) oldBtn.remove();
+    t.classList.remove("clamped");
+    if (text.join("").length > 300) {
+      t.classList.add("clamped");
+      const b = el("button", "aboutMoreBtn", "আরও জানুন ▾");
+      b.type = "button"; b.setAttribute("aria-expanded", "false");
+      b.addEventListener("click", () => {
+        const open = t.classList.toggle("open");
+        t.classList.toggle("clamped", !open);
+        b.textContent = open ? "কম দেখুন ▴" : "আরও জানুন ▾";
+        b.setAttribute("aria-expanded", String(open));
+      });
+      t.parentNode.insertBefore(b, t.nextSibling);
+    }
 
     const sg = $("aboutStats"); sg.textContent = "";
     stats.slice(0, 4).forEach((s) => {
@@ -97,7 +112,7 @@
     a = a || {};
     const fees = (Array.isArray(a.classFees) ? a.classFees : []).filter((f) => f && f.cls && (f.admFee || f.monthlyFee));
     const rows = [
-      ["🎓", "ভর্তির শ্রেণি", fees.length ? "" : a.classes], ["🎂", "বয়স", a.age],
+      ["🎓", "ভর্তির শ্রেণি", fees.length ? "" : a.classes], ["🏫", "শ্রেণি", a.age],
       ["💰", fees.length ? "অন্যান্য ফি" : "ফি / বেতন", a.fee], ["📅", "শেষ তারিখ / সময়", a.lastDate]
     ].filter((r) => r[2]);
     const docs = paras(a.docs);
@@ -155,6 +170,13 @@
     const call = document.querySelector(".contactItem.phone");
     const wa = document.querySelector(".contactItem.whatsapp");
     const cta = $("admCta"); cta.textContent = "";
+    if (a.open && (wa || call)) {
+      const src = wa || call;
+      const b = el("a", "ctaBtn apply", "📝 আবেদন করুন");
+      b.href = src.href;
+      if (wa) { b.target = "_blank"; b.rel = "noopener"; }
+      cta.appendChild(b);
+    }
     if (call) { const b = el("a", "ctaBtn call", "📞 কল করুন"); b.href = call.href; cta.appendChild(b); }
     if (wa) { const b = el("a", "ctaBtn wa", "💬 WhatsApp-এ জানুন"); b.href = wa.href; b.target = "_blank"; b.rel = "noopener"; cta.appendChild(b); }
     show("admission", true);
@@ -210,6 +232,15 @@
     show("faq", true);
   }
 
+  /* ---------------- বিশেষ কথা (হোম পেজে রুটিন বাটনের উপরে) ---------------- */
+  function renderNotice(n) {
+    const box = $("specialNotice"), txt = $("specialNoticeText");
+    if (!box || !txt) return;
+    if (!n || !n.on || !String(n.text || "").trim()) { box.hidden = true; txt.textContent = ""; return; }
+    txt.textContent = String(n.text).trim();
+    box.hidden = false;
+  }
+
   /* ---------------- Firebase থেকে পড়া ---------------- */
   async function load() {
     try {
@@ -223,6 +254,7 @@
       const off = d.sectionOff || {};      // অ্যাডমিন যে সেকশন "লুকানো" করেছে
       renderAbout(off.about ? null : d.about); renderTeachers(off.teachers ? [] : d.teachers);
       renderAdmission(off.admission ? null : d.admission);
+      renderNotice(off.notice ? null : d.notice);
       renderGallery(off.gallery ? [] : d.gallery); renderFaq(off.faq ? [] : d.faq);
       /* লিংকে # থাকলে (যেমন #gallery) সেকশন তৈরি হওয়ার পর সেখানে যাওয়া */
       if (location.hash && $(location.hash.slice(1))) $(location.hash.slice(1)).scrollIntoView();

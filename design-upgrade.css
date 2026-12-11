@@ -424,6 +424,7 @@ body.rtPrinting .rtFoot{ -webkit-print-color-adjust:exact; print-color-adjust:ex
 .ctaBtn.call{ background:#0f3d2e; }
 
 .ctaBtn.wa{ background:#1fa855; }
+.ctaBtn.apply{ background:#c9a227; color:#0f3d2e; }
 
 
 /* ---- গ্যালারি ---- */
@@ -467,13 +468,13 @@ body.rtPrinting .rtFoot{ -webkit-print-color-adjust:exact; print-color-adjust:ex
 
 .faqItem[open]{ border-color:#c9a227; box-shadow:0 8px 22px rgba(15,61,46,.1); }
 
-.faqItem summary{ cursor:pointer; list-style:none; padding:16px 48px 16px 18px; font-weight:700; color:#0f3d2e; position:relative; line-height:1.6; }
+.faqItem summary{ cursor:pointer; list-style:none; padding:16px 88px 16px 18px; font-weight:700; color:#0f3d2e; position:relative; line-height:1.6; }
 
 .faqItem summary::-webkit-details-marker{ display:none; }
 
-.faqItem summary::after{ content:"+"; position:absolute; right:18px; top:50%; transform:translateY(-50%); font-size:1.5rem; color:#9b7412; transition:transform .2s; }
+.faqItem summary::after{ content:"উত্তর"; position:absolute; right:14px; top:50%; transform:translateY(-50%); font-size:.8rem; font-weight:700; color:#0f3d2e; background:#f4e9c8; border:1.5px solid #c9a227; border-radius:999px; padding:3px 14px; white-space:nowrap; }
 
-.faqItem[open] summary::after{ content:"−"; }
+.faqItem[open] summary::after{ content:"✕"; }
 
 .faqItem p{ margin:0; padding:0 18px 18px; color:#3a4a41; line-height:1.9; white-space:pre-line; }
 
@@ -609,3 +610,28 @@ body.rtPrinting .rtFoot{ -webkit-print-color-adjust:exact; print-color-adjust:ex
 .feeTable td.feeCls{ font-weight:800; color:#0f3d2e; }
 
 .feeTable tbody tr:nth-child(even){ background:#f6faf6; }
+
+/* ---- পরিচিতি: লম্বা লেখা চাপা + "আরও জানুন" বাটন ---- */
+.aboutText.clamped{ max-height:8.6rem; overflow:hidden; -webkit-mask-image:linear-gradient(180deg,#000 78%,transparent); mask-image:linear-gradient(180deg,#000 78%,transparent); }
+.aboutMoreBtn{
+  margin-top:12px; display:inline-flex; align-items:center; gap:6px;
+  padding:8px 22px; border-radius:999px; border:2px solid #1b5e42; background:#fff;
+  color:#0f3d2e; font:700 .95rem 'Hind Siliguri',sans-serif; cursor:pointer;
+  -webkit-tap-highlight-color:transparent;
+}
+.aboutMoreBtn:active{ transform:translateY(1px); background:#e7efe8; }
+.aboutMoreBtn:focus-visible{ outline:3px solid #c9a227; outline-offset:2px; }
+
+/* ---- বিশেষ কথা (হোম পেজে, রুটিন বাটনের ঠিক উপরে) ---- */
+.specialNotice{
+  display:flex; align-items:flex-start; gap:10px; width:min(520px,100%); margin:18px 0 0;
+  padding:12px 16px; border-radius:16px; text-align:left;
+  background:#fff8e1; border:2px solid #c9a227; color:#5e4a0b;
+  box-shadow:0 8px 20px rgba(15,61,46,.16);
+}
+.specialNotice[hidden]{ display:none !important; }
+.specialNotice .sn-icon{
+  flex:0 0 36px; width:36px; height:36px; border-radius:50%;
+  background:#c9a227; display:grid; place-items:center; font-size:1.05rem;
+}
+.specialNotice .sn-text{ flex:1; min-width:0; font-weight:700; font-size:1rem; line-height:1.6; white-space:pre-line; overflow-wrap:break-word; }

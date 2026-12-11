@@ -52,8 +52,8 @@
   details.more { background: #fff; border: 1px solid var(--line); border-radius: 14px; margin-top: 12px; }
   details.more summary { cursor: pointer; list-style: none; padding: 14px; font-size: 17px; font-weight: 700; color: var(--deep); min-height: 52px; display: flex; align-items: center; justify-content: space-between; }
   details.more summary::-webkit-details-marker { display: none; }
-  details.more summary::after { content: "＋"; font-size: 22px; color: var(--gold-d); }
-  details.more[open] summary::after { content: "－"; }
+  details.more summary::after { content:"আরো"; flex:0 0 auto; margin-left:10px; padding:3px 14px; background:#f4e9c8; color:#0f3d2e; border:1.5px solid #c9a227; border-radius:999px; font-size:.8rem; font-weight:700; white-space:nowrap; }
+  details.more[open] summary::after { content: "কম"; }
   details.more .in { padding: 0 14px 14px; }
   .note { margin-top: 12px; padding: 12px; border-radius: 12px; background: #f6f3e8; border: 1px solid #e5dfca; color: var(--muted); font-size: 16px; line-height: 1.8; }
 </style>
@@ -134,6 +134,23 @@ const weekday = ds => { const p = ds.split("-"); return WEEK[new Date(+p[0], +p[
 const warn = t => `<div class="msg warn">${t}</div>`;
 const info = t => `<div class="msg info">${t}</div>`;
 
+/* ---------- ছুটির দিন (publicSite/holidays — অ্যাডমিন থেকে কপি করা) ---------- */
+let HOL = {}, holP = null;
+function loadHolidays() {
+  if (!holP) holP = (async () => { try { const s = await withTimeout(get(ref(db, "publicSite/holidays")), 12000); if (s.exists() && s.val()) HOL = s.val(); } catch (e) {} })();
+  return holP;
+}
+const holidayOf = ds => HOL[ds] || null;
+function holidayBanner(ds) {
+  const h = holidayOf(ds); if (!h) return "";
+  return warn("🏖️ <b>" + fmtDate(ds) + " — ছুটির দিন</b>" + (h.type ? " (" + esc(h.type) + (h.note ? " — " + esc(h.note) : "") + ")" : "") + "<br>এই দিনে মাদ্রাসা বন্ধ ছিল, হাজিরা নেওয়া হয়নি।");
+}
+function monthHolidaysHtml(ym) {
+  const list = Object.keys(HOL).filter(ds => String(ds).startsWith(ym)).sort();
+  if (!list.length) return "";
+  return `<div class="note">🏖️ <b>ছুটির দিন:</b> ${list.map(ds => fmtDate(ds) + (HOL[ds] && HOL[ds].type ? " (" + esc(HOL[ds].type) + ")" : "")).join(" • ")}</div>`;
+}
+
 /* ---------- দিনের হাজিরা ---------- */
 function renderDay(rec) {
   const box = $("hjResult");
@@ -156,6 +173,8 @@ async function showDay() {
   if (!date) { box.innerHTML = warn("তারিখ নির্বাচন করুন।"); return; }
   if (!cls) { box.innerHTML = warn("শ্রেণি নির্বাচন করুন।"); return; }
   box.innerHTML = info("⏳ হাজিরা লোড হচ্ছে…");
+  await loadHolidays();
+  if (holidayOf(date)) { box.innerHTML = holidayBanner(date); return; }
   try {
     const snap = await withTimeout(get(ref(db, "publicAttendance/" + date + "/" + cls)), 15000);
     renderDay(snap.exists() ? snap.val() : null);
@@ -194,10 +213,12 @@ async function showMonth() {
   if (r.stale) return;
   const days = Object.keys(r.data).sort();
   if (r.failed && !days.length) { box.innerHTML = warn("মাসিক হাজিরা লোড করা যায়নি। ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।") + '<button type="button" class="btn-o block" id="mRetry">🔄 আবার চেষ্টা করুন</button>'; $("mRetry").addEventListener("click", showMonth); return; }
-  if (!days.length) { box.innerHTML = warn("এই মাসে এই শ্রেণির কোনো প্রকাশিত হাজিরা পাওয়া যায়নি।"); return; }
+  await loadHolidays();
+  const holHtml = monthHolidaysHtml(ym);
+  if (!days.length) { box.innerHTML = (holHtml ? holHtml : "") + warn("এই মাসে এই শ্রেণির কোনো প্রকাশিত হাজিরা পাওয়া যায়নি।"); return; }
   box.innerHTML = `<div class="rows">${days.map(ds => { const c = r.data[ds].counts || {};
       return `<div class="dayc"><b>${fmtDate(ds)} <small style="font-weight:400;color:var(--muted)">(${weekday(ds)})</small></b><span>উপস্থিত ${bn(c.present || 0)} • অনুপস্থিত ${bn(c.absent || 0)} • ছুটি ${bn(c.leave || 0)}</span></div>`; }).join("")}</div>
-    <div class="note">এই মাসে ${bn(days.length)} দিনের হাজিরা প্রকাশিত হয়েছে। যে দিন হাজিরা নেওয়া হয়নি, সে দিন এখানে দেখানো হয় না।</div>` +
+    <div class="note">এই মাসে ${bn(days.length)} দিনের হাজিরা প্রকাশিত হয়েছে। যে দিন হাজিরা নেওয়া হয়নি, সে দিন এখানে দেখানো হয় না।</div>` + holHtml +
     (r.failed ? warn(`${bn(r.failed)} দিনের তথ্য আনা যায়নি — তালিকা অসম্পূর্ণ হতে পারে।`) : "");
 }
 
@@ -221,7 +242,9 @@ async function showChild() {
   if (r.stale) return;
   const days = Object.keys(r.data).sort();
   if (r.failed && !days.length) { box.innerHTML = warn("হাজিরা লোড করা যায়নি। ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।"); return; }
-  if (!days.length) { box.innerHTML = warn("এই মাসে এই শ্রেণির কোনো প্রকাশিত হাজিরা পাওয়া যায়নি।"); return; }
+  await loadHolidays();
+  const holHtmlC = monthHolidaysHtml(ym);
+  if (!days.length) { box.innerHTML = (holHtmlC ? holHtmlC : "") + warn("এই মাসে এই শ্রেণির কোনো প্রকাশিত হাজিরা পাওয়া যায়নি।"); return; }
   const id = child.studentUid || child.__key || ("student:" + code + ":" + child.roll);
   let p = 0, a = 0, l = 0, wd = 0;
   const rows = days.map(ds => {
@@ -240,7 +263,7 @@ async function showChild() {
       <div class="cn a"><b>${bn(a)}</b><span>অনুপস্থিত</span></div>
       <div class="cn l"><b>${bn(l)}</b><span>ছুটি</span></div></div>
     <div class="rows">${rows}</div>
-    <div class="note">${esc(child.name)} (রোল ${esc(bn(child.roll))}, ${esc(child.className || "")}) — ভর্তির আগের দিন গণনায় আসেনি।</div>` +
+    <div class="note">${esc(child.name)} (রোল ${esc(bn(child.roll))}, ${esc(child.className || "")}) — ভর্তির আগের দিন গণনায় আসেনি।</div>` + holHtmlC +
     (r.failed ? warn(`${bn(r.failed)} দিনের তথ্য আনা যায়নি — হিসাব অসম্পূর্ণ হতে পারে।`) : "");
 }
 
