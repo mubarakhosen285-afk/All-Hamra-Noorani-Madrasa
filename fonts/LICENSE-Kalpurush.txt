@@ -1,0 +1,3 @@
+Kalpurush (v0.256) — Developed under the Avro Font Development Project (OmicronLab, http://www.omicronlab.com).
+Licensed under the SIL Open Font License (http://scripts.sil.org/OFL).
+This file is the unmodified font converted from TTF to WOFF2 (format conversion only) for web use.

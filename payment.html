@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>বেতন পরিশোধ — আল হামরা নূরানী মাদ্রাসা</title>
+<meta name="description" content="আল হামরা নূরানী মাদ্রাসা, ধানুয়াখালী — বেতন পরিশোধের নিয়মাবলি ও আবেদন।">
+<meta name="theme-color" content="#0f3d2e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="আল হামরা মাদ্রাসা">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="preload" href="fonts/Kalpurush.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="theme.css?v=20261211a">
+<script src="pwa-config.js?v=20261211a" defer></script>
+<script src="pwa.js?v=20261211a" defer></script>
+<style>
+  .banner { text-align: center; background: linear-gradient(135deg, var(--deep), var(--green)); color: #fff; border: 2px solid var(--gold); border-radius: 20px; padding: 18px 14px; margin: 0 0 14px; }
+  .banner h1 { margin: 0; font-size: clamp(24px, 7vw, 30px); line-height: 1.35; color: #fff; }
+  .banner p { margin: 6px 0 0; font-size: 17px; color: #f4e9c8; }
+  .miniStu { display: grid; gap: 2px; font-size: 17px; line-height: 1.7; }
+  .miniStu b { color: var(--deep); }
+  .dueBig { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 10px; padding: 12px 14px; border-radius: 14px; background: var(--red-bg); border: 1px solid #f0b8b3; }
+  .dueBig span { font-size: 17px; color: #8a1c14; font-weight: 700; }
+  .dueBig b { font-size: 26px; color: var(--red); }
+  .bkash { text-align: center; padding: 14px 10px; border-radius: 16px; background: #fff; border: 2px dashed var(--gold); margin: 8px 0 10px; }
+  .bkash small { display: block; font-size: 16px; color: var(--muted); margin-bottom: 4px; }
+  .bkash .num { display: block; font-size: clamp(26px, 8.5vw, 34px); font-weight: 700; letter-spacing: 1.5px; color: var(--deep); line-height: 1.3; word-break: break-all; }
+  .roField { padding: 12px 14px; border-radius: 12px; background: #f1f4f0; border: 1px solid var(--line); font-size: 17px; min-height: 52px; display: flex; align-items: center; color: var(--ink); overflow-wrap: anywhere; }
+  .rest { margin-top: 8px; padding: 10px 14px; border-radius: 12px; background: #eef5ef; border: 1px solid #cfe0d3; font-size: 17px; color: var(--deep); }
+  .rest b { color: var(--red); }
+  .okBox { text-align: center; }
+  .okBox .big { font-size: 56px; line-height: 1.1; }
+  .okBox p { font-size: 18px; line-height: 1.9; }
+  .okBox .warnNote { font-size: 16px; color: #5e4a0b; background: var(--warn-bg); border: 1px solid #ecd98e; border-radius: 12px; padding: 10px 12px; margin-top: 10px; }
+  .actions { display: grid; gap: 10px; }
+  .two { display: grid; gap: 12px; }
+</style>
+</head>
+<body class="page">
+<div id="hdr"></div>
+<main class="wrap" id="main" aria-live="polite"><div class="msg info">⏳ লোড হচ্ছে…</div></main>
+<footer class="site-foot">© <span id="yr"></span> আল হামরা নূরানী মাদ্রাসা, ধানুয়াখালী</footer>
+
+<script>
+/* বুট ওয়াচডগ: মডিউল (Firebase) আসতে ব্যর্থ/দেরি হলে চিরকাল "লোড হচ্ছে" না রেখে এরর + রিলোড দেখায় */
+window.__ahnmBooted = false;
+setTimeout(function () {
+  if (window.__ahnmBooted) return;
+  var el = document.getElementById("studentList") || document.getElementById("main") || document.querySelector("main");
+  if (!el) return;
+  if (location.protocol === "file:") {
+    el.innerHTML = '<div class="msg err" role="alert">❌ সরাসরি HTML ফাইল খুললে এই পেজের কোড চলবে না (ব্রাউজার নিরাপত্তা)।<br><b>start-website.bat</b> ফাইলটি চালিয়ে ব্রাউজারে <b>http://localhost:8000</b> ঠিকানায় খুলুন — অথবা সাইটটি GitHub Pages-এ deploy করুন।</div>';
+    return;
+  }
+  el.innerHTML = '<div class="msg err" role="alert">❌ পেজটি লোড হতে সমস্যা হচ্ছে।<br>ইন্টারনেট সংযোগ পরীক্ষা করে আবার লোড চাপ দিন।</div><button type="button" class="btn-p block" style="margin-top:10px" onclick="location.reload()">🔄 আবার লোড করুন</button>';
+}, 15000);
+</script>
+<script type="module">
+window.__ahnmBooted = true;
+import {
+  NAME_BY_CODE, bn, esc, money, $, qs, wireBack, headerHtml, parseAmount, fmtDateTime,
+  loadStudents, cachedStudents, fetchFees, computeLedger, isVerified, loadPaySettings,
+  submitPaymentRequest, opApplicationsFor, studentCode
+} from "./app-core.js?v=20261211a";
+
+const code = qs("c"), roll = qs("roll");
+const clsName = NAME_BY_CODE[code] || "";
+const feeHref = clsName && roll ? "fee.html?c=" + encodeURIComponent(code) + "&roll=" + encodeURIComponent(roll) : "index.html";
+$("hdr").innerHTML = headerHtml("বেতন পরিশোধ", feeHref);
+$("yr").textContent = bn(new Date().getFullYear());
+wireBack($("stBack"), feeHref);
+const main = $("main");
+let student = null, due = 0, settings = null;
+
+if (!clsName || !roll) {
+  main.innerHTML = `<div class="banner"><h1>বেতন পরিশোধের নিয়মাবলি</h1></div><div class="msg warn">কোন শিক্ষার্থীর বেতন পরিশোধ করবেন তা জানা যায়নি। প্রথমে হোম পেজ থেকে শ্রেণি বেছে শিক্ষার্থীর বেতন খাতা খুলুন।</div><a class="btn-p block" href="index.html#classes">📚 শ্রেণি বেছে নিন</a>`;
+} else if (!isVerified(code, roll)) {
+  location.replace("class-" + code + ".html?open=" + encodeURIComponent(roll));
+} else {
+  start();
+}
+
+function fail(text) {
+  main.innerHTML = `<div class="banner"><h1>বেতন পরিশোধের নিয়মাবলি</h1></div>
+    <div class="msg err" role="alert">❌ ${esc(text)} ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।</div>
+    <button class="btn-p block" type="button" id="retry">🔄 আবার চেষ্টা করুন</button>
+    <a class="btn-o block" style="margin-top:10px" href="${feeHref}">← বেতন খাতায় ফিরুন</a>`;
+  $("retry").addEventListener("click", start);
+}
+
+async function start() {
+  main.innerHTML = '<div class="msg info">⏳ লোড হচ্ছে…</div>';
+  let list = null;
+  try { list = await loadStudents(); } catch (e) { const c = cachedStudents(); if (c) list = c.list; }
+  if (!list) return fail("শিক্ষার্থীর তথ্য আনা যায়নি।");
+  student = list.find(s => String(s.roll) === String(roll) && studentCode(s) === code);
+  if (!student) { main.innerHTML = `<div class="msg warn">এই শিক্ষার্থীর তথ্য পাওয়া যায়নি।</div><a class="btn-p block" href="class-${code}.html">← শ্রেণির তালিকায় ফিরুন</a>`; return; }
+
+  /* বকেয়া সবসময় সর্বশেষ তথ্য থেকে — পুরোনো ক্যাশ থেকে নয় */
+  let fees;
+  try { fees = await fetchFees(student); } catch (e) { console.error(e); return fail("বেতনের বকেয়া জানা যায়নি।"); }
+  due = computeLedger(student, fees).totalDue;
+
+  try { settings = await loadPaySettings(true); } catch (e) { return fail("পেমেন্টের তথ্য (বিকাশ নম্বর) আনা যায়নি।"); }
+  draw();
+}
+
+function draw() {
+  const enabled = !!(settings && settings.enabled === true && settings.bkashNumber);
+  const head = `<div class="banner"><h1>বেতন পরিশোধের নিয়মাবলি</h1><p>সহজ ৫টি ধাপে বেতন পরিশোধ করুন</p></div>
+    <section class="card gold"><div class="miniStu">
+      <div>শিক্ষার্থী: <b>${esc(student.name)}</b></div>
+      <div>পিতা: <b>${esc(student.father || "—")}</b></div>
+      <div>${esc(student.className)} • রোল: <b>${esc(bn(student.roll))}</b></div></div>
+      <div class="dueBig"><span>মোট বকেয়া</span><b>${money(due)}</b></div></section>`;
+
+  if (due <= 0) {
+    main.innerHTML = head + `<div class="msg ok">✅ এই মুহূর্তে কোনো বকেয়া নেই। আলহামদুলিল্লাহ।</div><a class="btn-p block" href="${feeHref}">← বেতন খাতায় ফিরুন</a>`;
+    return;
+  }
+  if (!enabled) {
+    main.innerHTML = head + `<div class="msg warn">অনলাইন পেমেন্ট বর্তমানে বন্ধ আছে। অনুগ্রহ করে মাদ্রাসায় সরাসরি বেতন পরিশোধ করুন।</div><a class="btn-p block" href="${feeHref}">← বেতন খাতায় ফিরুন</a>`;
+    return;
+  }
+  const pend = opApplicationsFor(student).filter(x => x.status === "pending" && !x.deletedByAdmin)[0];
+
+  main.innerHTML = head +
+    (pend ? `<div class="msg warn">⏳ আপনার ${money(pend.amount)} টাকার একটি আবেদন (${esc(fmtDateTime(pend.createdAt))}) এখনো যাচাই প্রক্রিয়াধীন আছে। নতুন করে আবার আবেদন করার আগে নিশ্চিত হয়ে নিন।</div>` : "") +
+    `<section class="card">
+      <div class="step"><span class="n">১</span><div class="b"><h3>পেমেন্টের জন্য প্রস্তুতি</h3>
+        <p>আপনার সন্তানের বকেয়া বেতন পরিশোধ করতে নিচের নিয়মগুলো অনুসরণ করুন।</p></div></div>
+
+      <div class="step"><span class="n">২</span><div class="b"><h3>বিকাশ নম্বর</h3>
+        <p>মাদ্রাসার নির্ধারিত ব্যক্তিগত বিকাশ নম্বর:</p>
+        <div class="bkash"><small>বিকাশ (পার্সোনাল)</small><span class="num" id="bkNum">${esc(bn(settings.bkashNumber))}</span></div>
+        <button type="button" class="btn-o block" id="copyBtn">📋 নম্বর কপি করুন</button>
+        <p class="hint" style="font-size:16px;color:var(--muted);margin-top:6px">এই নম্বরে শুধু <b>Send Money</b> করুন।</p></div></div>
+
+      <div class="step"><span class="n">৩</span><div class="b"><h3>টাকা পাঠানো</h3>
+        <ol>
+          <li>নিজের বিকাশ অ্যাপ খুলুন।</li>
+          <li><b>Send Money</b> অপশন নির্বাচন করুন।</li>
+          <li>মাদ্রাসার নির্ধারিত নম্বরে টাকা পাঠান।</li>
+          <li>টাকা পাঠানোর পর প্রয়োজনীয় তথ্য (কত টাকা পাঠালেন এবং আপনার বিকাশ নম্বরের শেষ ২ অঙ্ক) মনে রাখুন বা লিখে রাখুন।</li>
+        </ol></div></div>
+
+      <div class="step"><span class="n">৪</span><div class="b" style="width:100%"><h3>পেমেন্টের তথ্য দিন</h3>
+        <form id="payForm" novalidate class="two">
+          <div class="field" style="margin:0"><label>শিক্ষার্থীর নাম</label><div class="roField">${esc(student.name)}</div></div>
+          <div class="field" style="margin:0"><label>পিতার নাম</label><div class="roField">${esc(student.father || "—")}</div></div>
+          <div class="field" style="margin:0"><label>শ্রেণি</label><div class="roField">${esc(student.className)}</div></div>
+          <div class="field" style="margin:0"><label>বকেয়া টাকার পরিমাণ</label><div class="roField" style="color:var(--red);font-weight:700">${money(due)}</div></div>
+          <div class="field" style="margin:0"><label for="amt">কত টাকা পরিশোধ করতে চান? (৳)</label>
+            <input id="amt" type="text" inputmode="numeric" autocomplete="off" value="${esc(bn(due))}" placeholder="যেমন ২০০">
+            <div class="rest" id="rest"></div>
+            <div class="msg warn" id="over" hidden>আপনার বকেয়ার চেয়ে বেশি টাকা লিখেছেন। বেশি টাকা স্বয়ংক্রিয়ভাবে কাটা হবে না — মাদ্রাসা যাচাই করে জানাবে।</div></div>
+          <div class="field" style="margin:0"><label for="last2">যে নম্বর থেকে টাকা পাঠিয়েছেন, তার শেষ ২টি অঙ্ক</label>
+            <input id="last2" type="text" inputmode="numeric" maxlength="2" autocomplete="off" placeholder="যেমন ৭৮">
+            <p class="hint">শুধু শেষ দুটি সংখ্যা লিখুন। TrxID দেওয়ার প্রয়োজন নেই।</p></div>
+        </form></div></div>
+
+      <div class="step"><span class="n">৫</span><div class="b" style="width:100%"><h3>আবেদন জমা</h3>
+        <p>তথ্য ঠিক আছে কি না দেখে নিচের বাটনে চাপ দিন।</p>
+        <div class="msg err" id="err" role="alert"></div>
+        <button type="submit" form="payForm" class="btn-g block" id="submitBtn" style="min-height:58px;font-size:19px">✅ পেমেন্টের আবেদন জমা দিন</button></div></div>
+    </section>
+    <a class="btn-o block" href="${feeHref}">← বেতন খাতায় ফিরুন</a>`;
+
+  $("copyBtn").addEventListener("click", async () => {
+    const num = String(settings.bkashNumber);
+    const b = $("copyBtn");
+    let ok = false;
+    try { await navigator.clipboard.writeText(num); ok = true; } catch (e) {
+      try { const t = document.createElement("textarea"); t.value = num; t.style.position = "fixed"; t.style.opacity = "0"; document.body.appendChild(t); t.select(); ok = document.execCommand("copy"); t.remove(); } catch (e2) {}
+    }
+    b.textContent = ok ? "✅ কপি হয়েছে" : "নম্বরটি চেপে ধরে কপি করুন";
+    setTimeout(() => { b.textContent = "📋 নম্বর কপি করুন"; }, 2500);
+  });
+
+  const amt = $("amt");
+  const upd = () => {
+    const v = parseAmount(amt.value);
+    $("over").hidden = !(v && due && v > due);
+    $("rest").innerHTML = v && v >= 1
+      ? (v >= due ? "এই টাকা পরিশোধ হলে <b>কোনো বকেয়া থাকবে না</b>।" : `আপনি ${money(v)} দিচ্ছেন — যাচাই হয়ে জমা হলে বাকি থাকবে <b>${money(due - v)}</b>।`)
+      : "টাকার পরিমাণ লিখুন।";
+  };
+  amt.addEventListener("input", upd); upd();
+
+  let busy = false;
+  $("payForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    if (busy) return;
+    const err = $("err"); err.textContent = "";
+    const amount = parseAmount(amt.value);
+    const last2 = String($("last2").value || "").replace(/[০-৯]/g, d => "0123456789"["০১২৩৪৫৬৭৮৯".indexOf(d)]).replace(/[^0-9]/g, "");
+    if (!amount || amount < 1 || amount > 100000) { err.textContent = "সঠিক টাকার পরিমাণ লিখুন (১ থেকে ১,০০,০০০ টাকা)।"; amt.focus(); return; }
+    if (!/^[0-9]{2}$/.test(last2)) { err.textContent = "বিকাশ নম্বরের শেষ ২টি সংখ্যা লিখুন (যেমন ৭৮)।"; $("last2").focus(); return; }
+    busy = true;
+    const btn = $("submitBtn"); btn.disabled = true; btn.textContent = "পাঠানো হচ্ছে…";
+    try {
+      /* জমার ঠিক আগে সেটিং আবার দেখা — অ্যাডমিন বন্ধ করে দিলে আবেদন যাবে না */
+      const st = await loadPaySettings(true);
+      if (!st || st.enabled !== true || !st.bkashNumber) throw Object.assign(new Error("off"), { off: true });
+      await submitPaymentRequest(student, amount, last2, due);
+      main.innerHTML = `<div class="banner"><h1>আবেদন জমা হয়েছে</h1></div>
+        <section class="card gold okBox"><div class="big">✅</div>
+        <p><b>আপনার পেমেন্টের আবেদন গ্রহণ করা হয়েছে।</b><br>তথ্য সঠিক থাকলে আগামী ১২ ঘণ্টার মধ্যে আপনার সন্তানের বেতন পরিশোধের বিষয়ে SMS পাবেন।</p>
+        <div class="warnNote">মনে রাখবেন: আবেদন জমা হওয়া মানেই বেতন পরিশোধ সম্পন্ন হওয়া নয়। মাদ্রাসা যাচাই করার পর বেতন খাতায় জমা দেখানো হবে।</div></section>
+        <div class="actions"><a class="btn-p block" href="${feeHref}">💳 বেতন খাতায় ফিরুন</a><a class="btn-o block" href="index.html">🏠 হোম পেজে যান</a></div>`;
+      window.scrollTo(0, 0);
+    } catch (ex) {
+      console.error("Online payment submit failed:", ex);
+      err.textContent = ex && ex.off ? "অনলাইন পেমেন্ট বর্তমানে বন্ধ আছে।" : "আবেদন পাঠানো যায়নি। ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।";
+      btn.disabled = false; btn.textContent = "✅ পেমেন্টের আবেদন জমা দিন";
+    } finally { busy = false; }
+  });
+}
+</script>
+<script src="bottom-nav.js?v=20261211a" defer></script>
+</body>
+</html>

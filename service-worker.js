@@ -6,7 +6,7 @@
    - শুধু অ্যাপের কাঠামো (HTML, CSS, লোগো, আইকন, ফন্ট, Firebase SDK কোড) ক্যাশ হয়।
    - নতুন সংস্করণ দিলে নিচের VERSION বদলান।
    ===================================================================== */
-const VERSION = 'v1.7.5'; // v1.7.5: হাজিরা খাতা পেজ নতুন হয়েছে (দিনের + মাসিক হাজিরা) — hajira.html নতুন করে ক্যাশ হবে।
+const VERSION = 'v2.2.0'; // v2.2.0: ধীর নেটওয়ার্কে পেজ/JS টাইমআউট ২০ সেকেন্ড (আগে ৫–৬ সেকেন্ডে মডিউল ব্যর্থ হয়ে লোডিংয়ে আটকে যেত); v2.1.0: student-details.html নতুন পেজ + routine.html মূল (প্রথম) ডিজাইনে ফেরত; v2.0.0: নতুন ডিজাইন — identity/fee/payment পেজ, Kalpurush ফন্ট; CSS/JS এখন নেটওয়ার্ক-আগে (পুরোনো ক্যাশে ডিজাইন ভাঙা বন্ধ)
 const SHELL_CACHE = 'alhamra-shell-' + VERSION;
 const RUNTIME_CACHE = 'alhamra-runtime-' + VERSION;
 
@@ -17,10 +17,20 @@ const SHELL_FILES = [
   'class-c1.html',
   'class-c2.html',
   'class-c3.html',
+  'identity.html',
+  'student-details.html',
+  'fee.html',
+  'payment.html',
   'results.html',
   'silebas.html',
   'offline.html',
   'style.css',
+  'theme.css',
+  'class-page.css',
+  'class-page.js',
+  'app-core.js',
+  'pdf-help.js',
+  'fonts/Kalpurush.woff2',
   'design-upgrade.css',
   'madrasa.jpeg',
   'manifest.json',
@@ -84,7 +94,7 @@ function okToStore(res) {
 
 /* নেটওয়ার্ক আগে, না পেলে ক্যাশ, তাও না পেলে offline পেজ */
 function networkFirstPage(request) {
-  var timeout = new Promise(function (_, reject) { setTimeout(reject, 6000); });
+  var timeout = new Promise(function (_, reject) { setTimeout(reject, 20000); });
   return Promise.race([fetch(request), timeout]).then(function (res) {
     if (res && res.ok) {
       var copy = res.clone();
@@ -95,6 +105,18 @@ function networkFirstPage(request) {
     return caches.match(request, { ignoreSearch: true }).then(function (hit) {
       return hit || caches.match('offline.html');
     });
+  });
+}
+
+function networkFirstAsset(request) {
+  var timeout = new Promise(function (_, reject) { setTimeout(reject, 20000); });
+  return Promise.race([fetch(request), timeout]).then(function (res) {
+    if (res && res.ok) { var copy = res.clone(); caches.open(SHELL_CACHE).then(function (c) { c.put(request, copy); }); }
+    return res;
+  }).catch(function () {
+    return caches.match(request).then(function (hit) {
+      return hit || caches.match(request, { ignoreSearch: true });
+    }).then(function (hit) { return hit || Response.error(); });
   });
 }
 
@@ -124,6 +146,11 @@ self.addEventListener('fetch', function (event) {
     }
     /* সার্ভিস ওয়ার্কার ফাইল নিজে কখনো ক্যাশ নয় */
     if (url.pathname.endsWith('/service-worker.js')) return;
+    /* B9: HTML/CSS/JS/JSON — নেটওয়ার্ক আগে (সবসময় নতুন কোড), অফলাইনে ক্যাশ। ছবি/ফন্ট — ক্যাশ আগে। */
+    if (/\.(css|js|json|html)$/i.test(url.pathname)) {
+      event.respondWith(networkFirstAsset(request));
+      return;
+    }
     event.respondWith(
       staleWhileRevalidate(request, SHELL_CACHE).then(function (res) {
         return res || fetch(request);

@@ -1,0 +1,237 @@
+/* =====================================================================
+   theme.css — আল হামরা নূরানী মাদ্রাসা : সব পেজের অভিন্ন ডিজাইন (শেষে লোড হয়)
+   - ফন্ট: Kalpurush (Unicode বাংলা), না পেলে Hind Siliguri → Noto Sans Bengali
+   - রং: সবুজ ও সোনালি থিম অপরিবর্তিত
+   - মোবাইল-প্রথম: বড় লেখা, বড় বাটন, নিচের মেনু, dvh, safe-area
+   - JavaScript / Firebase / ডেটায় হাত দেয় না
+   ===================================================================== */
+
+*, *::before, *::after { box-sizing: border-box; }
+
+@font-face {
+  font-family: "Kalpurush";
+  src: url("fonts/Kalpurush.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --deep: #0f3d2e;
+  --green: #1b5e42;
+  --green2: #1b6848;
+  --gold: #c9a227;
+  --gold-d: #8a6a10;
+  --cream: #fbf7ee;
+  --soft: #e7efe8;
+  --paper: #ffffff;
+  --ink: #1c241e;
+  --muted: #4d5a50;
+  --line: #d9d3bf;
+  --red: #b3261e;
+  --red-bg: #fdecea;
+  --ok: #1b6848;
+  --ok-bg: #e6f3ea;
+  --warn-bg: #fff4d6;
+  --font: "Kalpurush", "Hind Siliguri", "Noto Sans Bengali", "Nirmala UI", system-ui, sans-serif;
+  --bnav-h: 0px;
+  --tap: 52px;
+}
+
+/* ---------- ফন্ট সবখানে এক ---------- */
+html body, html body * { font-family: var(--font) !important; }
+html body .mono, html body .vhMobile { font-family: ui-monospace, Menlo, Consolas, "Courier New", monospace !important; }
+html body svg, html body svg * { font-family: inherit !important; }
+
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body {
+  font-size: 16px;
+  line-height: 1.7;
+  color: var(--ink);
+  background: var(--cream);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow-x: clip;
+}
+html, body { max-width: 100%; }
+img { max-width: 100%; }
+
+/* নিচের মেনু থাকলে কনটেন্ট ঢাকবে না */
+body.has-bnav { padding-bottom: calc(var(--bnav-h) + 8px) !important; }
+
+/* ---------- হেডার (সব ভেতরের পেজে এক) ---------- */
+.site-top {
+  position: sticky; top: 0; z-index: 900;
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 12px; padding-top: max(8px, env(safe-area-inset-top));
+  padding-left: max(12px, env(safe-area-inset-left)); padding-right: max(12px, env(safe-area-inset-right));
+  background: linear-gradient(135deg, var(--deep), var(--green));
+  color: #fff; border-bottom: 3px solid var(--gold);
+}
+.st-back {
+  flex: 0 0 auto; width: 44px; height: 44px; display: grid; place-items: center;
+  border-radius: 12px; border: 1px solid rgba(255,255,255,.35); background: rgba(255,255,255,.12);
+  color: #fff; text-decoration: none; cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.st-back svg { width: 24px; height: 24px; }
+.st-logo { flex: 0 0 auto; width: 42px; height: 42px; border-radius: 12px; object-fit: cover; border: 2px solid rgba(201,162,39,.75); background: #fff; }
+.st-title { min-width: 0; flex: 1; line-height: 1.3; }
+.st-title b { display: block; font-size: 17px; font-weight: 700; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-title span { display: block; font-size: 15px; color: #f4e9c8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------- পেজের কাঠামো ---------- */
+.page { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
+.wrap { width: 100%; max-width: 720px; margin: 0 auto; padding: 16px 14px 28px; }
+.page-title { margin: 6px 0 4px; font-size: clamp(22px, 6vw, 28px); line-height: 1.35; color: var(--deep); font-weight: 700; }
+.page-sub { margin: 0 0 14px; font-size: 17px; color: var(--muted); line-height: 1.7; }
+.site-foot { text-align: center; padding: 14px 12px 20px; color: var(--muted); font-size: 15px; }
+
+/* ---------- কার্ড ---------- */
+.card {
+  background: var(--paper); border: 1px solid var(--line); border-radius: 18px;
+  padding: 16px; margin: 0 0 14px; box-shadow: 0 4px 14px rgba(15,61,46,.07);
+}
+.card.gold { border: 2px solid var(--gold); }
+.card h2, .card h3 { margin: 0 0 8px; color: var(--deep); font-weight: 700; line-height: 1.4; }
+.card h2 { font-size: 21px; }
+.card h3 { font-size: 18px; }
+.card p { margin: 0 0 8px; }
+
+/* ---------- বাটন ---------- */
+.btn, .btn-p, .btn-g, .btn-o, .btn-d {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: var(--tap); padding: 10px 20px; border-radius: 14px; border: 2px solid transparent;
+  font-size: 17px; font-weight: 700; line-height: 1.3; text-align: center; text-decoration: none;
+  cursor: pointer; -webkit-tap-highlight-color: transparent; user-select: none;
+  background: var(--deep); color: #fff; box-shadow: none;
+}
+.btn-p { background: var(--deep); color: #fff; }
+.btn-g { background: var(--gold); color: var(--deep); }
+.btn-o { background: #fff; color: var(--deep); border-color: var(--green); }
+.btn-d { background: var(--red); color: #fff; }
+.btn.block, .btn-p.block, .btn-g.block, .btn-o.block, .btn-d.block { display: flex; width: 100%; }
+.btn:active, .btn-p:active, .btn-g:active, .btn-o:active, .btn-d:active { transform: translateY(1px); filter: brightness(.94); }
+.btn:disabled, .btn-p:disabled, .btn-g:disabled, .btn-o:disabled, .btn-d:disabled { opacity: .5; cursor: not-allowed; transform: none; filter: none; }
+.btn.sm, .btn-o.sm, .btn-p.sm, .btn-g.sm { min-height: 46px; padding: 8px 16px; font-size: 16px; }
+.btn:focus-visible, .btn-p:focus-visible, .btn-g:focus-visible, .btn-o:focus-visible, .btn-d:focus-visible,
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 3px solid var(--gold); outline-offset: 2px;
+}
+
+/* ---------- ফর্ম ---------- */
+.field { margin: 0 0 14px; }
+.field label, label.lbl { display: block; margin: 0 0 6px; font-size: 17px; font-weight: 700; color: var(--deep); }
+.field .hint { margin: 4px 0 0; font-size: 15px; color: var(--muted); }
+input[type="text"], input[type="tel"], input[type="number"], input[type="search"], input[type="date"], input[type="month"], select, textarea {
+  width: 100%; min-height: var(--tap); padding: 10px 14px; border: 2px solid #c3cfc5; border-radius: 12px;
+  background: #fff; color: var(--ink); font-size: 17px; line-height: 1.4;
+}
+input:focus, select:focus, textarea:focus { border-color: var(--green); }
+select { appearance: auto; }
+
+/* ---------- বার্তা বক্স ---------- */
+.msg { margin: 10px 0 0; padding: 12px 14px; border-radius: 12px; font-size: 16px; line-height: 1.7; border: 1px solid transparent; }
+.msg:empty { display: none; }
+.msg.err { background: var(--red-bg); color: #8a1c14; border-color: #f0b8b3; }
+.msg.ok { background: var(--ok-bg); color: #145236; border-color: #b6dfc6; }
+.msg.warn { background: var(--warn-bg); color: #5e4a0b; border-color: #ecd98e; }
+.msg.info { background: #eef5ef; color: var(--deep); border-color: #cfe0d3; }
+
+/* ---------- ধাপ ---------- */
+.step { display: flex; gap: 12px; align-items: flex-start; padding: 12px 0; border-top: 1px dashed var(--line); }
+.step:first-of-type { border-top: 0; }
+.step .n {
+  flex: 0 0 38px; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--deep); color: var(--gold); font-weight: 700; font-size: 18px; line-height: 1;
+}
+.step .b { min-width: 0; flex: 1; }
+.step .b h3 { margin: 2px 0 6px; font-size: 18px; color: var(--deep); }
+.step .b p, .step .b li { font-size: 17px; line-height: 1.8; }
+.step .b ol, .step .b ul { margin: 6px 0 0; padding-left: 22px; }
+
+/* ---------- বড় পছন্দ-বাটন (সম্পর্ক, শ্রেণি) ---------- */
+.choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.choice {
+  min-height: 60px; padding: 10px 8px; border-radius: 14px; border: 2px solid var(--line); background: #fff;
+  color: var(--deep); font-size: 18px; font-weight: 700; cursor: pointer; text-align: center;
+  display: flex; align-items: center; justify-content: center; gap: 8px; -webkit-tap-highlight-color: transparent;
+}
+.choice.wide { grid-column: 1 / -1; }
+.choice.on { background: var(--deep); border-color: var(--deep); color: #fff; box-shadow: inset 0 0 0 2px var(--gold); }
+.choice:active { transform: translateY(1px); }
+
+/* ---------- শিক্ষার্থী সারি ---------- */
+.stu-list { display: grid; gap: 10px; }
+.stu {
+  display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 10px 12px;
+  background: #fff; border: 2px solid var(--line); border-radius: 14px; cursor: pointer; color: var(--ink);
+  min-height: 64px; -webkit-tap-highlight-color: transparent;
+}
+.stu.on { border-color: var(--deep); background: #eef5ef; box-shadow: inset 0 0 0 2px var(--gold); }
+.stu .av, .av {
+  flex: 0 0 48px; width: 48px; height: 48px; border-radius: 12px; object-fit: cover; background: var(--soft);
+  display: grid; place-items: center; color: var(--deep); font-weight: 700; font-size: 20px; overflow: hidden;
+}
+.stu .tx { min-width: 0; flex: 1; line-height: 1.4; }
+.stu .tx b { display: block; font-size: 18px; color: var(--deep); overflow-wrap: anywhere; }
+.stu .tx small { display: block; font-size: 15px; color: var(--muted); }
+
+/* ---------- সারাংশ কার্ড ---------- */
+.sum3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 0 14px; }
+.sumc { text-align: center; padding: 12px 4px; border-radius: 14px; background: #fff; border: 1px solid var(--line); min-width: 0; }
+.sumc b { display: block; font-size: 20px; line-height: 1.3; color: var(--deep); overflow-wrap: anywhere; }
+.sumc span { display: block; font-size: 15px; color: var(--muted); line-height: 1.3; margin-top: 2px; }
+.sumc.due b { color: var(--red); }
+.sumc.paid b { color: var(--ok); }
+
+/* ---------- নিচের মেনু ---------- */
+.bnav { display: none; }
+@media (max-width: 768px) {
+  .bnav {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px;
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 1000;
+    padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
+    padding-left: max(8px, env(safe-area-inset-left)); padding-right: max(8px, env(safe-area-inset-right));
+    background: #fff; border-top: 3px solid var(--gold); box-shadow: 0 -4px 16px rgba(15,61,46,.14);
+  }
+  .bnav a {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+    min-height: 64px; padding: 6px 2px; border-radius: 16px; border: 2px solid #cfdcd2;
+    background: #eef5ef; color: var(--deep); text-decoration: none; text-align: center;
+    font-size: 15px; font-weight: 700; line-height: 1.2; -webkit-tap-highlight-color: transparent;
+  }
+  .bnav a svg { width: 26px; height: 26px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .bnav a span { display: block; max-width: 100%; overflow-wrap: anywhere; }
+  .bnav a.on { background: var(--deep); border-color: var(--deep); color: #fff; box-shadow: inset 0 0 0 2px var(--gold); }
+  .bnav a.on svg { stroke: var(--gold); }
+  .bnav a:active { filter: brightness(.92); }
+  :root { --bnav-h: 84px; }
+}
+@media (max-width: 340px) {
+  .bnav { gap: 4px; padding-left: 4px; padding-right: 4px; }
+  .bnav a { font-size: 15px; padding-left: 0; padding-right: 0; }
+}
+@media print { .bnav, .site-top .st-back, .pwaBar, .fabWrap { display: none !important; } }
+
+/* ---------- ইনস্টল/আপডেট বার নিচের মেনুর ওপরে ---------- */
+.pwaBar { bottom: calc(var(--bnav-h, 0px) + 10px) !important; z-index: 999 !important; }
+body:not(.has-bnav) .pwaBar { bottom: max(12px, env(safe-area-inset-bottom)) !important; }
+.fabWrap { bottom: calc(var(--bnav-h, 0px) + 12px) !important; }
+
+/* ---------- হোভার শুধু মাউস থাকা ডিভাইসে (মোবাইলে আটকে থাকে না) ---------- */
+@media (hover: hover) and (pointer: fine) {
+  .btn:hover, .btn-p:hover, .btn-g:hover, .btn-o:hover { filter: brightness(1.08); }
+  .choice:hover, .stu:hover { border-color: var(--green); }
+  .bnav a:hover { filter: brightness(.96); }
+}
+
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
+
+/* ছোট ফোন */
+@media (max-width: 360px) {
+  .wrap { padding-left: 10px; padding-right: 10px; }
+  .choices { gap: 8px; }
+  .choice { font-size: 17px; }
+  .sumc b { font-size: 18px; }
+  .btn, .btn-p, .btn-g, .btn-o, .btn-d { padding-left: 14px; padding-right: 14px; }
+}

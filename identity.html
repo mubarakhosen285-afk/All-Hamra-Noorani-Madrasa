@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>আপনার পরিচয় — আল হামরা নূরানী মাদ্রাসা</title>
+<meta name="description" content="আল হামরা নূরানী মাদ্রাসা, ধানুয়াখালী — অভিভাবকের পরিচয় ও শিক্ষার্থী নির্বাচন।">
+<meta name="theme-color" content="#0f3d2e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="আল হামরা মাদ্রাসা">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="preload" href="fonts/Kalpurush.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="theme.css?v=20261211a">
+<script src="pwa-config.js?v=20261211a" defer></script>
+<script src="pwa.js?v=20261211a" defer></script>
+<style>
+  .idRow { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; border-top: 1px dashed var(--line); align-items: baseline; }
+  .idRow:first-child { border-top: 0; }
+  .idRow span { color: var(--muted); font-size: 16px; flex: 0 0 42%; }
+  .idRow strong { font-size: 18px; color: var(--deep); text-align: right; overflow-wrap: anywhere; flex: 1; }
+  .stepCard { position: relative; }
+  .stepCard.locked { opacity: .55; pointer-events: none; }
+  .stepHead { display: flex; align-items: center; gap: 12px; margin: 0 0 12px; }
+  .stepHead .n { flex: 0 0 40px; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--deep); color: var(--gold); font-weight: 700; font-size: 20px; }
+  .stepCard.done .stepHead .n { background: var(--ok); color: #fff; }
+  .stepHead h2 { margin: 0; font-size: 20px; color: var(--deep); line-height: 1.4; }
+  .stepHint { margin: -4px 0 12px; font-size: 16px; color: var(--muted); }
+  .actions { display: grid; gap: 10px; }
+  .skipRow { text-align: center; margin-top: 6px; }
+  .linkBtn { background: none; border: 0; color: var(--muted); font-size: 16px; text-decoration: underline; padding: 12px; cursor: pointer; min-height: 48px; }
+  .stu-list { max-height: none; }
+  .loadErr { text-align: center; }
+</style>
+</head>
+<body class="page">
+<div id="hdr"></div>
+<main class="wrap" id="main" aria-live="polite">
+  <div class="msg info">লোড হচ্ছে…</div>
+</main>
+<footer class="site-foot">© <span id="yr"></span> আল হামরা নূরানী মাদ্রাসা, ধানুয়াখালী</footer>
+
+<script>
+/* বুট ওয়াচডগ: মডিউল (Firebase) আসতে ব্যর্থ/দেরি হলে চিরকাল "লোড হচ্ছে" না রেখে এরর + রিলোড দেখায় */
+window.__ahnmBooted = false;
+setTimeout(function () {
+  if (window.__ahnmBooted) return;
+  var el = document.getElementById("studentList") || document.getElementById("main") || document.querySelector("main");
+  if (!el) return;
+  if (location.protocol === "file:") {
+    el.innerHTML = '<div class="msg err" role="alert">❌ সরাসরি HTML ফাইল খুললে এই পেজের কোড চলবে না (ব্রাউজার নিরাপত্তা)।<br><b>start-website.bat</b> ফাইলটি চালিয়ে ব্রাউজারে <b>http://localhost:8000</b> ঠিকানায় খুলুন — অথবা সাইটটি GitHub Pages-এ deploy করুন।</div>';
+    return;
+  }
+  el.innerHTML = '<div class="msg err" role="alert">❌ পেজটি লোড হতে সমস্যা হচ্ছে।<br>ইন্টারনেট সংযোগ পরীক্ষা করে আবার লোড চাপ দিন।</div><button type="button" class="btn-p block" style="margin-top:10px" onclick="location.reload()">🔄 আবার লোড করুন</button>';
+}, 15000);
+</script>
+<script type="module">
+window.__ahnmBooted = true;
+import {
+  CLASSES, NAME_BY_CODE, CODE_BY_NAME, bn, esc, $, qs, wireBack, headerHtml, studentAvatarHtml,
+  loadStudents, cachedStudents, getIdentity, saveIdentityLocal, clearIdentityLocal, pushVisit, newToken,
+  ID_SKIP, clearVerified
+} from "./app-core.js?v=20261211a";
+
+$("hdr").innerHTML = headerHtml("আপনার পরিচয়", "index.html");
+$("yr").textContent = bn(new Date().getFullYear());
+wireBack($("stBack"), "index.html");
+
+/* কোন পেজ থেকে এসেছেন — শুধু এই সাইটের নিজস্ব পেজে ফেরা */
+const BACK_OK = /^[A-Za-z0-9_-]+\.html(\?[A-Za-z0-9_=&%.-]*)?$/;
+const rawBack = qs("back");
+const backPage = BACK_OK.test(rawBack) && rawBack !== "identity.html" ? rawBack : "";
+const main = $("main");
+
+let students = null, loadFailed = false, studentsSeeded = false;
+async function ensureStudents() {
+  if (students && studentsSeeded) {
+    /* ক্যাশ থেকে তাৎক্ষণিক তালিকা দেওয়া হয়েছে — পেছনে নতুন তালিকা আনা হচ্ছে যাতে পরের ধাপে হালনাগাদ তথ্য মেলে */
+    studentsSeeded = false;
+    loadStudents().then(l => { if (l && l.length) students = l; }).catch(() => {});
+    return students;
+  }
+  if (students) return students;
+  try { students = await loadStudents(); loadFailed = false; }
+  catch (e) {
+    console.warn("শিক্ষার্থী তালিকা আনা যায়নি:", e);
+    const c = cachedStudents();
+    if (c && c.list.length) { students = c.list; loadFailed = false; }
+    else { loadFailed = true; students = null; }
+  }
+  return students;
+}
+
+/* ========== সংরক্ষিত পরিচয় দেখানো ========== */
+function showSaved(justSaved) {
+  const r = getIdentity();
+  if (!r) return showForm();
+  const code = CODE_BY_NAME[r.className] || "";
+  const rel = r.relation === "অন্যান্য" ? (r.relationDetail || "অন্যান্য") : r.relation;
+  main.innerHTML = `
+    <h1 class="page-title">আপনার পরিচয়</h1>
+    ${justSaved ? '<div class="msg ok">✅ আপনার পরিচয় সংরক্ষণ করা হয়েছে। এখন আর বারবার নাম লিখতে হবে না।</div>' : '<p class="page-sub">এই ফোনে আপনার পরিচয় সংরক্ষিত আছে।</p>'}
+    <section class="card gold">
+      <div class="idRow"><span>আপনার নাম</span><strong>${esc(r.visitorName || "—")}</strong></div>
+      <div class="idRow"><span>শিক্ষার্থীর সঙ্গে সম্পর্ক</span><strong>${esc(rel || "—")}</strong></div>
+      <div class="idRow"><span>শিক্ষার্থীর শ্রেণি</span><strong>${esc(r.className || "—")}</strong></div>
+      <div class="idRow"><span>শিক্ষার্থীর নাম</span><strong>${esc(r.studentName || "—")}</strong></div>
+      <div class="idRow"><span>রোল</span><strong>${esc(bn(r.studentRoll || "—"))}</strong></div>
+    </section>
+    <div class="actions">
+      ${code && r.studentRoll ? `<a class="btn-p block" href="student-details.html">🔎 বিস্তারিত দেখুন — বেতন, ফলাফল, হাজিরা ও পরামর্শ</a>` : ""}
+      ${code && r.studentRoll ? `<a class="btn-o block" href="class-${code}.html?open=${encodeURIComponent(r.studentRoll)}">💳 বেতন খাতা দেখুন</a>` : ""}
+      <a class="btn-o block" href="results.html">📊 পরীক্ষার ফলাফল দেখুন</a>
+      <a class="btn-o block" href="hajira.html">📝 হাজিরা খাতা দেখুন</a>
+      ${backPage ? `<a class="btn-o block" href="${esc(backPage)}">← আগের পেজে ফিরুন</a>` : `<a class="btn-o block" href="index.html">🏠 হোম পেজে যান</a>`}
+      <button class="btn-g block" type="button" id="chg">✏️ পরিচয় পরিবর্তন করুন</button>
+      <button class="btn-o block" type="button" id="del" style="border-color:var(--red);color:var(--red)">🗑️ পরিচয় মুছে ফেলুন</button>
+    </div>`;
+  $("chg").addEventListener("click", () => showForm(true));
+  $("del").addEventListener("click", () => {
+    if (!confirm("এই ফোন থেকে আপনার সংরক্ষিত পরিচয় মুছে ফেলবেন?")) return;
+    clearIdentityLocal(); clearVerified();
+    showForm();
+  });
+  window.scrollTo(0, 0);
+}
+
+/* ========== পরিচয় দেওয়ার ফরম (৪ ধাপ) ========== */
+function showForm(isChange) {
+  const st = { relation: "", other: "", name: "", cls: "", student: null };
+  main.innerHTML = `
+    <h1 class="page-title">${isChange ? "পরিচয় পরিবর্তন করুন" : "আপনার পরিচয় দিন"}</h1>
+    <p class="page-sub">নিচের ৪টি ধাপ একে একে পূরণ করুন। একবার দিলে এই ফোনে মনে থাকবে।</p>
+
+    <section class="card stepCard" id="s1">
+      <div class="stepHead"><span class="n">১</span><h2>আপনি শিক্ষার্থীর কী হন?</h2></div>
+      <div class="choices" id="relBox">
+        <button type="button" class="choice" data-v="বাবা">👨 বাবা</button>
+        <button type="button" class="choice" data-v="মা">👩 মা</button>
+        <button type="button" class="choice" data-v="ভাই">👦 ভাই</button>
+        <button type="button" class="choice" data-v="বোন">👧 বোন</button>
+        <button type="button" class="choice wide" data-v="অন্যান্য">👥 অন্যান্য</button>
+      </div>
+      <div class="field" id="otherWrap" style="display:none;margin-top:12px">
+        <label for="otherIn">আপনি শিক্ষার্থীর কী হন? লিখুন</label>
+        <input id="otherIn" type="text" maxlength="60" placeholder="যেমন: চাচা, মামা, দাদা, নানি…" autocomplete="off">
+      </div>
+    </section>
+
+    <section class="card stepCard locked" id="s2">
+      <div class="stepHead"><span class="n">২</span><h2>আপনার নাম লিখুন</h2></div>
+      <div class="field" style="margin:0">
+        <input id="nameIn" type="text" maxlength="80" autocomplete="name" placeholder="যেমন: মোঃ আব্দুল করিম">
+      </div>
+    </section>
+
+    <section class="card stepCard locked" id="s3">
+      <div class="stepHead"><span class="n">৩</span><h2>শিক্ষার্থীর শ্রেণি বেছে নিন</h2></div>
+      <div class="choices" id="clsBox">
+        ${CLASSES.map((c, i) => `<button type="button" class="choice" data-v="${esc(c.name)}">${bn(i + 1)}. ${esc(c.name)}</button>`).join("")}
+      </div>
+    </section>
+
+    <section class="card stepCard locked" id="s4">
+      <div class="stepHead"><span class="n">৪</span><h2>শিক্ষার্থীর নাম বেছে নিন</h2></div>
+      <p class="stepHint" id="s4hint">আগে শ্রেণি বেছে নিন।</p>
+      <div class="stu-list" id="stuBox"></div>
+    </section>
+
+    <div class="msg err" id="err" role="alert"></div>
+    <div class="actions">
+      <button class="btn-p block" type="button" id="save" disabled>✅ পরিচয় সংরক্ষণ করুন</button>
+      ${isChange ? '<button class="btn-o block" type="button" id="cancel">বাতিল করুন</button>' : ""}
+    </div>
+    ${isChange ? "" : '<div class="skipRow"><button class="linkBtn" type="button" id="skip">এখন নয়, পরে দিব</button></div>'}`;
+
+  const $s = id => document.getElementById(id);
+  const err = $s("err"), save = $s("save");
+  const setErr = t => { err.textContent = t || ""; };
+
+  function refresh() {
+    const relOk = st.relation && (st.relation !== "অন্যান্য" || st.other.trim());
+    $s("s1").classList.toggle("done", !!relOk);
+    $s("s2").classList.toggle("locked", !relOk);
+    const nameOk = !!st.name.trim();
+    $s("s2").classList.toggle("done", relOk && nameOk);
+    $s("s3").classList.toggle("locked", !(relOk && nameOk));
+    $s("s3").classList.toggle("done", !!st.cls);
+    $s("s4").classList.toggle("locked", !(relOk && nameOk && st.cls));
+    $s("s4").classList.toggle("done", !!st.student);
+    save.disabled = !(relOk && nameOk && st.cls && st.student);
+  }
+
+  $s("relBox").addEventListener("click", e => {
+    const b = e.target.closest(".choice"); if (!b) return;
+    st.relation = b.dataset.v;
+    $s("relBox").querySelectorAll(".choice").forEach(x => x.classList.toggle("on", x === b));
+    $s("otherWrap").style.display = st.relation === "অন্যান্য" ? "" : "none";
+    if (st.relation === "অন্যান্য") $s("otherIn").focus();
+    setErr(""); refresh();
+  });
+  $s("otherIn").addEventListener("input", e => { st.other = e.target.value; refresh(); });
+  $s("nameIn").addEventListener("input", e => { st.name = e.target.value; setErr(""); refresh(); });
+
+  $s("clsBox").addEventListener("click", async e => {
+    const b = e.target.closest(".choice"); if (!b) return;
+    st.cls = b.dataset.v; st.student = null;
+    $s("clsBox").querySelectorAll(".choice").forEach(x => x.classList.toggle("on", x === b));
+    setErr(""); refresh();
+    await drawStudents();
+  });
+
+  async function drawStudents() {
+    const box = $s("stuBox"), hint = $s("s4hint");
+    hint.textContent = "শিক্ষার্থীর তালিকা লোড হচ্ছে…"; box.innerHTML = "";
+    const list = await ensureStudents();
+    if (!list) {
+      hint.textContent = "";
+      box.innerHTML = `<div class="loadErr"><div class="msg err">শিক্ষার্থীর তালিকা আনা যায়নি। ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।</div><button class="btn-o block" type="button" id="retry">🔄 আবার চেষ্টা করুন</button></div>`;
+      $s("retry").addEventListener("click", drawStudents);
+      return;
+    }
+    const mine = list.filter(s => String(s.className || "").trim() === st.cls);
+    if (!mine.length) { hint.textContent = ""; box.innerHTML = '<div class="msg warn">এই শ্রেণিতে কোনো শিক্ষার্থীর তথ্য পাওয়া যায়নি। অন্য শ্রেণি বেছে দেখুন।</div>'; return; }
+    hint.textContent = `${st.cls} — আপনার শিক্ষার্থীর নামে চাপ দিন।`;
+    box.innerHTML = mine.map((s, i) => `<button type="button" class="stu" data-i="${i}">${studentAvatarHtml(s)}<span class="tx"><b>${esc(s.name)}</b><small>রোল: ${esc(bn(s.roll || "—"))}</small></span></button>`).join("");
+    box.querySelectorAll(".stu").forEach(btn => btn.addEventListener("click", () => {
+      st.student = mine[Number(btn.dataset.i)];
+      box.querySelectorAll(".stu").forEach(x => x.classList.toggle("on", x === btn));
+      setErr(""); refresh();
+      save.scrollIntoView({ block: "center", behavior: "smooth" });
+    }));
+  }
+
+  save.addEventListener("click", async () => {
+    if (save.disabled) return;
+    if (!st.name.trim()) { setErr("আপনার নাম লিখুন।"); return; }
+    save.disabled = true; save.textContent = "সংরক্ষণ হচ্ছে…"; setErr("");
+    const visit = {
+      visitorName: st.name.trim(),
+      relation: st.relation,
+      relationDetail: st.relation === "অন্যান্য" ? st.other.trim() : "",
+      className: st.cls,
+      studentName: st.student.name || "",
+      studentRoll: st.student.roll || "",
+      createdAt: Date.now(),
+      date: new Date().toISOString(),
+      editToken: newToken()
+    };
+    try {
+      visit.firebaseKey = await pushVisit(visit);
+    } catch (e) {
+      console.error("Visitor entry Firebase save failed:", e);
+      setErr("আপনার তথ্য জমা হয়নি। ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।");
+      save.disabled = false; save.textContent = "✅ পরিচয় সংরক্ষণ করুন";
+      return;
+    }
+    saveIdentityLocal(visit);
+    clearVerified();
+    document.dispatchEvent(new Event("ahnm:identity-saved"));
+    if (backPage) { location.href = backPage; return; }
+    showSaved(true);
+  });
+
+  const skip = $s("skip");
+  if (skip) skip.addEventListener("click", () => {
+    try { sessionStorage.setItem(ID_SKIP, "yes"); } catch (e) {}
+    location.href = backPage || "index.html";
+  });
+  const cancel = $s("cancel");
+  if (cancel) cancel.addEventListener("click", () => showSaved(false));
+
+  /* আগে থেকে সংরক্ষিত পরিচয় থাকলে ফরমে আগে থেকে বসিয়ে দেওয়া (পরিবর্তনের সময়) */
+  const old = getIdentity();
+  if (isChange && old) {
+    $s("nameIn").value = old.visitorName || ""; st.name = old.visitorName || "";
+  }
+  refresh();
+  window.scrollTo(0, 0);
+}
+
+/* ---------- শুরু ---------- */
+{ const _c0 = cachedStudents(); if (_c0 && _c0.list.length) { students = _c0.list; studentsSeeded = true; } } /* আগে আনা তালিকা থাকলে তাৎক্ষণিক ব্যবহার */
+if (getIdentity() && qs("new") !== "1") showSaved(false); else showForm(false);
+if (qs("new") !== "1") ensureStudents();   /* আগেভাগে তালিকা আনা */
+</script>
+<script src="bottom-nav.js?v=20261211a" defer></script>
+</body>
+</html>

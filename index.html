@@ -4,8 +4,8 @@
 <head>
     <meta charset="UTF-8">
 
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="icon" type="image/svg+xml" href="madrasa.jpeg">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <link rel="icon" type="image/jpeg" href="madrasa.jpeg">
 
     <title>আল হামরা নূরানী মাদ্রাসা, ধানুয়াখালী</title>
 
@@ -47,7 +47,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
 
     <link
-        href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Serif+Bengali:wght@600;700;800&display=swap"
+        href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap"
         rel="stylesheet"
     >
 
@@ -58,8 +58,7 @@
         /* =========================================================
            ROOT
         ========================================================= */
-
-        :root {
+:root{
             --deep: #0f3d2e;
             --green: #1b5e42;
             --gold: #c9a227;
@@ -74,40 +73,40 @@
             --shadow: 0 12px 35px rgba(15, 61, 46, 0.10);
         }
 
+
         /* =========================================================
            GLOBAL
         ========================================================= */
-
-        * {
+*{
             box-sizing: border-box;
         }
 
-        html {
+html{
             scroll-behavior: smooth;
         }
 
-        body {
+body{
             margin: 0;
             background: var(--cream);
             color: var(--ink);
             font-family: "Hind Siliguri", sans-serif;
         }
 
-        a {
+a{
             text-decoration: none;
             color: inherit;
         }
 
-        .container {
+.container{
             width: min(1180px, calc(100% - 28px));
             margin: auto;
         }
 
+
         /* =========================================================
            HEADER / NAVBAR  (নতুন সুন্দর ডিজাইন)
         ========================================================= */
-
-        .top {
+.top{
             background: linear-gradient(135deg, var(--deep), var(--green));
             color: #fff;
             position: sticky;
@@ -117,14 +116,14 @@
             border-bottom: 3px solid var(--gold);
         }
 
-        .nav {
+.nav{
             min-height: 74px;
             display: flex;
             align-items: center;
             gap: 14px;
         }
 
-        .logo {
+.logo{
             width: 50px;
             height: 50px;
             border-radius: 14px;
@@ -138,18 +137,18 @@
             box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
         }
 
-        .logo img {
+.logo img{
             width: 100%;
             height: 100%;
             object-fit: cover;
         }
 
-        .brand {
+.brand{
             min-width: 0;
             flex: 1;
         }
 
-        .brand h1 {
+.brand h1{
             font-family: "Noto Serif Bengali";
             font-size: 1.12rem;
             margin: 0;
@@ -158,38 +157,38 @@
             text-overflow: ellipsis;
         }
 
-        .brand p {
+.brand p{
             margin: 0;
             color: #f4e9c8;
-            font-size: 0.76rem;
+            font-size: 0.9375rem;
         }
 
-        /* ---------- Desktop menu ---------- */
 
-        .menu {
+        /* ---------- Desktop menu ---------- */
+.menu{
             display: flex;
             align-items: center;
             gap: 6px;
         }
 
-        .menu a {
+.menu a{
             position: relative;
             display: flex;
             align-items: center;
             gap: 8px;
             padding: 9px 16px;
             border-radius: 999px;
-            font-size: 0.88rem;
+            font-size: 0.9375rem;
             font-weight: 600;
             color: #fff;
             transition: background .25s ease, color .25s ease;
         }
 
-        .menu a .mi {
+.menu a .mi{
             display: none;
         }
 
-        .menu a::after {
+.menu a::after{
             content: "";
             position: absolute;
             left: 50%;
@@ -201,24 +200,25 @@
             transform: translateX(-50%);
             transition: width .25s ease;
         }
-
-        .menu a:hover {
+@media (hover:hover) and (pointer:fine){.menu a:hover{
             background: #ffffff18;
-        }
+        }}
 
-        .menu a:hover::after,
-        .menu a.active::after {
+.menu a.active::after{
             width: 40%;
         }
+@media (hover:hover) and (pointer:fine){.menu a:hover::after{
+            width: 40%;
+        }}
 
-        .menu a.active {
+.menu a.active{
             background: #ffffff1f;
             color: #f4e9c8;
         }
 
-        /* ---------- Hamburger button ---------- */
 
-        .menuBtn {
+        /* ---------- Hamburger button ---------- */
+.menuBtn{
             display: none;
             position: relative;
             width: 44px;
@@ -233,12 +233,14 @@
             transition: background .25s ease;
         }
 
-        .menuBtn:hover,
-        .menuBtn.open {
+.menuBtn.open{
             background: #ffffff2a;
         }
+@media (hover:hover) and (pointer:fine){.menuBtn:hover{
+            background: #ffffff2a;
+        }}
 
-        .menuBtn span {
+.menuBtn span{
             position: absolute;
             left: 12px;
             right: 12px;
@@ -248,29 +250,31 @@
             transition: transform .3s ease, opacity .2s ease, top .3s ease, background .3s ease;
         }
 
-        .menuBtn span:nth-child(1) { top: 14px; }
-        .menuBtn span:nth-child(2) { top: 21px; }
-        .menuBtn span:nth-child(3) { top: 28px; }
+.menuBtn span:nth-child(1){ top: 14px; }
 
-        .menuBtn.open span { background: var(--gold); }
+.menuBtn span:nth-child(2){ top: 21px; }
 
-        .menuBtn.open span:nth-child(1) {
+.menuBtn span:nth-child(3){ top: 28px; }
+
+.menuBtn.open span{ background: var(--gold); }
+
+.menuBtn.open span:nth-child(1){
             top: 21px;
             transform: rotate(45deg);
         }
 
-        .menuBtn.open span:nth-child(2) {
+.menuBtn.open span:nth-child(2){
             opacity: 0;
         }
 
-        .menuBtn.open span:nth-child(3) {
+.menuBtn.open span:nth-child(3){
             top: 21px;
             transform: rotate(-45deg);
         }
 
-        /* ---------- Backdrop (যেকোনো জায়গায় ক্লিক করলে মেনু বন্ধ) ---------- */
 
-        .menuBackdrop {
+        /* ---------- Backdrop (যেকোনো জায়গায় ক্লিক করলে মেনু বন্ধ) ---------- */
+.menuBackdrop{
             position: fixed;
             inset: 0;
             z-index: 1050;
@@ -282,16 +286,16 @@
             transition: opacity .3s ease, visibility .3s ease;
         }
 
-        .menuBackdrop.show {
+.menuBackdrop.show{
             opacity: 1;
             visibility: visible;
         }
 
+
         /* =========================================================
            HERO
         ========================================================= */
-
-        .hero {
+.hero{
             padding: 38px 0 35px;
             background:
                 radial-gradient(
@@ -306,24 +310,24 @@
                 );
         }
 
-        .heroGrid {
+.heroGrid{
             display: grid;
             grid-template-columns: 1fr;
             gap: 15px;
             align-items: center;
         }
 
-        .badge {
+.badge{
             display: inline-block;
             background: #f4e9c8;
             color: var(--deep);
             padding: 6px 12px;
             border-radius: 999px;
             font-weight: 700;
-            font-size: 0.8rem;
+            font-size: 0.9375rem;
         }
 
-        .hero h2 {
+.hero h2{
             font-family: "Noto Serif Bengali";
             font-size: clamp(1.65rem, 4vw, 2.5rem);
             line-height: 1.2;
@@ -331,20 +335,20 @@
             margin: 15px 0 10px;
         }
 
-        .hero p {
+.hero p{
             font-size: 1.05rem;
             color: var(--muted);
             line-height: 1.9;
             margin: 0 0 22px;
         }
 
-        .actions {
+.actions{
             display: flex;
             gap: 10px;
             flex-wrap: wrap;
         }
 
-        .btn {
+.btn{
             display: inline-flex;
             align-items: center;
             justify-content: center;
@@ -356,23 +360,23 @@
             cursor: pointer;
         }
 
-        .primary {
+.primary{
             background: var(--deep);
             color: #fff;
         }
 
-        .gold {
+.gold{
             background: var(--gold);
             color: var(--deep);
         }
 
-        .outline {
+.outline{
             background: #fff;
             border: 1px solid var(--line);
             color: var(--deep);
         }
 
-        .heroCard {
+.heroCard{
             background: #fff;
             border: 1px solid var(--line);
             border-radius: 22px;
@@ -380,31 +384,31 @@
             box-shadow: var(--shadow);
         }
 
-        .heroCard .quran {
+.heroCard .quran{
             font-size: 3.2rem;
             text-align: center;
             margin-bottom: 10px;
         }
 
-        .heroCard h3 {
+.heroCard h3{
             text-align: center;
             font-family: "Noto Serif Bengali";
             color: var(--deep);
             margin: 0 0 5px;
         }
 
-        .heroCard p {
+.heroCard p{
             text-align: center;
-            font-size: 0.9rem;
+            font-size: 0.9375rem;
             margin: 0;
             color: var(--muted);
         }
 
+
         /* =========================================================
            STATS
         ========================================================= */
-
-        .stats {
+.stats{
             display: grid;
             grid-template-columns: repeat(2, 1fr);
             max-width: 600px;
@@ -413,7 +417,7 @@
             position: relative;
         }
 
-        .stat {
+.stat{
             background: #fff;
             border: 1px solid var(--line);
             border-radius: 15px;
@@ -422,53 +426,53 @@
             box-shadow: var(--shadow);
         }
 
-        .stat b {
+.stat b{
             display: block;
             font-size: 1.65rem;
             color: var(--deep);
         }
 
-        .stat span {
-            font-size: 0.78rem;
+.stat span{
+            font-size: 0.9375rem;
             color: var(--muted);
         }
+
 
         /* =========================================================
            SECTION
         ========================================================= */
-
-        section {
+section{
             padding: 55px 0;
         }
 
-        .sectionTitle {
+.sectionTitle{
             text-align: center;
             margin-bottom: 28px;
         }
 
-        .sectionTitle h2 {
+.sectionTitle h2{
             font-family: "Noto Serif Bengali";
             font-size: 1.8rem;
             color: var(--deep);
             margin: 0;
         }
 
-        .sectionTitle p {
+.sectionTitle p{
             margin: 5px 0;
             color: var(--muted);
         }
 
+
         /* =========================================================
            GENERAL CARDS
         ========================================================= */
-
-        .cards {
+.cards{
             display: grid;
             grid-template-columns: repeat(3, 1fr);
             gap: 16px;
         }
 
-        .card {
+.card{
             background: #fff;
             border: 1px solid var(--line);
             border-radius: 16px;
@@ -476,7 +480,7 @@
             box-shadow: 0 5px 18px #0f3d2e0a;
         }
 
-        .icon {
+.icon{
             width: 45px;
             height: 45px;
             border-radius: 12px;
@@ -487,24 +491,24 @@
             margin-bottom: 12px;
         }
 
-        .card h3 {
+.card h3{
             margin: 0 0 5px;
             color: var(--deep);
             font-size: 1.05rem;
         }
 
-        .card p {
+.card p{
             margin: 0;
             color: var(--muted);
             line-height: 1.7;
-            font-size: 0.9rem;
+            font-size: 0.9375rem;
         }
+
 
         /* =========================================================
            BEAUTIFUL CONTACT DESIGN (নতুন)
         ========================================================= */
-
-        #contact {
+#contact{
             position: relative;
             overflow: hidden;
             background:
@@ -525,17 +529,17 @@
                 );
         }
 
-        #contact .sectionTitle {
+#contact .sectionTitle{
             margin-bottom: 32px;
         }
 
-        #contact .sectionTitle h2 {
+#contact .sectionTitle h2{
             font-size: clamp(1.8rem, 4vw, 2.15rem);
             position: relative;
             display: inline-block;
         }
 
-        #contact .sectionTitle h2::after {
+#contact .sectionTitle h2::after{
             content: "";
             display: block;
             width: 55px;
@@ -549,7 +553,7 @@
             );
         }
 
-        .contactGrid {
+.contactGrid{
             display: grid;
             grid-template-columns: repeat(3, 1fr);
             gap: 18px;
@@ -557,7 +561,7 @@
             margin: 0 auto;
         }
 
-        .contactItem {
+.contactItem{
             position: relative;
             overflow: hidden;
             display: flex;
@@ -574,7 +578,7 @@
                 border-color .25s ease;
         }
 
-        .contactItem::before {
+.contactItem::before{
             content: "";
             position: absolute;
             width: 110px;
@@ -585,7 +589,7 @@
             background: rgba(201, 162, 39, 0.10);
         }
 
-        .contactItem::after {
+.contactItem::after{
             content: "";
             position: absolute;
             left: 0;
@@ -597,18 +601,16 @@
             transform-origin: left;
             transition: transform .25s ease;
         }
-
-        .contactItem:hover {
+@media (hover:hover) and (pointer:fine){.contactItem:hover{
             transform: translateY(-6px);
             border-color: #c9dccc;
             box-shadow: 0 18px 38px rgba(15, 61, 46, 0.14);
-        }
-
-        .contactItem:hover::after {
+        }}
+@media (hover:hover) and (pointer:fine){.contactItem:hover::after{
             transform: scaleX(1);
-        }
+        }}
 
-        .cIcon {
+.cIcon{
             position: relative;
             z-index: 1;
             width: 58px;
@@ -621,31 +623,31 @@
             box-shadow: 0 8px 18px rgba(15, 61, 46, 0.20);
         }
 
-        .cIcon svg {
+.cIcon svg{
             width: 28px;
             height: 28px;
             fill: currentColor;
         }
 
-        .contactItem.phone .cIcon {
+.contactItem.phone .cIcon{
             background: linear-gradient(135deg, #0f3d2e, #1b6848);
         }
 
-        .contactItem.whatsapp .cIcon {
+.contactItem.whatsapp .cIcon{
             background: linear-gradient(135deg, #1faa59, #25d366);
         }
 
-        .contactItem.facebook .cIcon {
+.contactItem.facebook .cIcon{
             background: linear-gradient(135deg, #1558b0, #2f86e8);
         }
 
-        .cText {
+.cText{
             position: relative;
             z-index: 1;
             min-width: 0;
         }
 
-        .cText b {
+.cText b{
             display: block;
             color: var(--deep);
             font-size: 1.08rem;
@@ -653,16 +655,16 @@
             margin-bottom: 2px;
         }
 
-        .cText small {
+.cText small{
             display: block;
             color: var(--muted);
-            font-size: .82rem;
+            font-size: 0.9375rem;
             line-height: 1.5;
         }
 
-        /* ---------- মতামত বক্স ---------- */
 
-        .feedbackBox {
+        /* ---------- মতামত বক্স ---------- */
+.feedbackBox{
             position: relative;
             max-width: 980px;
             margin: 26px auto 0;
@@ -674,14 +676,14 @@
             box-shadow: 0 14px 38px rgba(15, 61, 46, 0.10);
         }
 
-        .feedbackHead {
+.feedbackHead{
             display: flex;
             align-items: center;
             gap: 13px;
             margin-bottom: 16px;
         }
 
-        .feedbackHead .fbIcon {
+.feedbackHead .fbIcon{
             width: 48px;
             height: 48px;
             flex: 0 0 48px;
@@ -693,26 +695,26 @@
             box-shadow: 0 8px 18px rgba(154, 116, 21, 0.22);
         }
 
-        .feedbackHead .fbIcon svg {
+.feedbackHead .fbIcon svg{
             width: 25px;
             height: 25px;
             fill: currentColor;
         }
 
-        .feedbackHead h3 {
+.feedbackHead h3{
             margin: 0;
             font-family: "Noto Serif Bengali";
             color: var(--deep);
             font-size: 1.15rem;
         }
 
-        .feedbackHead p {
+.feedbackHead p{
             margin: 3px 0 0;
             color: var(--muted);
-            font-size: .82rem;
+            font-size: 0.9375rem;
         }
 
-        .feedbackBox textarea {
+.feedbackBox textarea{
             width: 100%;
             min-height: 125px;
             resize: vertical;
@@ -725,13 +727,13 @@
             outline: 0;
         }
 
-        .feedbackBox textarea:focus {
+.feedbackBox textarea:focus{
             border-color: var(--green);
             box-shadow: 0 0 0 3px #1b5e4214;
             background: #fff;
         }
 
-        .feedbackFoot {
+.feedbackFoot{
             display: flex;
             align-items: center;
             justify-content: space-between;
@@ -740,12 +742,12 @@
             margin-top: 12px;
         }
 
-        .feedbackCount {
-            font-size: .76rem;
+.feedbackCount{
+            font-size: 0.9375rem;
             color: var(--muted);
         }
 
-        .feedbackSend {
+.feedbackSend{
             display: inline-flex;
             align-items: center;
             gap: 8px;
@@ -760,59 +762,58 @@
             transition: transform .2s ease, box-shadow .2s ease, opacity .2s ease;
         }
 
-        .feedbackSend svg {
+.feedbackSend svg{
             width: 18px;
             height: 18px;
             fill: currentColor;
         }
-
-        .feedbackSend:hover {
+@media (hover:hover) and (pointer:fine){.feedbackSend:hover{
             transform: translateY(-2px);
             box-shadow: 0 11px 22px rgba(15, 61, 46, 0.26);
-        }
+        }}
 
-        .feedbackSend:disabled {
+.feedbackSend:disabled{
             opacity: .6;
             cursor: not-allowed;
             transform: none;
         }
 
-        .feedbackStatus {
+.feedbackStatus{
             display: none;
             margin-top: 13px;
             padding: 10px 13px;
             border-radius: 11px;
-            font-size: .86rem;
+            font-size: 0.9375rem;
             line-height: 1.6;
         }
 
-        .feedbackStatus.show {
+.feedbackStatus.show{
             display: block;
         }
 
-        .feedbackStatus.ok {
+.feedbackStatus.ok{
             background: #e8f5eb;
             border: 1px solid #b9d9c0;
             color: #195934;
         }
 
-        .feedbackStatus.err {
+.feedbackStatus.err{
             background: #fff0ec;
             border: 1px solid #edc9c1;
             color: var(--red);
         }
 
+
         /* =========================================================
            CLASS CARDS
         ========================================================= */
-
-        .classes {
+.classes{
             display: grid;
             grid-template-columns: repeat(4, 1fr);
             gap: 12px;
         }
 
-        .classBox {
+.classBox{
             background: #fff;
             border: 1px solid var(--line);
             border-radius: 15px;
@@ -820,34 +821,33 @@
             text-align: center;
             transition: 0.2s;
         }
-
-        .classBox:hover {
+@media (hover:hover) and (pointer:fine){.classBox:hover{
             transform: translateY(-3px);
             border-color: var(--gold);
-        }
+        }}
 
-        .classBox .num {
+.classBox .num{
             font-size: 1.8rem;
             color: var(--gold);
             font-weight: 800;
         }
 
-        .classBox h3 {
+.classBox h3{
             margin: 3px 0;
             color: var(--deep);
             font-size: 0.98rem;
         }
 
-        .classBox span {
-            font-size: 0.75rem;
+.classBox span{
+            font-size: 0.9375rem;
             color: var(--muted);
         }
+
 
         /* =========================================================
            SEARCH
         ========================================================= */
-
-        .searchBox {
+.searchBox{
             background: #fff;
             border: 1px solid var(--line);
             border-radius: 16px;
@@ -855,13 +855,13 @@
             box-shadow: var(--shadow);
         }
 
-        .searchRow {
+.searchRow{
             display: flex;
             gap: 9px;
         }
 
-        input,
-        select {
+input,
+        select{
             width: 100%;
             padding: 11px 12px;
             border: 1px solid var(--line);
@@ -871,24 +871,24 @@
             outline: 0;
         }
 
-        input:focus,
-        select:focus {
+input:focus,
+        select:focus{
             border-color: var(--green);
             box-shadow: 0 0 0 3px #1b5e4212;
         }
 
+
         /* =========================================================
            STUDENT CARDS
         ========================================================= */
-
-        .studentGrid {
+.studentGrid{
             display: grid;
             grid-template-columns: repeat(3, 1fr);
             gap: 15px;
             margin-top: 15px;
         }
 
-        .student {
+.student{
             background: linear-gradient(
                 180deg,
                 #fff,
@@ -901,20 +901,19 @@
             transition: 0.2s;
             box-shadow: 0 5px 16px #0f3d2e0a;
         }
-
-        .student:hover {
+@media (hover:hover) and (pointer:fine){.student:hover{
             transform: translateY(-3px);
             border-color: var(--gold);
             box-shadow: 0 10px 24px #0f3d2e14;
-        }
+        }}
 
-        .studentTop {
+.studentTop{
             display: flex;
             gap: 12px;
             align-items: center;
         }
 
-        .studentPhoto {
+.studentPhoto{
             width: 68px;
             height: 68px;
             border-radius: 16px;
@@ -929,7 +928,7 @@
             flex: 0 0 auto;
         }
 
-        .studentAvatar {
+.studentAvatar{
             width: 68px;
             height: 68px;
             border-radius: 16px;
@@ -944,49 +943,49 @@
             flex: 0 0 auto;
         }
 
-        .roll {
+.roll{
             display: inline-block;
             background: #f4e9c8;
             color: var(--deep);
             padding: 2px 8px;
             border-radius: 99px;
-            font-size: 0.7rem;
+            font-size: 0.9375rem;
             font-weight: 800;
         }
 
-        .student h4 {
+.student h4{
             margin: 6px 0 1px;
             color: var(--deep);
             font-size: 1.03rem;
         }
 
-        .student p {
+.student p{
             margin: 0;
             color: var(--muted);
-            font-size: 0.78rem;
+            font-size: 0.9375rem;
         }
 
-        .studentHint {
+.studentHint{
             margin-top: 12px;
             padding-top: 10px;
             border-top: 1px dashed var(--line);
-            font-size: 0.76rem;
+            font-size: 0.9375rem;
             color: var(--green);
             font-weight: 700;
         }
 
+
         /* =========================================================
            PORTAL
         ========================================================= */
-
-        .portal {
+.portal{
             background: var(--soft);
             border: 1px solid #cfe0d3;
             border-radius: 18px;
             padding: 24px;
         }
 
-        .resultBox {
+.resultBox{
             display: none;
             margin-top: 15px;
             background: #fff;
@@ -996,22 +995,22 @@
             line-height: 1.8;
         }
 
-        .resultBox.show {
+.resultBox.show{
             display: block;
         }
+
 
         /* =========================================================
            QUICK LINKS
         ========================================================= */
-
-        .links {
+.links{
             display: grid;
             grid-template-columns: repeat(3, 1fr);
             gap: 14px;
             text-align: center;
         }
 
-        .linkCard {
+.linkCard{
             background: linear-gradient(
                 135deg,
                 var(--deep),
@@ -1022,60 +1021,60 @@
             padding: 20px;
         }
 
-        .linkCard h3 {
+.linkCard h3{
             margin: 0 0 5px;
         }
 
-        .linkCard p {
+.linkCard p{
             margin: 0;
             color: #dbe8df;
-            font-size: 0.82rem;
+            font-size: 0.9375rem;
         }
+
 
         /* =========================================================
            FOOTER
         ========================================================= */
-
-        footer {
+footer{
             background: var(--deep);
             color: #dce9e0;
             padding: 35px 0;
             margin-top: 20px;
         }
 
-        .footerGrid {
+.footerGrid{
             display: grid;
             grid-template-columns: 1.4fr 1fr 1fr;
             gap: 25px;
         }
 
-        footer h3 {
+footer h3{
             color: #fff;
             margin-top: 0;
         }
 
-        footer p,
-        footer a {
-            font-size: 0.83rem;
+footer p,
+        footer a{
+            font-size: 0.9375rem;
             line-height: 1.8;
             color: #c9d8cf;
         }
 
-        .copy {
+.copy{
             text-align: center;
             border-top: 1px solid #ffffff20;
             margin-top: 25px;
             padding-top: 18px;
-            font-size: 0.75rem;
+            font-size: 0.9375rem;
         }
 
-        .loading {
+.loading{
             text-align: center;
             padding: 20px;
             color: var(--muted);
         }
 
-        .error {
+.error{
             background: #fff2ef;
             border: 1px solid #e9c9c2;
             color: var(--red);
@@ -1083,46 +1082,46 @@
             border-radius: 10px;
         }
 
-        /* Firebase loading status */
 
-        .firebaseStatus {
+        /* Firebase loading status */
+.firebaseStatus{
             text-align: center;
             padding: 8px 12px;
-            font-size: 0.72rem;
+            font-size: 0.9375rem;
             color: var(--muted);
         }
 
-        .firebaseStatus.success {
+.firebaseStatus.success{
             color: var(--green);
         }
 
-        .firebaseStatus.warning {
+.firebaseStatus.warning{
             color: #8a6711;
         }
+
 
         /* =========================================================
            MODAL
         ========================================================= */
-
-        .modal {
+.modal{
             display: none;
             position: fixed;
             inset: 0;
-            background: #0ee4a099;
+            background: #0b211a99;
             z-index: 3000;
             padding: 18px;
             overflow: auto;
         }
 
-        .modal.show {
+.modal.show{
             display: flex;
             align-items: center;
             justify-content: center;
         }
 
-        .modalBox {
+.modalBox{
             width: min(900px, 100%);
-            max-height: 94vh;
+            max-height:94vh;max-height:94dvh;
             overflow: auto;
             background: var(--cream);
             border-radius: 22px;
@@ -1130,7 +1129,7 @@
             box-shadow: 0 25px 70px #0005;
         }
 
-        .modalHead {
+.modalHead{
             position: sticky;
             top: 0;
             z-index: 2;
@@ -1146,14 +1145,14 @@
             gap: 12px;
         }
 
-        .modalHead h3 {
+.modalHead h3{
             margin: 0;
             font-family: "Noto Serif Bengali";
             font-size: 1.15rem;
             flex: 1;
         }
 
-        .close {
+.close{
             width: 42px;
             height: 42px;
             border-radius: 10px;
@@ -1164,11 +1163,11 @@
             cursor: pointer;
         }
 
+
         /* =========================================================
            PROFILE
         ========================================================= */
-
-        .profile {
+.profile{
             display: grid;
             grid-template-columns: 110px 1fr;
             gap: 18px;
@@ -1177,14 +1176,14 @@
             border-bottom: 1px solid var(--line);
         }
 
-        .profilePhoto {
+.profilePhoto{
             width: 110px;
             height: 110px;
             border-radius: 20px;
             object-fit: cover;
         }
 
-        .profileAvatar {
+.profileAvatar{
             width: 110px;
             height: 110px;
             border-radius: 20px;
@@ -1196,76 +1195,76 @@
             font-weight: 800;
         }
 
-        .profile h4 {
+.profile h4{
             margin: 0;
             color: var(--deep);
             font-size: 1.35rem;
         }
 
-        .meta {
+.meta{
             display: flex;
             flex-wrap: wrap;
             gap: 7px;
             margin-top: 7px;
         }
 
-        .tag {
+.tag{
             background: var(--soft);
             color: var(--deep);
             padding: 4px 9px;
             border-radius: 8px;
-            font-size: 0.76rem;
+            font-size: 0.9375rem;
             font-weight: 600;
         }
+
 
         /* =========================================================
            VERIFICATION
         ========================================================= */
-
-        .verify {
+.verify{
             padding: 18px;
             background: #fff;
             border-bottom: 1px solid var(--line);
         }
 
-        .verifyTitle {
+.verifyTitle{
             font-weight: 800;
             color: var(--deep);
             margin-bottom: 9px;
         }
 
-        .verifyGrid {
+.verifyGrid{
             display: grid;
             grid-template-columns: 1fr 1fr auto;
             gap: 9px;
         }
 
-        .verified {
+.verified{
             margin-top: 10px;
             background: #e8f5eb;
             border: 1px solid #b9d9c0;
             color: #195934;
             border-radius: 10px;
             padding: 9px;
-            font-size: 0.83rem;
+            font-size: 0.9375rem;
         }
+
 
         /* =========================================================
            LEDGER
         ========================================================= */
-
-        .ledgerWrap {
+.ledgerWrap{
             padding: 18px;
         }
 
-        .summaryGrid {
+.summaryGrid{
             display: grid;
             grid-template-columns: repeat(3, 1fr);
             gap: 10px;
             margin-bottom: 14px;
         }
 
-        .sumCard {
+.sumCard{
             background: #fff;
             border: 1px solid var(--line);
             border-radius: 13px;
@@ -1273,18 +1272,18 @@
             text-align: center;
         }
 
-        .sumCard b {
+.sumCard b{
             display: block;
             font-size: 1.2rem;
             color: var(--deep);
         }
 
-        .sumCard span {
-            font-size: 0.72rem;
+.sumCard span{
+            font-size: 0.9375rem;
             color: var(--muted);
         }
 
-        .ledgerScroll {
+.ledgerScroll{
             overflow: auto;
             background: #fff;
             border: 1px solid var(--line);
@@ -1292,51 +1291,51 @@
             -webkit-overflow-scrolling: touch;
         }
 
-        .ledger {
+.ledger{
             width: 100%;
             border-collapse: collapse;
             min-width: 570px;
         }
 
-        .ledger th {
+.ledger th{
             background: var(--deep);
             color: #fff;
             padding: 9px 7px;
-            font-size: 0.8rem;
+            font-size: 0.9375rem;
             white-space: nowrap;
         }
 
-        .ledger td {
+.ledger td{
             padding: 9px 7px;
             border-bottom: 1px solid var(--line);
             text-align: center;
-            font-size: 0.8rem;
+            font-size: 0.9375rem;
         }
 
-        .ledger tr:last-child td {
+.ledger tr:last-child td{
             border-bottom: 0;
         }
 
-        .ledger .month {
+.ledger .month{
             text-align: left;
             font-weight: 700;
         }
 
-        .paid {
+.paid{
             color: var(--green);
             font-weight: 800;
         }
 
-        .due {
+.due{
             color: var(--red);
             font-weight: 800;
         }
 
-        .notapp {
+.notapp{
             color: #9b9689;
         }
 
-        .statusPaid {
+.statusPaid{
             background: #e7efe8;
             color: var(--green);
             padding: 3px 7px;
@@ -1344,7 +1343,7 @@
             font-weight: 700;
         }
 
-        .statusDue {
+.statusDue{
             background: #fff0ec;
             color: var(--red);
             padding: 3px 7px;
@@ -1352,37 +1351,37 @@
             font-weight: 700;
         }
 
-        .statusNone {
+.statusNone{
             background: #f0eee8;
             color: #777166;
             padding: 3px 7px;
             border-radius: 7px;
         }
 
-        .verifyError {
+.verifyError{
             background: #fff0ec;
             color: var(--red);
             border: 1px solid #edc9c1;
             border-radius: 10px;
             padding: 9px;
-            font-size: 0.83rem;
+            font-size: 0.9375rem;
             margin-top: 10px;
         }
 
-        .securityNote {
+.securityNote{
             padding: 12px 18px;
             background: #fff7dd;
             border-top: 1px solid #eadba7;
             color: #66531d;
-            font-size: 0.75rem;
+            font-size: 0.9375rem;
             line-height: 1.6;
         }
+
 
         /* =========================================================
            PUBLIC NOTICE
         ========================================================= */
-
-        .scrollingNoticeWrap {
+.scrollingNoticeWrap{
             width: 100%;
             margin: -30px 0 14px -10px;
             overflow: hidden;
@@ -1397,46 +1396,46 @@
             top: 97px;
         }
 
-        .scrollingNoticeLabel {
+.scrollingNoticeLabel{
             flex: 0 0 auto;
             background: var(--deep);
             color: #fff;
             padding: 8px 12px;
             font-weight: 700;
-            font-size: .78rem;
+            font-size: 0.9375rem;
             z-index: 2;
         }
 
-        .scrollingNoticeViewport {
+.scrollingNoticeViewport{
             flex: 1;
             min-width: 0;
             overflow: hidden;
             white-space: nowrap;
         }
 
-        .scrollingNoticeTrack {
+.scrollingNoticeTrack{
             display: inline-block;
             min-width: 100%;
             padding-left: 100%;
             animation: ahnmNoticeScroll 200s linear infinite;
             color: var(--deep);
             font-weight: 600;
-            font-size: .86rem;
+            font-size: 0.9375rem;
         }
 
-        @keyframes ahnmNoticeScroll {
+@keyframes ahnmNoticeScroll{
             from { transform: translateX(0); }
             to { transform: translateX(-100%); }
         }
 
-        .publicNoticeBox {
+.publicNoticeBox{
             width: min(1180px, calc(100% - 28px));
             margin: -22px auto 0;
             position: relative;
             z-index: 10;
         }
 
-        .publicNoticeInner {
+.publicNoticeInner{
             background: linear-gradient(135deg,#fffefa,#fff8e8);
             border: 1px solid #e5d6aa;
             border-left: 6px solid var(--gold);
@@ -1445,7 +1444,7 @@
             box-shadow: 0 12px 30px rgba(50,42,20,.10);
         }
 
-        .publicNoticeTitle {
+.publicNoticeTitle{
             display: flex;
             align-items: center;
             gap: 10px;
@@ -1457,9 +1456,9 @@
             border-bottom: 1px dashed #d9c27b;
         }
 
-        .publicNoticeList { display:grid; gap:10px; }
+.publicNoticeList{ display:grid; gap:10px; }
 
-        .publicNoticeItem {
+.publicNoticeItem{
             position:relative;
             padding:12px 15px 12px 17px;
             background:#fff;
@@ -1472,44 +1471,46 @@
             line-height:1.8;
             box-shadow:0 3px 10px rgba(40,35,20,.045);
         }
-        .publicNoticeItem strong { color:#a12d22; font-size:1.02rem; margin-right:5px; }
-        .publicNoticeEmpty { color:var(--muted); font-size:.95rem; }
 
-        @media (max-width: 560px) {
+.publicNoticeItem strong{ color:#a12d22; font-size:1.02rem; margin-right:5px; }
 
-            .scrollingNoticeWrap {
+.publicNoticeEmpty{ color:var(--muted); font-size:.95rem; }
+
+@media (max-width: 560px){
+.scrollingNoticeWrap{
                 border-radius: 10px;
             }
 
-            .scrollingNoticeLabel {
+.scrollingNoticeLabel{
                 padding: 7px 9px;
-                font-size: .72rem;
+                font-size: 0.9375rem;
             }
 
-            .scrollingNoticeTrack {
-                font-size: .78rem;
+.scrollingNoticeTrack{
+                font-size: 0.9375rem;
             }
 
-            .publicNoticeBox {
+.publicNoticeBox{
                 width: calc(100% - 18px);
             }
 
-            .publicNoticeInner { padding:14px 12px; }
-            .publicNoticeTitle { font-size:1.08rem; }
-            .publicNoticeItem { padding:10px 11px; font-size:.94rem; line-height:1.75; }
+.publicNoticeInner{ padding:14px 12px; }
+
+.publicNoticeTitle{ font-size:1.08rem; }
+
+.publicNoticeItem{ padding:10px 11px; font-size:.94rem; line-height:1.75; }
         }
+
 
         /* =========================================================
            TABLET + MOBILE NAVBAR (সুন্দর ড্রপডাউন মেনু)
         ========================================================= */
-
-        @media (max-width: 850px) {
-
-            .menuBtn {
+@media (max-width: 850px){
+.menuBtn{
                 display: block;
             }
 
-            .menu {
+.menu{
                 position: absolute;
                 top: calc(100% + 12px);
                 right: 14px;
@@ -1533,7 +1534,7 @@
                     visibility .28s ease;
             }
 
-            .menu::before {
+.menu::before{
                 content: "";
                 position: absolute;
                 top: -7px;
@@ -1547,14 +1548,14 @@
                 border-radius: 3px 0 0 0;
             }
 
-            .menu.open {
+.menu.open{
                 opacity: 1;
                 visibility: visible;
                 pointer-events: auto;
                 transform: translateY(0) scale(1);
             }
 
-            .menu a {
+.menu a{
                 position: relative;
                 z-index: 1;
                 gap: 13px;
@@ -1566,11 +1567,11 @@
                 background: transparent;
             }
 
-            .menu a::after {
+.menu a::after{
                 display: none;
             }
 
-            .menu a .mi {
+.menu a .mi{
                 display: grid;
                 place-items: center;
                 width: 38px;
@@ -1582,445 +1583,457 @@
                 transition: background .25s ease;
             }
 
-            .menu a:hover,
-            .menu a:active {
+.menu a:active{
                 background: #f1f6f2;
             }
+@media (hover:hover) and (pointer:fine){.menu a:hover{
+                background: #f1f6f2;
+            }}
 
-            .menu a.active {
+.menu a.active{
                 background: linear-gradient(135deg, var(--deep), var(--green));
                 color: #fff;
             }
 
-            .menu a.active .mi {
+.menu a.active .mi{
                 background: #ffffff26;
             }
 
-            .menu a + a {
+.menu a + a{
                 margin-top: 2px;
             }
 
-            .heroGrid {
+.heroGrid{
                 grid-template-columns: 1fr;
             }
 
-            .stats {
+.stats{
                 grid-template-columns: repeat(2, 1fr);
             }
 
-            .cards,
-            .links {
+.cards,
+            .links{
                 grid-template-columns: 1fr 1fr;
             }
 
-            .contactGrid {
+.contactGrid{
                 grid-template-columns: 1fr 1fr;
             }
 
-            .classes {
+.classes{
                 grid-template-columns: repeat(2, 1fr);
             }
 
-            .studentGrid {
+.studentGrid{
                 grid-template-columns: 1fr 1fr;
             }
 
-            .footerGrid {
+.footerGrid{
                 grid-template-columns: 1fr 1fr;
             }
 
-            .verifyGrid {
+.verifyGrid{
                 grid-template-columns: 1fr 1fr;
             }
 
-            .verifyGrid .btn {
+.verifyGrid .btn{
                 grid-column: 1 / -1;
             }
 
         }
 
+
         /* =========================================================
            MOBILE
         ========================================================= */
-
-        @media (max-width: 560px) {
-
-            .container {
+@media (max-width: 560px){
+.container{
                 width: min(100% - 18px, 1180px);
             }
 
-            .stats,
+.stats,
             .cards,
             .links,
             .studentGrid,
-            .footerGrid {
+            .footerGrid{
                 grid-template-columns: 1fr;
             }
 
-            .hero {
+.hero{
                 padding: 45px 0;
             }
 
-            .hero h2 {
+.hero h2{
                 font-size: 2rem;
             }
 
-            .nav {
+.nav{
                 min-height: 65px;
                 gap: 11px;
             }
 
-            .logo {
+.logo{
                 width: 43px;
                 height: 43px;
                 border-radius: 12px;
             }
 
-            .brand h1 {
+.brand h1{
                 font-size: 1rem;
             }
 
-            .brand p {
-                font-size: .7rem;
+.brand p{
+                font-size: 0.9375rem;
             }
 
-            .menuBtn {
+.menuBtn{
                 width: 42px;
                 height: 42px;
             }
 
-            .menuBtn span {
+.menuBtn span{
                 left: 11px;
                 right: 11px;
             }
 
-            .menuBtn span:nth-child(1) { top: 13px; }
-            .menuBtn span:nth-child(2) { top: 20px; }
-            .menuBtn span:nth-child(3) { top: 27px; }
+.menuBtn span:nth-child(1){ top: 13px; }
 
-            .menuBtn.open span:nth-child(1),
-            .menuBtn.open span:nth-child(3) {
+.menuBtn span:nth-child(2){ top: 20px; }
+
+.menuBtn span:nth-child(3){ top: 27px; }
+
+.menuBtn.open span:nth-child(1),
+            .menuBtn.open span:nth-child(3){
                 top: 20px;
             }
 
-            .menu {
+.menu{
                 top: calc(100% + 10px);
                 right: 9px;
                 width: min(280px, calc(100vw - 18px));
             }
 
-            .searchRow,
-            .verifyGrid {
+.searchRow,
+            .verifyGrid{
                 flex-direction: column;
                 display: flex;
             }
 
-            section {
+section{
                 padding: 42px 0;
             }
 
-            .profile {
+.profile{
                 grid-template-columns: 80px 1fr;
             }
 
-            .profilePhoto,
-            .profileAvatar {
+.profilePhoto,
+            .profileAvatar{
                 width: 80px;
                 height: 80px;
             }
 
+
             /* =====================================================
                MOBILE LEDGER — COMPACT DESIGN
             ===================================================== */
-
-            .modal {
+.modal{
                 padding: 7px;
                 align-items: center;
             }
 
-            .modal.show {
+.modal.show{
                 align-items: center;
             }
 
-            .modalBox {
+.modalBox{
                 width: 100%;
-                max-height: 96vh;
+                max-height:96vh;max-height:96dvh;
                 border-radius: 15px;
             }
 
-            .modalHead {
+.modalHead{
                 padding: 10px 12px;
                 gap: 8px;
             }
 
-            .modalHead h3 {
+.modalHead h3{
                 font-size: .98rem;
             }
 
-            .close {
+.close{
                 width: 34px;
                 height: 34px;
                 border-radius: 9px;
                 font-size: 1.1rem;
             }
 
-            .profile {
+.profile{
                 padding: 11px;
                 gap: 10px;
             }
 
-            .profilePhoto,
-            .profileAvatar {
+.profilePhoto,
+            .profileAvatar{
                 width: 72px;
                 height: 72px;
                 border-radius: 14px;
             }
 
-            .profileAvatar {
+.profileAvatar{
                 font-size: 2rem;
             }
 
-            .profile h4 {
+.profile h4{
                 font-size: 1.05rem;
             }
 
-            .meta {
+.meta{
                 gap: 5px;
                 margin-top: 5px;
             }
 
-            .tag {
+.tag{
                 padding: 3px 6px;
                 border-radius: 7px;
-                font-size: .65rem;
+                font-size: 0.9375rem;
             }
 
-            .profile p {
-                font-size: .72rem !important;
+.profile p{
+                font-size: 0.9375rem !important;
                 margin-top: 6px !important;
             }
 
-            .verify {
+.verify{
                 padding: 11px;
             }
 
-            .verifyTitle {
-                font-size: .82rem;
+.verifyTitle{
+                font-size: 0.9375rem;
                 margin-bottom: 7px;
             }
 
-            .verifyGrid {
+.verifyGrid{
                 gap: 7px;
             }
 
-            .verifyGrid input {
+.verifyGrid input{
                 padding: 9px 10px;
-                font-size: .82rem;
+                font-size: 0.9375rem;
             }
 
-            .verifyGrid .btn {
+.verifyGrid .btn{
                 padding: 9px 12px;
-                font-size: .82rem;
+                font-size: 0.9375rem;
             }
 
-            .verified,
-            .verifyError {
+.verified,
+            .verifyError{
                 padding: 7px;
-                font-size: .72rem;
+                font-size: 0.9375rem;
                 line-height: 1.5;
             }
 
-            .ledgerWrap {
+.ledgerWrap{
                 padding: 9px;
             }
 
-            .summaryGrid {
+.summaryGrid{
                 grid-template-columns: repeat(3, 1fr);
                 gap: 5px;
                 margin-bottom: 8px;
             }
 
-            .summaryGrid .sumCard:last-child {
+.summaryGrid .sumCard:last-child{
                 grid-column: auto;
             }
 
-            .sumCard {
+.sumCard{
                 padding: 7px 4px;
                 border-radius: 9px;
             }
 
-            .sumCard b {
-                font-size: .82rem;
+.sumCard b{
+                font-size: 0.9375rem;
                 line-height: 1.3;
             }
 
-            .sumCard span {
+.sumCard span{
                 display: block;
-                font-size: .57rem;
+                font-size: 0.9375rem;
                 line-height: 1.25;
                 margin-top: 2px;
             }
 
-            .ledgerScroll {
+.ledgerScroll{
                 border-radius: 9px;
                 max-width: 100%;
             }
 
-            .ledger {
+.ledger{
                 min-width: 500px;
             }
 
-            .ledger th {
+.ledger th{
                 padding: 6px 5px;
-                font-size: .66rem;
+                font-size: 0.9375rem;
             }
 
-            .ledger td {
+.ledger td{
                 padding: 6px 5px;
-                font-size: .66rem;
+                font-size: 0.9375rem;
             }
 
-            .statusPaid,
+.statusPaid,
             .statusDue,
-            .statusNone {
+            .statusNone{
                 padding: 2px 5px;
                 border-radius: 5px;
-                font-size: .61rem;
+                font-size: 0.9375rem;
                 white-space: nowrap;
             }
 
-            .ledgerWrap > p {
-                font-size: .64rem !important;
+.ledgerWrap > p{
+                font-size: 0.9375rem !important;
                 margin-top: 7px !important;
             }
 
-            .securityNote {
+.securityNote{
                 padding: 8px 11px;
-                font-size: .65rem;
+                font-size: 0.9375rem;
                 line-height: 1.5;
             }
+
 
             /* =====================================================
                MOBILE CONTACT
             ===================================================== */
-
-            #contact {
+#contact{
                 padding: 44px 0;
             }
 
-            #contact .sectionTitle {
+#contact .sectionTitle{
                 margin-bottom: 23px;
             }
 
-            #contact .sectionTitle h2 {
+#contact .sectionTitle h2{
                 font-size: 1.75rem;
             }
 
-            #contact .sectionTitle p {
-                font-size: .78rem;
+#contact .sectionTitle p{
+                font-size: 0.9375rem;
             }
 
-            .contactGrid {
+.contactGrid{
                 grid-template-columns: 1fr;
                 gap: 11px;
             }
 
-            .contactItem {
+.contactItem{
                 padding: 15px 16px;
                 border-radius: 18px;
                 gap: 14px;
             }
 
-            .cIcon {
+.cIcon{
                 width: 50px;
                 height: 50px;
                 flex-basis: 50px;
                 border-radius: 15px;
             }
 
-            .cIcon svg {
+.cIcon svg{
                 width: 25px;
                 height: 25px;
             }
 
-            .cText b {
+.cText b{
                 font-size: 1rem;
             }
 
-            .cText small {
-                font-size: .78rem;
+.cText small{
+                font-size: 0.9375rem;
             }
 
-            .feedbackBox {
+.feedbackBox{
                 margin-top: 18px;
                 padding: 18px 15px 17px;
                 border-radius: 19px;
             }
 
-            .feedbackHead .fbIcon {
+.feedbackHead .fbIcon{
                 width: 42px;
                 height: 42px;
                 flex-basis: 42px;
                 border-radius: 13px;
             }
 
-            .feedbackHead h3 {
+.feedbackHead h3{
                 font-size: 1.02rem;
             }
 
-            .feedbackHead p {
-                font-size: .75rem;
+.feedbackHead p{
+                font-size: 0.9375rem;
             }
 
-            .feedbackBox textarea {
+.feedbackBox textarea{
                 min-height: 110px;
-                font-size: .9rem;
+                font-size: 0.9375rem;
             }
 
-            .feedbackFoot {
+.feedbackFoot{
                 flex-direction: column;
                 align-items: stretch;
             }
 
-            .feedbackSend {
+.feedbackSend{
                 justify-content: center;
                 width: 100%;
             }
 
-            .feedbackCount {
+.feedbackCount{
                 text-align: right;
             }
 
         }
 
 
+
         /* QUICK SERVICE POPUP */
-        .servicePopupOverlay {
+.servicePopupOverlay{
             display:none; position:fixed; inset:0; z-index:5000;
             background:rgba(0,0,0,.58); padding:18px;
             align-items:center; justify-content:center;
         }
-        .servicePopupOverlay.show { display:flex; }
-        .servicePopupBox {
+
+.servicePopupOverlay.show{ display:flex; }
+
+.servicePopupBox{
             width:min(420px,100%); background:#fff; border-radius:20px;
             padding:28px 22px; text-align:center; box-shadow:0 20px 60px #0004;
             border-top:5px solid var(--gold); animation:popupIn .2s ease-out;
         }
-        .servicePopupIcon { font-size:42px; margin-bottom:10px; }
-        .servicePopupBox h3 { color:var(--deep); margin:0 0 10px; font-family:"Noto Serif Bengali"; }
-        .servicePopupBox p { color:var(--muted); line-height:1.8; margin:0 0 20px; }
-        .servicePopupBox button {
+
+.servicePopupIcon{ font-size:42px; margin-bottom:10px; }
+
+.servicePopupBox h3{ color:var(--deep); margin:0 0 10px; font-family:"Noto Serif Bengali"; }
+
+.servicePopupBox p{ color:var(--muted); line-height:1.8; margin:0 0 20px; }
+
+.servicePopupBox button{
             border:0; border-radius:10px; padding:10px 24px; cursor:pointer;
             background:var(--deep); color:#fff; font:700 1rem "Hind Siliguri",sans-serif;
         }
-        @keyframes popupIn { from { transform:translateY(8px) scale(.97); opacity:0; } to { transform:translateY(0) scale(1); opacity:1; } }
+
+@keyframes popupIn{ from { transform:translateY(8px) scale(.97); opacity:0; } to { transform:translateY(0) scale(1); opacity:1; } }
+
 
     
 
         /* =========================================================
            VISITOR ENTRY — অভিভাবক প্রবেশ ধাপ
         ========================================================= */
-        .visitorGate {
+.visitorGate{
             position: fixed;
             inset: 0;
             z-index: 10000;
@@ -2031,22 +2044,27 @@
             background: linear-gradient(135deg, rgba(8,39,28,.96), rgba(15,61,46,.94));
             overflow-y: auto;
         }
-        .visitorGate.hidden { display: none; }
-        .gateSkip {
+
+.visitorGate.hidden{ display: none; }
+
+.gateSkip{
             display: block; width: 100%; margin-top: 10px; padding: 11px 12px;
             border: 0; border-radius: 12px; background: transparent; color: var(--muted);
-            font: 700 .92rem "Hind Siliguri", sans-serif; cursor: pointer; text-decoration: underline;
+            font: 700 0.9375rem "Hind Siliguri", sans-serif; cursor: pointer; text-decoration: underline;
         }
-        .gateSkip:hover { color: var(--deep); }
-        .gateSkip:focus-visible { outline: 3px solid #c9a227; outline-offset: 2px; }
-        .identity-guest-btn {
+@media (hover:hover) and (pointer:fine){.gateSkip:hover{ color: var(--deep); }}
+
+.gateSkip:focus-visible{ outline: 3px solid #c9a227; outline-offset: 2px; }
+
+.identity-guest-btn{
             display: block; width: 100%; margin-top: 10px; padding: 12px 14px; border: 0;
             border-radius: 12px; background: #0f3d2e; color: #fff;
             font: 700 1rem "Hind Siliguri", sans-serif; cursor: pointer;
         }
-        .visitorGateBox {
+
+.visitorGateBox{
             width: min(520px, 100%);
-            max-height: 92vh;
+            max-height:92vh;max-height:92dvh;
             overflow-y: auto;
             padding: 25px 22px;
             border-radius: 24px;
@@ -2055,56 +2073,74 @@
             box-shadow: 0 25px 70px #0006;
             text-align: center;
         }
-        .visitorGateLogo {
+
+.visitorGateLogo{
             width: 76px; height: 76px; object-fit: cover;
             border-radius: 20px; border: 3px solid var(--gold);
             margin-bottom: 10px; background: white;
         }
-        .visitorGateBox h2 {
+
+.visitorGateBox h2{
             margin: 4px 0 8px; color: var(--deep);
             font-family: "Noto Serif Bengali"; font-size: 1.35rem;
         }
-        .visitorGateBox .gateQuestion {
+
+.visitorGateBox .gateQuestion{
             color: var(--muted); margin: 0 0 18px; line-height: 1.7;
         }
-        .gateChoices {
+
+.gateChoices{
             display: grid; grid-template-columns: repeat(2, 1fr);
             gap: 10px; text-align: left;
         }
-        .gateChoice {
+
+.gateChoice{
             border: 1px solid #cbdccd; background: #fff; color: var(--deep);
             border-radius: 13px; padding: 13px 12px; cursor: pointer;
             font: 700 1rem "Hind Siliguri", sans-serif; text-align: center;
             transition: .2s;
         }
-        .gateChoice:hover, .gateChoice.selected {
+
+.gateChoice.selected{
             border-color: var(--gold); background: #f4e9c8;
             box-shadow: 0 4px 13px #0f3d2e16;
         }
-        .gateActions { display:flex; gap:9px; margin-top:17px; }
-        .gateActions button { flex:1; }
-        .gateBack {
+@media (hover:hover) and (pointer:fine){.gateChoice:hover{
+            border-color: var(--gold); background: #f4e9c8;
+            box-shadow: 0 4px 13px #0f3d2e16;
+        }}
+
+.gateActions{ display:flex; gap:9px; margin-top:17px; }
+
+.gateActions button{ flex:1; }
+
+.gateBack{
             border:1px solid var(--line); background:#fff; color:var(--deep);
             border-radius:10px; padding:11px; cursor:pointer;
             font:700 .95rem "Hind Siliguri",sans-serif;
         }
-        .gateNext {
+
+.gateNext{
             border:0; background:var(--deep); color:#fff;
             border-radius:10px; padding:11px; cursor:pointer;
             font:700 .95rem "Hind Siliguri",sans-serif;
         }
-        .gateNext:disabled { opacity:.45; cursor:not-allowed; }
-        .gateNameWrap {
+
+.gateNext:disabled{ opacity:.45; cursor:not-allowed; }
+
+.gateNameWrap{
             margin-top:14px;
             text-align:left;
         }
-        .gateNameWrap label {
+
+.gateNameWrap label{
             display:block;
             color:var(--deep);
             font-weight:700;
             margin-bottom:6px;
         }
-        .gateNameWrap input {
+
+.gateNameWrap input{
             width:100%;
             box-sizing:border-box;
             padding:12px;
@@ -2114,48 +2150,64 @@
             color:var(--deep);
             font: .95rem "Hind Siliguri", sans-serif;
         }
-        .gateNameWrap input:focus { outline:2px solid #c9a22755; border-color:var(--gold); }
-        .gateOtherWrap {
+
+.gateNameWrap input:focus{ outline:2px solid #c9a22755; border-color:var(--gold); }
+
+.gateOtherWrap{
             display:none;
             margin-top:12px;
             text-align:left;
         }
-        .gateOtherWrap.show { display:block; }
-        .gateOtherWrap label {
+
+.gateOtherWrap.show{ display:block; }
+
+.gateOtherWrap label{
             display:block;
             color:var(--deep);
             font-weight:700;
             margin-bottom:6px;
         }
-        .gateOtherWrap input {
+
+.gateOtherWrap input{
             width:100%;
             padding:12px;
             border:1px solid var(--line);
             border-radius:10px;
             font: .95rem "Hind Siliguri", sans-serif;
         }
-        .gateStudentList {
-            display:grid; gap:8px; max-height:42vh; overflow:auto;
+
+.gateStudentList{
+            display:grid; gap:8px; max-height:42vh;max-height:42dvh; overflow:auto;
             text-align:left; padding:2px;
         }
-        .gateStudentOption {
+
+.gateStudentOption{
             display:flex; align-items:center; gap:10px; width:100%;
             border:1px solid var(--line); background:#fff; color:var(--deep);
             border-radius:12px; padding:10px 12px; cursor:pointer;
             font:600 .95rem "Hind Siliguri",sans-serif; text-align:left;
         }
-        .gateStudentOption.selected { border:2px solid var(--gold); background:#f4e9c8; }
-        .gateStudentOption small { display:block; color:var(--muted); font-weight:400; }
-        .gateError { margin-top:12px; color:var(--red); font-size:.85rem; }
-        .gateStep { color:#8a6711; font-size:.78rem; font-weight:700; margin-bottom:8px; }
-        @media(max-width:420px) {
-            .visitorGateBox { padding:21px 15px; }
-            .visitorGateBox h2 { font-size:1.18rem; }
-            .gateChoices { gap:8px; }
-            .gateChoice { padding:12px 8px; }
+
+.gateStudentOption.selected{ border:2px solid var(--gold); background:#f4e9c8; }
+
+.gateStudentOption small{ display:block; color:var(--muted); font-weight:400; }
+
+.gateError{ margin-top:12px; color:var(--red); font-size:0.9375rem; }
+
+.gateStep{ color:#8a6711; font-size:0.9375rem; font-weight:700; margin-bottom:8px; }
+
+@media(max-width:420px){
+.visitorGateBox{ padding:21px 15px; }
+
+.visitorGateBox h2{ font-size:1.18rem; }
+
+.gateChoices{ gap:8px; }
+
+.gateChoice{ padding:12px 8px; }
         }
+
         /* শিরোনামের নিচে প্রবেশকারী অভিভাবক/শিক্ষার্থীর পরিচয় কার্ড */
-        .visitor-student-card {
+.visitor-student-card{
             display:none; width:min(520px,100%); margin:20px 0 0;
             padding:15px 18px; border:1px solid #d9c27b; border-radius:16px;
             background:linear-gradient(135deg,#fffdf5,#f3f8f2);
@@ -2163,93 +2215,136 @@
             text-align:left; cursor:pointer; font-family:"Hind Siliguri",sans-serif;
             transition:transform .18s ease,box-shadow .18s ease;
         }
-        .visitor-student-card:hover { transform:translateY(-2px); box-shadow:0 14px 32px rgba(15,61,46,.17); }
-        .visitor-student-card:focus-visible { outline:3px solid #c9a227; outline-offset:3px; }
-        .visitor-student-card .vsc-top { display:flex; align-items:center; gap:12px; }
-        .visitor-student-card .vsc-icon { flex:0 0 44px; width:44px; height:44px; display:grid; place-items:center; border-radius:13px; background:#0f3d2e; color:#fff; font-size:1.35rem; }
-        .visitor-student-card .vsc-copy { min-width:0; flex:1; }
-        .visitor-student-card .vsc-label { display:block; color:#8a6711; font-size:.78rem; font-weight:700; }
-        .visitor-student-card .vsc-name { display:block; margin-top:2px; color:#0f3d2e; font-size:1.08rem; font-weight:800; }
-        .visitor-student-card .vsc-meta { display:block; margin-top:3px; color:#5c665e; font-size:.83rem; }
-        .visitor-student-card .vsc-action { color:#0f6848; font-weight:800; white-space:nowrap; }
-        @media(max-width:560px) {
-            .visitor-student-card { margin-top:15px; padding:12px; }
-            .visitor-student-card .vsc-action { font-size:.78rem; }
-            .visitor-student-card .vsc-name { font-size:1rem; }
+@media (hover:hover) and (pointer:fine){.visitor-student-card:hover{ transform:translateY(-2px); box-shadow:0 14px 32px rgba(15,61,46,.17); }}
+
+.visitor-student-card:focus-visible{ outline:3px solid #c9a227; outline-offset:3px; }
+
+.visitor-student-card .vsc-top{ display:flex; align-items:center; gap:12px; }
+
+.visitor-student-card .vsc-icon{ flex:0 0 44px; width:44px; height:44px; display:grid; place-items:center; border-radius:13px; background:#0f3d2e; color:#fff; font-size:1.35rem; }
+
+.visitor-student-card .vsc-copy{ min-width:0; flex:1; }
+
+.visitor-student-card .vsc-label{ display:block; color:#8a6711; font-size:0.9375rem; font-weight:700; }
+
+.visitor-student-card .vsc-name{ display:block; margin-top:2px; color:#0f3d2e; font-size:1.08rem; font-weight:800; }
+
+.visitor-student-card .vsc-meta{ display:block; margin-top:3px; color:#5c665e; font-size:0.9375rem; }
+
+.visitor-student-card .vsc-action{ color:#0f6848; font-weight:800; white-space:nowrap; }
+
+@media(max-width:560px){
+.visitor-student-card{ margin-top:15px; padding:12px; }
+
+.visitor-student-card .vsc-action{ font-size:0.9375rem; }
+
+.visitor-student-card .vsc-name{ font-size:1rem; }
         }
 
-        .identity-modal { display:none; position:fixed; inset:0; z-index:11000; align-items:center; justify-content:center; padding:16px; }
-        .identity-modal.show { display:flex; }
-        .identity-backdrop { position:absolute; inset:0; background:rgba(8,25,18,.68); backdrop-filter:blur(4px); }
-        .identity-box { position:relative; width:min(440px,100%); overflow:hidden; border-radius:20px; background:#fffdf7; border:1px solid #dfc77f; box-shadow:0 24px 70px #0005; animation:identityPop .2s ease; }
-        @keyframes identityPop { from { opacity:0; transform:translateY(10px) scale(.98); } to { opacity:1; transform:none; } }
-        .identity-head { display:flex; align-items:center; gap:12px; padding:17px 18px; color:#fff; background:linear-gradient(135deg,#0f3d2e,#1b6848); }
-        .identity-mark { width:42px; height:42px; display:grid; place-items:center; flex:0 0 42px; border-radius:13px; background:#ffffff20; font-size:1.35rem; }
-        .identity-head h3 { margin:0; color:#fff; font:700 1.05rem "Noto Serif Bengali",serif; }
-        .identity-head p { margin:3px 0 0; color:#e8eddf; font-size:.76rem; }
-        .identity-close { margin-left:auto; flex:0 0 34px; width:34px; height:34px; border:0; border-radius:10px; background:#ffffff20; color:#fff; font-size:1.5rem; cursor:pointer; }
-        .identity-content { padding:18px; display:grid; gap:9px; }
-        .identity-row { display:flex; justify-content:space-between; gap:14px; padding:10px 12px; border:1px solid #eee6d3; border-radius:11px; background:#fff; }
-        .identity-row span { color:#77715f; font-size:.82rem; }
-        .identity-row strong { color:#0f3d2e; font-size:.88rem; text-align:right; overflow-wrap:anywhere; }
-        .identity-empty { padding:20px 10px; text-align:center; color:#746d5c; background:#f8f5eb; border-radius:12px; font-size:.88rem; }
+.identity-modal{ display:none; position:fixed; inset:0; z-index:11000; align-items:center; justify-content:center; padding:16px; }
 
-        .identity-action { display:block; width:100%; margin-top:8px; padding:12px 14px; border:0; border-radius:12px; background:#0f3d2e; color:#fff; font:700 15px 'Hind Siliguri',sans-serif; text-align:center; text-decoration:none; cursor:pointer; }
-        .identity-action.secondary { background:#c9a227; color:#173d2d; }
-        .identity-help { margin-top:8px; padding:13px 14px; border-radius:12px; background:#f3f8f2; border:1px solid #d9e8d8; color:#31543b; line-height:1.75; font-size:.9rem; }
+.identity-modal.show{ display:flex; }
 
-        @media(max-width:480px) { .identity-modal { padding:10px; } .identity-box { border-radius:17px; } .identity-content { padding:13px; } }
+.identity-backdrop{ position:absolute; inset:0; background:rgba(8,25,18,.68); backdrop-filter:blur(4px); }
+
+.identity-box{ position:relative; width:min(440px,100%); overflow:hidden; border-radius:20px; background:#fffdf7; border:1px solid #dfc77f; box-shadow:0 24px 70px #0005; animation:identityPop .2s ease; }
+
+@keyframes identityPop{ from { opacity:0; transform:translateY(10px) scale(.98); } to { opacity:1; transform:none; } }
+
+.identity-head{ display:flex; align-items:center; gap:12px; padding:17px 18px; color:#fff; background:linear-gradient(135deg,#0f3d2e,#1b6848); }
+
+.identity-mark{ width:42px; height:42px; display:grid; place-items:center; flex:0 0 42px; border-radius:13px; background:#ffffff20; font-size:1.35rem; }
+
+.identity-head h3{ margin:0; color:#fff; font:700 1.05rem "Noto Serif Bengali",serif; }
+
+.identity-head p{ margin:3px 0 0; color:#e8eddf; font-size:0.9375rem; }
+
+.identity-close{ margin-left:auto; flex:0 0 34px; width:34px; height:34px; border:0; border-radius:10px; background:#ffffff20; color:#fff; font-size:1.5rem; cursor:pointer; }
+
+.identity-content{ padding:18px; display:grid; gap:9px; }
+
+.identity-row{ display:flex; justify-content:space-between; gap:14px; padding:10px 12px; border:1px solid #eee6d3; border-radius:11px; background:#fff; }
+
+.identity-row span{ color:#77715f; font-size:0.9375rem; }
+
+.identity-row strong{ color:#0f3d2e; font-size:0.9375rem; text-align:right; overflow-wrap:anywhere; }
+
+.identity-empty{ padding:20px 10px; text-align:center; color:#746d5c; background:#f8f5eb; border-radius:12px; font-size:0.9375rem; }
+
+.identity-action{ display:block; width:100%; margin-top:8px; padding:12px 14px; border:0; border-radius:12px; background:#0f3d2e; color:#fff; font:700 15px 'Hind Siliguri',sans-serif; text-align:center; text-decoration:none; cursor:pointer; }
+
+.identity-action.secondary{ background:#c9a227; color:#173d2d; }
+
+.identity-help{ margin-top:8px; padding:13px 14px; border-radius:12px; background:#f3f8f2; border:1px solid #d9e8d8; color:#31543b; line-height:1.75; font-size:0.9375rem; }
+
+@media(max-width:480px){
+.identity-modal{ padding:10px; }
+
+.identity-box{ border-radius:17px; }
+
+.identity-content{ padding:13px; } }
+
 
         /* =====================================================
            MOBILE STUDENT IDENTITY — compact, comfortable layout
         ===================================================== */
-        .identity-modal {
+.identity-modal{
             padding: 12px;
             padding-top: max(12px, env(safe-area-inset-top));
             padding-bottom: max(12px, env(safe-area-inset-bottom));
         }
-        .identity-box {
+
+.identity-box{
             width: min(460px, 100%);
-            max-height: calc(100vh - 24px);
+            max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);
             max-height: calc(100dvh - 24px);
             display: flex;
             flex-direction: column;
             min-height: 0;
         }
-        .identity-head {
+
+.identity-head{
             flex: 0 0 auto;
             padding: 12px 15px;
             gap: 10px;
         }
-        .identity-mark {
+
+.identity-mark{
             width: 38px;
             height: 38px;
             flex-basis: 38px;
             border-radius: 11px;
             font-size: 1.2rem;
         }
-        .identity-head h3 { font-size: 1rem; }
-        .identity-head p { font-size: .72rem; }
-        .identity-content {
+
+.identity-head h3{ font-size: 1rem; }
+
+.identity-head p{ font-size: 0.9375rem; }
+
+.identity-content{
             padding: 13px 15px 15px;
             gap: 7px;
             overflow-y: auto;
             overscroll-behavior: contain;
             -webkit-overflow-scrolling: touch;
         }
-        .identity-row {
+
+.identity-row{
             align-items: center;
             gap: 10px;
             padding: 8px 11px;
             border-radius: 10px;
         }
-        .identity-row span { font-size: .78rem; line-height: 1.4; }
-        .identity-row strong {
+
+.identity-row span{ font-size: 0.9375rem; line-height: 1.4; }
+
+.identity-row strong{
             max-width: 60%;
-            font-size: .84rem;
+            font-size: 0.9375rem;
             line-height: 1.4;
         }
-        .identity-action {
+
+.identity-action{
             margin-top: 5px;
             min-height: 48px;
             padding: 10px 12px;
@@ -2260,46 +2355,62 @@
             align-items: center;
             justify-content: center;
         }
-        .identity-help {
+
+.identity-help{
             margin-top: 5px;
             padding: 10px 12px;
             border-radius: 11px;
-            font-size: .82rem;
+            font-size: 0.9375rem;
             line-height: 1.58;
         }
-        .identity-help strong {
+
+.identity-help strong{
             display: inline-block;
             margin-bottom: 3px;
             font-size: .94rem;
         }
-        @media (max-width: 560px) {
-            .identity-modal { padding: 8px; }
-            .identity-box {
+
+@media (max-width: 560px){
+.identity-modal{ padding: 8px; }
+
+.identity-box{
                 width: 100%;
-                max-height: calc(100vh - 16px);
+                max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px);
                 max-height: calc(100dvh - 16px);
                 border-radius: 15px;
             }
-            .identity-head { padding: 10px 12px; }
-            .identity-content { padding: 10px 11px 12px; gap: 6px; }
-            .identity-row { padding: 7px 9px; gap: 8px; }
-            .identity-row span { font-size: .74rem; }
-            .identity-row strong { font-size: .81rem; max-width: 58%; }
-            .identity-action { min-height: 46px; padding: 9px 10px; font-size: .88rem; }
-            .identity-help { padding: 9px 10px; font-size: .78rem; line-height: 1.52; }
+
+.identity-head{ padding: 10px 12px; }
+
+.identity-content{ padding: 10px 11px 12px; gap: 6px; }
+
+.identity-row{ padding: 7px 9px; gap: 8px; }
+
+.identity-row span{ font-size: 0.9375rem; }
+
+.identity-row strong{ font-size: 0.9375rem; max-width: 58%; }
+
+.identity-action{ min-height: 46px; padding: 9px 10px; font-size: 0.9375rem; }
+
+.identity-help{ padding: 9px 10px; font-size: 0.9375rem; line-height: 1.52; }
         }
-        @media (max-width: 360px) {
-            .identity-row { align-items: flex-start; flex-direction: column; gap: 2px; }
-            .identity-row strong { max-width: 100%; text-align: left; }
-            .identity-action { font-size: .82rem; }
+
+@media (max-width: 360px){
+.identity-row{ align-items: flex-start; flex-direction: column; gap: 2px; }
+
+.identity-row strong{ max-width: 100%; text-align: left; }
+
+.identity-action{ font-size: 0.9375rem; }
         }
 
     </style>
 
 
     <!-- ===== PWA (অ্যাপ হিসেবে ইনস্টল) ===== -->
-    <link rel="stylesheet" href="design-upgrade.css">
-    <link rel="stylesheet" href="mobile-fit.css">
+    <link rel="stylesheet" href="design-upgrade.css?v=20261211a">
+    <link rel="stylesheet" href="mobile-fit.css?v=20261211a">
+    <link rel="preload" href="fonts/Kalpurush.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="theme.css?v=20261211a">
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#0f3d2e">
     <meta name="mobile-web-app-capable" content="yes">
@@ -2308,50 +2419,22 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
     <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
-    <script src="nav-restore.js"></script>
-<script src="pwa-config.js" defer></script>
-    <script src="pwa.js" defer></script>
-<script src="identity-guard.js"></script>
+    <script src="nav-restore.js?v=20261211a"></script>
+<script src="pwa-config.js?v=20261211a" defer></script>
+    <script src="pwa.js?v=20261211a" defer></script>
+<script src="identity-guard.js?v=20261211a"></script>
+<script>
+/* প্রথমবার প্রবেশে পরিচয়-পেজে নেওয়া (আগের পপআপের বদলে identity.html)। "এড়িয়ে যান" দিলে এই ভিজিটে আর নয়। */
+(function(){try{
+  var has=localStorage.getItem("ahnm_visitor_entry_data")||sessionStorage.getItem("ahnm_visitor_entry_data");
+  var skipped=sessionStorage.getItem("ahnm_visitor_entry_skipped")==="yes";
+  if(!has&&!skipped&&!/[?&]noidentify=1/.test(location.search)){location.replace("identity.html?back=index.html");}
+}catch(e){}})();
+</script>
 </head>
 
 
 <body>
-
-    <!-- =========================================================
-         REQUIRED VISITOR ENTRY — প্রথমে সম্পর্ক, শ্রেণি ও শিক্ষার্থী নির্বাচন
-    ========================================================= -->
-    <div class="visitorGate" id="visitorGate" role="dialog" aria-modal="true" aria-labelledby="visitorGateTitle">
-        <div class="visitorGateBox">
-            <img class="visitorGateLogo" src="madrasa.jpeg" alt="মাদ্রাসার লোগো">
-            <div class="gateStep" id="gateStep">ধাপ ১ / ৩</div>
-            <h2 id="visitorGateTitle">আল হামরা নূরানী মাদ্রাসায় আপনাকে স্বাগতম</h2>
-            <p class="gateQuestion" id="gateQuestion">আপনি শিক্ষার্থীর কী হন?</p>
-            <div id="gateChoices" class="gateChoices">
-                <button type="button" class="gateChoice" data-relation="বাবা">👨 বাবা</button>
-                <button type="button" class="gateChoice" data-relation="মা">👩 মা</button>
-                <button type="button" class="gateChoice" data-relation="ভাই">👦 ভাই</button>
-                <button type="button" class="gateChoice" data-relation="বোন">👧 বোন</button>
-                <button type="button" class="gateChoice" data-relation="অন্যান্য" style="grid-column:1/-1">👥 অন্যান্য</button>
-            </div>
-            <div class="gateNameWrap" id="gateNameWrap">
-                <label for="gateVisitorName">আপনার নাম লিখুন</label>
-                <input id="gateVisitorName" type="text" maxlength="80" autocomplete="name" placeholder="যেমন: মোঃ আব্দুল করিম">
-            </div>
-            <div class="gateOtherWrap" id="gateOtherWrap">
-                <label for="gateOtherRelation">আপনি শিক্ষার্থীর কী হন? নিচে লিখুন:</label>
-                <input id="gateOtherRelation" type="text" maxlength="60" placeholder="যেমন: চাচা, মামা, দাদা, নানি...">
-            </div>
-            <div class="gateStudentList" id="gateStudentList" style="display:none"></div>
-            <div class="gateError" id="gateError" aria-live="polite"></div>
-            <div class="gateActions">
-                <button type="button" class="gateBack" id="gateBack" style="display:none">← আগের ধাপ</button>
-                <button type="button" class="gateNext" id="gateNext" disabled>পরবর্তী ধাপ →</button>
-            </div>
-            <button type="button" class="gateSkip" id="gateSkip" style="color: rgb(197, 16, 16);">এড়িয়ে যান</button>
-            <p style="font-size:.72rem;color:var(--muted);margin:14px 0 0">শিক্ষার্থীর তথ্য খুঁজে পেতে সঠিক শ্রেণি ও নাম নির্বাচন করুন।</p>
-        </div>
-    </div>
-
 
     <!-- =========================================================
          HEADER
@@ -4055,7 +4138,7 @@
                             style="
                                 margin:9px 0 0;
                                 color:var(--muted);
-                                font-size:.82rem
+                                font-size:0.9375rem
                             "
                         >
 
@@ -4589,7 +4672,7 @@
 
                 <p
                     style="
-                        font-size:.75rem;
+                        font-size:0.9375rem;
                         color:var(--muted);
                         margin:10px 2px 0
                     "
@@ -4748,276 +4831,9 @@
 
 
         /* =====================================================
-           VISITOR ENTRY — সম্পর্ক > শ্রেণি > শিক্ষার্থী
+           VISITOR ENTRY — এখন identity.html পেজে সরানো হয়েছে
         ===================================================== */
-        (function setupVisitorEntry() {
-            const gate = document.getElementById("visitorGate");
-            const title = document.getElementById("visitorGateTitle");
-            const question = document.getElementById("gateQuestion");
-            const step = document.getElementById("gateStep");
-            const choices = document.getElementById("gateChoices");
-            const studentList = document.getElementById("gateStudentList");
-            const next = document.getElementById("gateNext");
-            const back = document.getElementById("gateBack");
-            const error = document.getElementById("gateError");
-            const otherWrap = document.getElementById("gateOtherWrap");
-            const otherInput = document.getElementById("gateOtherRelation");
-            const nameWrap = document.getElementById("gateNameWrap");
-            const visitorNameInput = document.getElementById("gateVisitorName");
-
-            let currentStep = 1;
-            let selectedRelation = "";
-            let selectedRelationDetail = "";
-            let selectedClass = "";
-            let selectedStudent = null;
-
-            // এই ডিভাইসের একই ব্রাউজারে একবার তথ্য দিলে পরেরবার আর ফরম দেখাবে না।
-            // পুরোনো sessionStorage-এ তথ্য থাকলে সেটিও localStorage-এ স্থানান্তর করা হবে।
-            try {
-                const savedEntry = localStorage.getItem("ahnm_visitor_entry_data");
-                const savedDone = localStorage.getItem("ahnm_visitor_entry_done");
-                if (!savedEntry && sessionStorage.getItem("ahnm_visitor_entry_data")) {
-                    localStorage.setItem("ahnm_visitor_entry_data", sessionStorage.getItem("ahnm_visitor_entry_data"));
-                }
-                if (savedDone !== "yes" && sessionStorage.getItem("ahnm_visitor_entry_done") === "yes") {
-                    localStorage.setItem("ahnm_visitor_entry_done", "yes");
-                }
-                if (localStorage.getItem("ahnm_visitor_entry_done") === "yes" && localStorage.getItem("ahnm_visitor_entry_data")) {
-                    gate.classList.add("hidden");
-                }
-                // "এড়িয়ে যান" চাপা হলে এই ভিজিটে আর জোর করে ফরম দেখাবে না
-                // (অন্য পেজ থেকে "পরিচয় দিন" চাপলে ?identify=1 দিয়ে আবার খুলবে)
-                if (sessionStorage.getItem("ahnm_visitor_entry_skipped") === "yes" && !/[?&]identify=1/.test(location.search)) {
-                    gate.classList.add("hidden");
-                }
-            } catch (storageError) {
-                console.warn("Visitor information storage is unavailable:", storageError);
-            }
-
-            function clearError() { error.textContent = ""; }
-            function selectButton(container, selector, selected) {
-                container.querySelectorAll(selector).forEach(btn => {
-                    btn.classList.toggle("selected", btn.dataset.value === selected);
-                });
-            }
-
-            function showStep(number) {
-                currentStep = number;
-                clearError();
-                studentList.style.display = "none";
-                choices.style.display = "grid";
-                choices.innerHTML = "";
-                otherWrap.classList.remove("show");
-                nameWrap.style.display = number === 1 ? "block" : "none";
-                back.style.display = number === 1 ? "none" : "block";
-                next.disabled = true;
-
-                if (number === 1) {
-                    step.textContent = "ধাপ ১ / ৩";
-                    title.textContent = "আল হামরা নূরানী মাদ্রাসায় আপনাকে স্বাগতম";
-                    question.textContent = "আপনি শিক্ষার্থীর কী হন?";
-                    ["বাবা", "মা", "ভাই", "বোন", "অন্যান্য"].forEach((relation, i) => {
-                        const b = document.createElement("button");
-                        b.type = "button"; b.className = "gateChoice";
-                        b.textContent = ["👨 ", "👩 ", "👦 ", "👧 ", "👥 "][i] + relation;
-                        b.dataset.value = relation;
-                        b.addEventListener("click", () => {
-                            selectedRelation = relation;
-                            selectButton(choices, ".gateChoice", relation);
-                            if (relation === "অন্যান্য") {
-                                otherWrap.classList.add("show");
-                                selectedRelationDetail = otherInput.value.trim();
-                                otherInput.focus();
-                            } else {
-                                otherWrap.classList.remove("show");
-                                selectedRelationDetail = "";
-                                otherInput.value = "";
-                            }
-                            next.disabled = !visitorNameInput.value.trim() || (relation === "অন্যান্য" && !selectedRelationDetail);
-                        });
-                        if (i === 4) b.style.gridColumn = "1/-1";
-                        choices.appendChild(b);
-                    });
-                    next.textContent = "পরবর্তী ধাপ →";
-                }
-
-                if (number === 2) {
-                    step.textContent = "ধাপ ২ / ৩";
-                    title.textContent = "শিক্ষার্থীর শ্রেণি নির্বাচন করুন";
-                    question.textContent = "আপনার শিক্ষার্থী কোন ক্লাসে পড়ে?";
-                    classes.forEach((className, i) => {
-                        const b = document.createElement("button");
-                        b.type = "button"; b.className = "gateChoice";
-                        b.textContent = ["১. ", "২. ", "৩. ", "৪. "][i] + className;
-                        b.dataset.value = className;
-                        b.addEventListener("click", () => {
-                            selectedClass = className;
-                            selectButton(choices, ".gateChoice", className);
-                            next.disabled = false;
-                        });
-                        choices.appendChild(b);
-                    });
-                    next.textContent = "শিক্ষার্থীর নাম দেখুন →";
-                }
-
-                if (number === 3) {
-                    step.textContent = "ধাপ ৩ / ৩";
-                    title.textContent = "শিক্ষার্থীর নাম নির্বাচন করুন";
-                    question.textContent = "আপনার শিক্ষার্থীর নাম কী?";
-                    choices.style.display = "none";
-                    studentList.style.display = "grid";
-                    studentList.innerHTML = '<div class="loading">⏳ শিক্ষার্থীর তথ্য লোড হচ্ছে...</div>';
-                    next.textContent = "মূল পেইজে প্রবেশ করুন ✓";
-                    next.disabled = true;
-                    studentsReady.then(() => {
-                        const matching = students.filter(s => String(s.className || "").trim() === selectedClass);
-                        studentList.innerHTML = "";
-                        if (!matching.length) {
-                            studentList.innerHTML = '<div class="error">এই শ্রেণিতে কোনো শিক্ষার্থীর তথ্য পাওয়া যায়নি।</div>';
-                            error.textContent = "অন্য শ্রেণি নির্বাচন করে আবার চেষ্টা করুন।";
-                            return;
-                        }
-                        matching.forEach(s => {
-                            const b = document.createElement("button");
-                            b.type = "button";
-                            b.className = "gateStudentOption";
-                            b.innerHTML = `<span>👤</span><span>${esc(s.name)}<small>রোল: ${esc(bn(s.roll || "—"))}</small></span>`;
-                            b.addEventListener("click", () => {
-                                selectedStudent = s;
-                                studentList.querySelectorAll(".gateStudentOption").forEach(x => x.classList.remove("selected"));
-                                b.classList.add("selected");
-                                next.disabled = false;
-                                clearError();
-                            });
-                            studentList.appendChild(b);
-                        });
-                    });
-                }
-            }
-
-            function updateFirstStepButton() {
-                const hasName = !!visitorNameInput.value.trim();
-                const needsOtherDetail = selectedRelation === "অন্যান্য";
-                next.disabled = !hasName || !selectedRelation || (needsOtherDetail && !otherInput.value.trim());
-            }
-
-            visitorNameInput.addEventListener("input", () => {
-                if (currentStep === 1) updateFirstStepButton();
-            });
-
-            otherInput.addEventListener("input", () => {
-                selectedRelationDetail = otherInput.value.trim();
-                if (currentStep === 1 && selectedRelation === "অন্যান্য") updateFirstStepButton();
-            });
-
-            next.addEventListener("click", async () => {
-                clearError();
-                if (currentStep === 1 && selectedRelation) {
-                    if (!visitorNameInput.value.trim()) {
-                        error.textContent = "আপনার নাম লিখুন।";
-                        visitorNameInput.focus();
-                        return;
-                    }
-                    if (selectedRelation === "অন্যান্য") {
-                        selectedRelationDetail = otherInput.value.trim();
-                        if (!selectedRelationDetail) {
-                            error.textContent = "তিনি শিক্ষার্থীর কী হন, তা লিখুন।";
-                            otherInput.focus();
-                            return;
-                        }
-                    }
-                    showStep(2);
-                    return;
-                }
-                if (currentStep === 2 && selectedClass) {
-                    selectedStudent = null;
-                    showStep(3);
-                    return;
-                }
-                if (currentStep === 3 && selectedStudent) {
-                    next.disabled = true;
-                    next.textContent = "প্রবেশ করা হচ্ছে...";
-                    const visit = {
-                        visitorName: visitorNameInput.value.trim(),
-                        relation: selectedRelation,
-                        relationDetail: selectedRelation === "অন্যান্য" ? selectedRelationDetail : "",
-                        className: selectedClass,
-                        studentName: selectedStudent.name || "",
-                        studentRoll: selectedStudent.roll || "",
-                        createdAt: Date.now(),
-                        date: new Date().toISOString(),
-                        // প্রতিটি অভিভাবকের রেকর্ড সম্পাদনার জন্য গোপন টোকেন
-                        editToken: (crypto.randomUUID ? crypto.randomUUID() : (Date.now().toString(36) + Math.random().toString(36).slice(2)))
-                    };
-                    try {
-                        // Firebase-এ সফলভাবে জমা না হওয়া পর্যন্ত প্রবেশ সম্পন্ন দেখানো হবে না।
-                        const savedRef = await firebaseWithTimeout(
-                            push(ref(db, "visitorEntries"), visit),
-                            12000
-                        );
-                        if (!savedRef || !savedRef.key) {
-                            throw new Error("Firebase did not return a visitor record key.");
-                        }
-                        // Firebase record key-ও ডিভাইসে রাখা হচ্ছে, যাতে একই তথ্য বারবার পাঠানো না হয়।
-                        visit.firebaseKey = savedRef.key;
-                    } catch (e) {
-                        console.error("Visitor entry Firebase save failed:", e);
-                        error.textContent = "আপনার তথ্য জমা হয়নি। ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।";
-                        next.disabled = false;
-                        next.textContent = "প্রবেশ করুন";
-                        return;
-                    }
-                    try {
-                        // Firebase-এ সফল জমার পরই এই ব্রাউজারে স্থায়ীভাবে সংরক্ষণ হবে।
-                        localStorage.setItem("ahnm_visitor_entry_data", JSON.stringify(visit));
-                        localStorage.setItem("ahnm_visitor_entry_done", "yes");
-                        sessionStorage.setItem("ahnm_visitor_entry_data", JSON.stringify(visit));
-                        sessionStorage.setItem("ahnm_visitor_entry_done", "yes");
-                    } catch (storageError) {
-                        console.warn("Could not save visitor identity on this browser:", storageError);
-                    }
-                    gate.classList.add("hidden");
-                    document.body.style.overflow = "";
-                    try { sessionStorage.removeItem("ahnm_visitor_entry_skipped"); } catch (_) {}
-                    document.dispatchEvent(new Event("ahnm:identity-saved"));
-                    // অন্য পেজ থেকে এসে থাকলে সেই পেজে ফিরে যান
-                    const backPage = new URLSearchParams(location.search).get("back") || "";
-                    if (/^(results|routine|class-c[0-3])\.html$/.test(backPage)) {
-                        location.href = backPage;
-                    }
-                }
-            });
-
-            back.addEventListener("click", () => {
-                if (currentStep === 2) showStep(1);
-                else if (currentStep === 3) showStep(2);
-            });
-
-            if (!gate.classList.contains("hidden")) {
-                document.body.style.overflow = "hidden";
-                showStep(1);
-            }
-
-            // "এড়িয়ে যান" — পরিচয় না দিয়েই সাইট দেখা
-            document.getElementById("gateSkip").addEventListener("click", () => {
-                try { sessionStorage.setItem("ahnm_visitor_entry_skipped", "yes"); } catch (_) {}
-                gate.classList.add("hidden");
-                document.body.style.overflow = "";
-                document.dispatchEvent(new Event("ahnm:identity-skipped"));
-            });
-
-            // পরে "পরিচয় দিন" চাপলে ফরম আবার খোলার জন্য
-            window.ahnmOpenVisitorGate = function () {
-                selectedRelation = ""; selectedRelationDetail = ""; selectedClass = ""; selectedStudent = null;
-                visitorNameInput.value = ""; otherInput.value = "";
-                next.textContent = "পরবর্তী ধাপ →";
-                showStep(1);
-                gate.classList.remove("hidden");
-                document.body.style.overflow = "hidden";
-                const m = document.getElementById("visitorIdentityModal");
-                if (m) { m.classList.remove("show"); m.setAttribute("aria-hidden", "true"); }
-            };
-        })();
+        window.ahnmOpenVisitorGate = function () { window.location.href = "identity.html?back=index.html"; };
 
         /* =====================================================
            YOUR IDENTITY — প্রবেশের সময় দেওয়া তথ্য দেখানো
@@ -5080,6 +4896,12 @@
                     addRow("শিক্ষার্থীর নাম", safeValue(record.studentName));
                     addRow("শিক্ষার্থীর রোল", safeValue(record.studentRoll));
 
+                    const detailsLink = document.createElement("a");
+                    detailsLink.className = "identity-action";
+                    detailsLink.href = "student-details.html";
+                    detailsLink.textContent = "🔎 বিস্তারিত দেখুন — বেতন, ফলাফল, হাজিরা ও পরামর্শ";
+                    content.appendChild(detailsLink);
+
                     // নিবন্ধিত মোবাইল নম্বর যাচাই করেই বিদ্যমান বেতন খাতা দেখানো হবে।
                     const ledgerBtn = document.createElement("button");
                     ledgerBtn.type = "button";
@@ -5131,14 +4953,8 @@
                 modal.classList.add("show"); modal.setAttribute("aria-hidden", "false"); document.body.style.overflow = "hidden";
             }
             function closeIdentity() { modal.classList.remove("show"); modal.setAttribute("aria-hidden", "true"); document.body.style.overflow = ""; }
-            link.addEventListener("click", e => { e.preventDefault(); openIdentity(); });
-            studentCard?.addEventListener("click", () => {
-                if (studentCard.dataset.guest === "yes") {
-                    if (window.ahnmOpenVisitorGate) window.ahnmOpenVisitorGate(); else openIdentity();
-                    return;
-                }
-                openIdentity();
-            });
+            link.addEventListener("click", e => { e.preventDefault(); window.location.href = "identity.html?back=index.html"; });
+            studentCard?.addEventListener("click", () => { const rec = getRecord(); window.location.href = (rec && rec.studentName) ? "student-details.html" : "identity.html?back=index.html"; });
             updateStudentCard();
             document.addEventListener("ahnm:identity-saved", updateStudentCard);
             modal.querySelectorAll("[data-identity-close]").forEach(el => el.addEventListener("click", closeIdentity));
@@ -5375,9 +5191,9 @@ document.querySelectorAll("#links .linkCard").forEach(function (card) {
                     var settings0 = await loadOnlinePaySettings();
                     if (!settings0 || settings0.enabled !== true || !settings0.bkashNumber) { slot.innerHTML = ""; }
                     else if (!(due0 > 0)) {
-                        slot.innerHTML = '<button type="button" class="btn primary" disabled style="width:auto;min-width:96px;min-height:26px;padding:3px 12px;margin-top:6px;opacity:.55;cursor:not-allowed;font-size:.74rem;border-radius:8px">পরিশোধ করুন</button>';
+                        slot.innerHTML = '<button type="button" class="btn primary" disabled style="width:auto;min-width:96px;min-height:26px;padding:3px 12px;margin-top:6px;opacity:.55;cursor:not-allowed;font-size:0.9375rem;border-radius:8px">পরিশোধ করুন</button>';
                     } else {
-                        slot.innerHTML = '<button type="button" class="btn primary" onclick="openOnlinePayModal()" style="width:auto;min-width:96px;min-height:26px;padding:3px 12px;margin-top:6px;font-size:.74rem;border-radius:8px">পরিশোধ করুন</button>';
+                        slot.innerHTML = '<button type="button" class="btn primary" onclick="openOnlinePayModal()" style="width:auto;min-width:96px;min-height:26px;padding:3px 12px;margin-top:6px;font-size:0.9375rem;border-radius:8px">পরিশোধ করুন</button>';
                     }
                 }
             }
@@ -5699,34 +5515,60 @@ document.querySelectorAll("#links .linkCard").forEach(function (card) {
 <!-- নতুন: আলাদা খাতায় আবেদন জমা হয়। মূল fee: রেকর্ডে কিছু লেখা হয় না। -->
 <style>
 .online-pay-box{margin:14px 2px 4px;padding:14px;border:1px solid var(--line,#ded8c8);border-radius:14px;background:var(--paper,#fff);text-align:center}
+
 .online-pay-due{margin:0 0 10px;font-size:1rem;color:var(--ink,#202820)}
+
 .online-pay-btn{width:100%;min-height:48px;font-size:1.05rem}
-.online-pay-note{margin:10px 0 0;font-size:.8rem;color:var(--muted,#657067);line-height:1.6}
+
+.online-pay-note{margin:10px 0 0;font-size:0.9375rem;color:var(--muted,#657067);line-height:1.6}
+
 .op-field{margin:12px 0;text-align:left}
+
 .op-field label{display:block;font-weight:700;margin-bottom:6px}
+
 .op-field input{width:100%;padding:12px;border:1px solid var(--line,#ded8c8);border-radius:10px;font-size:16px;box-sizing:border-box}
+
 .op-bkash{font-size:1.3rem;font-weight:800;letter-spacing:1px;color:var(--deep,#0f3d2e);text-align:center;background:var(--soft,#e7efe8);border-radius:10px;padding:10px;margin:6px 0}
-.op-warn{font-size:.85rem;color:#a6402f;background:#fff0ec;border-radius:8px;padding:8px 10px;margin-top:8px}
+
+.op-warn{font-size:0.9375rem;color:#a6402f;background:#fff0ec;border-radius:8px;padding:8px 10px;margin-top:8px}
+
 .op-success{font-size:1rem;line-height:1.8;color:var(--green,#1b5e42);background:#e7efe8;border-radius:10px;padding:14px}
+
 .op-error{color:#a6402f;font-weight:700;min-height:1.2em;margin-top:8px}
 </style>
 <style>
 .op-status-card{margin:0 0 12px;padding:14px;border:2px solid #c9a227;border-radius:12px;background:#fff8e1;color:#1b5e42}
+
 .op-status-title{font-weight:800;font-size:1.05rem;line-height:1.5}
+
 .op-status-meta{margin-top:6px;line-height:1.7}
-.op-status-note{margin-top:8px;font-size:.9rem;color:#5b6b60;line-height:1.6}
+
+.op-status-note{margin-top:8px;font-size:0.9375rem;color:#5b6b60;line-height:1.6}
+
 .op-history-item{border:1px solid #e3dcc6;border-radius:12px;padding:12px;margin-bottom:10px;background:#fff;text-align:left}
+
 .op-history-head{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
-.op-chip{display:inline-block;padding:2px 10px;border-radius:20px;font-size:.8rem;font-weight:800;white-space:nowrap}
+
+.op-chip{display:inline-block;padding:2px 10px;border-radius:20px;font-size:0.9375rem;font-weight:800;white-space:nowrap}
+
 .op-chip-pending{background:#fff3cd;color:#7a5b00}
+
 .op-chip-approved{background:#dbeafe;color:#1e4e8c}
+
 .op-chip-completed{background:#dcf5e3;color:#14532d}
+
 .op-chip-rejected{background:#fde2de;color:#8c1d18}
+
 .op-history-meta{margin-top:6px;line-height:1.7;color:#33413a}
+
 .op-reject-reason{margin-top:8px;padding:8px 10px;background:#fdeceb;border-radius:8px;color:#8c1d18;font-weight:700;line-height:1.6}
+
 .op-del-btn{margin-top:8px;background:#fff;border:1px solid #d33;color:#b3261e;border-radius:8px;padding:6px 12px;cursor:pointer;font-weight:700}
+
 .op-history-empty{color:#5b6b60;line-height:1.7}
+
 #opHomeStatus{margin-top:12px}
+
 #opHomeStatus:empty{display:none}
 </style>
 <div class="modal" id="opHistoryModal" aria-hidden="true">
@@ -5753,7 +5595,7 @@ document.querySelectorAll("#links .linkCard").forEach(function (card) {
       <p id="opDueLine" style="margin:0 0 12px;color:var(--muted,#657067)"></p>
       <p style="margin:0 0 6px">নিচের বিকাশ নম্বরে টাকা পাঠিয়ে নিচের তথ্যগুলো পূরণ করুন।</p>
       <div class="op-bkash" id="opBkashNumber">—</div>
-      <p style="margin:6px 0 0;font-size:.85rem;color:var(--muted,#657067)">বিকাশ (পার্সোনাল) — এই নম্বরে Send Money করুন।</p>
+      <p style="margin:6px 0 0;font-size:0.9375rem;color:var(--muted,#657067)">বিকাশ (পার্সোনাল) — এই নম্বরে Send Money করুন।</p>
       <form id="opForm">
         <div class="op-field">
           <label for="opAmount">কত টাকা পাঠিয়েছেন? (৳)</label>
@@ -5773,7 +5615,7 @@ document.querySelectorAll("#links .linkCard").forEach(function (card) {
   </div>
 </div>
 
-<script src="bottom-nav.js" defer></script>
+<script src="bottom-nav.js?v=20261211a" defer></script>
 </body>
 
 </html>

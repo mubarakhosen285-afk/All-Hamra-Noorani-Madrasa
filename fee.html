@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>বেতন খাতা — আল হামরা নূরানী মাদ্রাসা</title>
+<meta name="description" content="আল হামরা নূরানী মাদ্রাসা, ধানুয়াখালী — শিক্ষার্থীর বেতন খাতা।">
+<meta name="theme-color" content="#0f3d2e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="আল হামরা মাদ্রাসা">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="preload" href="fonts/Kalpurush.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="theme.css?v=20261211a">
+<script src="pwa-config.js?v=20261211a" defer></script>
+<script src="pwa.js?v=20261211a" defer></script>
+<style>
+  .who { display: flex; gap: 12px; align-items: center; }
+  .who .pav { flex: 0 0 72px; width: 72px; height: 72px; border-radius: 16px; object-fit: cover; background: var(--soft); display: grid; place-items: center; font-size: 30px; font-weight: 700; color: var(--deep); border: 2px solid var(--gold); overflow: hidden; }
+  .who .tx { min-width: 0; flex: 1; }
+  .who h1 { margin: 0 0 4px; font-size: 22px; line-height: 1.35; color: var(--deep); overflow-wrap: anywhere; }
+  .who p { margin: 0; font-size: 17px; color: var(--muted); line-height: 1.6; }
+  .who p b { color: var(--ink); }
+  .sumBig { background: linear-gradient(135deg, var(--deep), var(--green)); border-radius: 18px; padding: 14px 10px; color: #fff; border: 2px solid var(--gold); margin: 0 0 14px; }
+  .sumBig h2 { margin: 0 0 10px; font-size: 18px; text-align: center; color: #f4e9c8; }
+  .sumBig .row3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .sumBig .c { background: rgba(255,255,255,.12); border-radius: 12px; padding: 10px 4px; text-align: center; min-width: 0; }
+  .sumBig .c b { display: block; font-size: 20px; line-height: 1.3; color: #fff; overflow-wrap: anywhere; }
+  .sumBig .c span { display: block; font-size: 15px; color: #e6efe8; line-height: 1.3; margin-top: 2px; }
+  .sumBig .c.due b { color: #ffb4ab; }
+  .sumBig .c.paid b { color: #a8e6bf; }
+  .sumBig .allok { margin: 10px 0 0; text-align: center; font-size: 17px; font-weight: 700; color: #a8e6bf; }
+  .chips { display: flex; gap: 8px; margin: 0 0 12px; }
+  .chip { flex: 1; min-height: 48px; border-radius: 999px; border: 2px solid var(--line); background: #fff; color: var(--deep); font-size: 17px; font-weight: 700; cursor: pointer; padding: 6px 10px; }
+  .chip.on { background: var(--deep); border-color: var(--deep); color: #fff; box-shadow: inset 0 0 0 2px var(--gold); }
+  .mc { background: #fff; border: 1px solid var(--line); border-left-width: 8px; border-radius: 16px; padding: 12px 14px; margin: 0 0 10px; }
+  .mc.due { border-left-color: var(--red); }
+  .mc.paid { border-left-color: var(--ok); }
+  .mc.na { border-left-color: #b9c1ba; background: #f3f3ee; }
+  .mc h3 { margin: 0 0 8px; font-size: 19px; color: var(--deep); display: flex; justify-content: space-between; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .mc dl { margin: 0; display: grid; gap: 4px; }
+  .mc dl div { display: flex; justify-content: space-between; gap: 10px; font-size: 17px; }
+  .mc dt { color: var(--muted); }
+  .mc dd { margin: 0; font-weight: 700; color: var(--ink); }
+  .mc .stat { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--line); font-size: 18px; font-weight: 700; }
+  .mc.due .stat, .mc.due dd.d { color: var(--red); }
+  .mc.paid .stat, .mc.paid dd.p { color: var(--ok); }
+  .mc dd.p { color: var(--ok); }
+  .mc.na .stat { color: #6b756d; font-weight: 600; }
+  .pill { display: inline-block; padding: 2px 12px; border-radius: 999px; font-size: 16px; font-weight: 700; }
+  .pill.due { background: var(--red-bg); color: var(--red); }
+  .pill.paid { background: var(--ok-bg); color: var(--ok); }
+  .pill.na { background: #e6e8e4; color: #566058; }
+  .payBox { margin: 0 0 14px; text-align: center; }
+  .payBox .btn-g { font-size: 19px; min-height: 58px; }
+  details.hist { background: #fff; border: 1px solid var(--line); border-radius: 16px; margin: 0 0 12px; }
+  details.hist summary { cursor: pointer; list-style: none; padding: 14px 16px; font-size: 18px; font-weight: 700; color: var(--deep); min-height: 52px; display: flex; align-items: center; justify-content: space-between; }
+  details.hist summary::-webkit-details-marker { display: none; }
+  details.hist summary::after { content: "＋"; font-size: 22px; color: var(--gold-d); }
+  details.hist[open] summary::after { content: "－"; }
+  details.hist .in { padding: 0 14px 14px; }
+  .hrow { display: flex; justify-content: space-between; gap: 10px; padding: 10px 0; border-top: 1px dashed var(--line); font-size: 17px; align-items: baseline; }
+  .hrow:first-child { border-top: 0; }
+  .hrow small { display: block; color: var(--muted); font-size: 15px; }
+  .hrow b { color: var(--ok); white-space: nowrap; }
+  .app { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin: 0 0 8px; }
+  .app .t { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; align-items: center; font-size: 17px; }
+  .app small { display: block; color: var(--muted); font-size: 15px; margin-top: 4px; line-height: 1.6; }
+  .chipS { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 15px; font-weight: 700; }
+  .chipS.pending { background: #fff3cd; color: #6b4f00; } .chipS.approved { background: #dbeafe; color: #1e4e8c; }
+  .chipS.completed { background: #dcf5e3; color: #14532d; } .chipS.rejected { background: #fde2de; color: #8c1d18; }
+  .upd { text-align: center; color: var(--muted); font-size: 16px; margin: 6px 0 12px; line-height: 1.6; }
+  .pendingCard { margin: 0 0 14px; padding: 14px; border: 2px solid var(--gold); border-radius: 16px; background: #fff8e1; color: var(--deep); }
+  .pendingCard b.t { display: block; font-size: 18px; margin-bottom: 4px; }
+  .pendingCard p { margin: 4px 0 0; font-size: 16px; color: #4a4020; line-height: 1.7; }
+  .center { text-align: center; }
+</style>
+</head>
+<body class="page">
+<div id="hdr"></div>
+<main class="wrap" id="main" aria-live="polite"><div class="msg info">⏳ বেতন খাতা লোড হচ্ছে…</div></main>
+<footer class="site-foot">© <span id="yr"></span> আল হামরা নূরানী মাদ্রাসা, ধানুয়াখালী</footer>
+
+<script>
+/* বুট ওয়াচডগ: মডিউল (Firebase) আসতে ব্যর্থ/দেরি হলে চিরকাল "লোড হচ্ছে" না রেখে এরর + রিলোড দেখায় */
+window.__ahnmBooted = false;
+setTimeout(function () {
+  if (window.__ahnmBooted) return;
+  var el = document.getElementById("studentList") || document.getElementById("main") || document.querySelector("main");
+  if (!el) return;
+  if (location.protocol === "file:") {
+    el.innerHTML = '<div class="msg err" role="alert">❌ সরাসরি HTML ফাইল খুললে এই পেজের কোড চলবে না (ব্রাউজার নিরাপত্তা)।<br><b>start-website.bat</b> ফাইলটি চালিয়ে ব্রাউজারে <b>http://localhost:8000</b> ঠিকানায় খুলুন — অথবা সাইটটি GitHub Pages-এ deploy করুন।</div>';
+    return;
+  }
+  el.innerHTML = '<div class="msg err" role="alert">❌ পেজটি লোড হতে সমস্যা হচ্ছে।<br>ইন্টারনেট সংযোগ পরীক্ষা করে আবার লোড চাপ দিন।</div><button type="button" class="btn-p block" style="margin-top:10px" onclick="location.reload()">🔄 আবার লোড করুন</button>';
+}, 15000);
+</script>
+<script type="module">
+window.__ahnmBooted = true;
+import {
+  NAME_BY_CODE, bn, esc, money, $, qs, wireBack, headerHtml, studentAvatarHtml, fmtDateTime,
+  loadStudents, cachedStudents, fetchFees, saveFeeCache, loadFeeCache, computeLedger, feeHistory, feeEntryDate,
+  isVerified, loadPaySettings, opApplicationsFor, opSyncApplications, opStatusText, studentCode
+} from "./app-core.js?v=20261211a";
+
+const code = qs("c"), roll = qs("roll");
+const clsName = NAME_BY_CODE[code] || "";
+const classHref = clsName ? "class-" + code + ".html" : "index.html";
+
+$("hdr").innerHTML = headerHtml("বেতন খাতা", classHref);
+$("yr").textContent = bn(new Date().getFullYear());
+wireBack($("stBack"), classHref);
+const main = $("main");
+
+/* ---- প্রবেশ-শর্ত: শ্রেণি ও রোল থাকতে হবে, আর এই ট্যাবে যাচাই সম্পন্ন হতে হবে ---- */
+if (!clsName || !roll) {
+  main.innerHTML = `<h1 class="page-title">বেতন খাতা</h1><div class="msg warn">কোন শিক্ষার্থীর বেতন খাতা দেখবেন তা জানা যায়নি। প্রথমে হোম পেজ থেকে শ্রেণি বেছে শিক্ষার্থীর নামে চাপ দিন।</div><a class="btn-p block" href="index.html#classes">📚 শ্রেণি বেছে নিন</a>`;
+} else if (!isVerified(code, roll)) {
+  location.replace("class-" + code + ".html?open=" + encodeURIComponent(roll));
+} else {
+  start();
+}
+
+let student = null;
+
+async function start() {
+  main.innerHTML = '<div class="msg info">⏳ বেতন খাতা লোড হচ্ছে…</div>';
+  /* শিক্ষার্থীর তথ্য */
+  let list = null;
+  try { list = await loadStudents(); }
+  catch (e) { const c = cachedStudents(); if (c) list = c.list; }
+  if (!list) return fail("শিক্ষার্থীর তথ্য আনা যায়নি।");
+  student = list.find(s => String(s.roll) === String(roll) && studentCode(s) === code);
+  if (!student) {
+    main.innerHTML = `<h1 class="page-title">বেতন খাতা</h1><div class="msg warn">এই শিক্ষার্থীর তথ্য পাওয়া যায়নি।</div><a class="btn-p block" href="${classHref}">← শ্রেণির তালিকায় ফিরুন</a>`;
+    return;
+  }
+
+  /* বেতনের তথ্য — ব্যর্থ হলে সব মাস বকেয়া দেখানো হবে না (B1) */
+  let fees = null, cachedAt = 0;
+  try {
+    fees = await fetchFees(student);
+    saveFeeCache(student, fees);
+  } catch (e) {
+    console.error("Fee loading error:", e);
+    const c = loadFeeCache(student);
+    if (c) { fees = c.fees; cachedAt = c.at; }
+  }
+  if (!fees) return fail("বেতনের তথ্য আনা যায়নি।");
+  draw(fees, cachedAt);
+}
+
+function fail(text) {
+  main.innerHTML = `<h1 class="page-title">বেতন খাতা</h1>
+    <div class="msg err" role="alert">❌ ${esc(text)} ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।<br>এই অবস্থায় বেতনের কোনো হিসাব দেখানো হচ্ছে না।</div>
+    <button class="btn-p block" type="button" id="retry">🔄 আবার চেষ্টা করুন</button>
+    <a class="btn-o block" style="margin-top:10px" href="${classHref}">← শ্রেণির তালিকায় ফিরুন</a>`;
+  $("retry").addEventListener("click", start);
+}
+
+let filter = "all";
+let payEnabled = null;   /* null = অজানা, true/false = সেটিং অনুযায়ী */
+
+function draw(fees, cachedAt) {
+  const L = computeLedger(student, fees);
+  const hist = feeHistory(fees);
+  const payUrl = "payment.html?c=" + encodeURIComponent(code) + "&roll=" + encodeURIComponent(roll);
+  const nowTxt = fmtDateTime(Date.now());
+
+  const monthCards = L.rows.map(r => {
+    if (!r.applicable) {
+      return `<article class="mc na" data-s="na"><h3>${esc(r.month)} ${bn(r.year)}</h3><div class="stat"><span class="pill na">প্রযোজ্য নয়</span> <small style="font-size:15px">(ভর্তির আগের মাস)</small></div></article>`;
+    }
+    const isDue = r.due > 0;
+    return `<article class="mc ${isDue ? "due" : "paid"}" data-s="${isDue ? "due" : "paid"}">
+      <h3>${esc(r.month)} ${bn(r.year)}</h3>
+      <dl>
+        <div><dt>ধার্য</dt><dd>${money(r.expected)}</dd></div>
+        <div><dt>পরিশোধ</dt><dd class="p">${money(r.paid)}</dd></div>
+        <div><dt>বকেয়া</dt><dd class="d">${money(r.due)}</dd></div>
+      </dl>
+      <div class="stat">অবস্থা: <span class="pill ${isDue ? "due" : "paid"}">${isDue ? "বকেয়া" : "পরিশোধিত ✓"}</span></div>
+    </article>`;
+  }).join("");
+
+  main.innerHTML = `
+    <section class="card gold who">
+      ${studentAvatarHtml(student, "pav")}
+      <div class="tx">
+        <h1>${esc(student.name)}</h1>
+        <p>পিতা: <b>${esc(student.father || "—")}</b></p>
+        <p>${esc(student.className || clsName)} • রোল: <b>${esc(bn(student.roll))}</b></p>
+      </div>
+    </section>
+
+    ${cachedAt ? `<div class="msg warn" role="alert">📡 <b>ইন্টারনেট নেই — এটি আগে দেখা পুরোনো তথ্য।</b><br>সর্বশেষ আপডেট: ${esc(fmtDateTime(cachedAt))}<br>সঠিক হিসাব দেখতে ইন্টারনেট চালু করে আবার চেষ্টা করুন।<button class="btn-o block sm" style="margin-top:10px" type="button" id="retry">🔄 আবার চেষ্টা করুন</button></div>` : ""}
+
+    <div id="pendBox"></div>
+
+    <section class="sumBig" aria-label="বেতনের সারাংশ">
+      <h2>${esc(bn(L.year))} সালের হিসাব</h2>
+      <div class="row3">
+        <div class="c"><b>${money(L.totalExpected)}</b><span>মোট ধার্য বেতন</span></div>
+        <div class="c paid"><b>${money(L.totalPaid)}</b><span>মোট পরিশোধ</span></div>
+        <div class="c due"><b>${money(L.totalDue)}</b><span>মোট বকেয়া</span></div>
+      </div>
+      ${L.totalDue <= 0 ? '<p class="allok">✅ কোনো বকেয়া নেই — আলহামদুলিল্লাহ</p>' : ""}
+    </section>
+
+    <div class="payBox" id="payBox"></div>
+
+    <h2 class="page-title" style="font-size:22px;margin-top:4px">মাসভিত্তিক হিসাব</h2>
+    <div class="chips" role="group" aria-label="মাস অনুযায়ী দেখুন">
+      <button type="button" class="chip on" data-f="all">সব মাস</button>
+      <button type="button" class="chip" data-f="due">শুধু বকেয়া মাস</button>
+    </div>
+    <div id="months">${monthCards}</div>
+    <div id="noDue" class="msg ok" hidden>এই বছরে কোনো মাসে বকেয়া নেই।</div>
+
+    <details class="hist">
+      <summary>🧾 আগের পেমেন্টের ইতিহাস</summary>
+      <div class="in" id="histBox">
+        ${hist.length ? hist.map(f => `<div class="hrow"><span>${esc(f.month)} ${esc(bn(f.year))}<small>${esc(feeEntryDate(f) || "তারিখ নেই")}</small></span><b>${money(f.amount)}</b></div>`).join("") : '<p style="margin:10px 0 0">এখনো কোনো পেমেন্টের রেকর্ড নেই।</p>'}
+      </div>
+    </details>
+
+    <details class="hist" id="appsDet">
+      <summary>📨 অনলাইন পেমেন্ট আবেদনের ইতিহাস</summary>
+      <div class="in" id="appsBox"><p style="margin:10px 0 0">লোড হচ্ছে…</p></div>
+    </details>
+
+    <p class="upd">হিসাব: ${esc(L.rows[0] ? L.rows[0].month : "")} থেকে ${esc(L.rows[L.rows.length - 1] ? L.rows[L.rows.length - 1].month : "")} ${bn(L.year)} পর্যন্ত।<br>সর্বশেষ আপডেট: ${esc(cachedAt ? fmtDateTime(cachedAt) + " (পুরোনো তথ্য)" : nowTxt)}</p>
+    <a class="btn-o block" href="${classHref}">← শ্রেণির তালিকায় ফিরুন</a>`;
+
+  const r = $("retry"); if (r) r.addEventListener("click", start);
+
+  /* মাস ফিল্টার */
+  const applyFilter = () => {
+    let shown = 0;
+    document.querySelectorAll("#months .mc").forEach(c => {
+      const ok = filter === "all" || c.dataset.s === "due";
+      c.hidden = !ok; if (ok) shown++;
+    });
+    $("noDue").hidden = shown > 0;
+    document.querySelectorAll(".chip").forEach(b => b.classList.toggle("on", b.dataset.f === filter));
+  };
+  document.querySelectorAll(".chip").forEach(b => b.addEventListener("click", () => { filter = b.dataset.f; applyFilter(); }));
+  applyFilter();
+
+  /* পরিশোধ করুন বাটন */
+  const payBox = $("payBox");
+  const drawPay = () => {
+    if (L.totalDue <= 0) { payBox.innerHTML = ""; return; }
+    if (cachedAt) { payBox.innerHTML = '<div class="msg warn">পেমেন্ট করতে আগে ইন্টারনেট চালু করে বেতন খাতা নতুন করে খুলুন।</div>'; return; }
+    if (payEnabled === false) {
+      payBox.innerHTML = '<div class="msg info">অনলাইন পেমেন্ট এখন চালু নেই। অনুগ্রহ করে মাদ্রাসায় সরাসরি বেতন পরিশোধ করুন।</div>'; return;
+    }
+    payBox.innerHTML = `<a class="btn-g block" href="${payUrl}">💳 বকেয়া বেতন পরিশোধ করুন</a>`;
+  };
+  drawPay();
+  if (!cachedAt && L.totalDue > 0) {
+    loadPaySettings().then(s => { payEnabled = !!(s && s.enabled === true && s.bkashNumber); drawPay(); }).catch(() => {});
+  }
+
+  /* আবেদনের ইতিহাস ও প্রক্রিয়াধীন কার্ড */
+  (async () => {
+    let apps = opApplicationsFor(student);
+    if (apps.length) { await opSyncApplications(); apps = opApplicationsFor(student); }
+    const pend = apps.filter(x => x.status === "pending" && !x.deletedByAdmin)[0];
+    if (pend) {
+      $("pendBox").innerHTML = `<div class="pendingCard"><b class="t">⏳ আপনার পেমেন্টের আবেদন যাচাই প্রক্রিয়াধীন আছে</b>পরিমাণ: <b>${money(pend.amount)}</b> • জমা: ${esc(fmtDateTime(pend.createdAt))}<p>মাদ্রাসা যাচাই করার পর SMS-এর মাধ্যমে জানানো হবে। যাচাই সম্পূর্ণ না হওয়া পর্যন্ত মূল খাতায় এই টাকা জমা দেখানো হবে না।</p></div>`;
+    }
+    const box = $("appsBox");
+    if (!box) return;
+    if (!apps.length) { box.innerHTML = '<p style="margin:10px 0 0">এই ফোন থেকে করা কোনো আবেদন পাওয়া যায়নি।</p>'; return; }
+    box.innerHTML = apps.slice().sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).map(x => {
+      const st = x.deletedByAdmin ? "rejected" : (x.status || "pending");
+      let extra = x.deletedByAdmin ? "এই আবেদনটি মাদ্রাসা থেকে মুছে ফেলা হয়েছে।" : (st === "rejected" ? "বাতিলের কারণ: " + (x.rejectedReason || "মাদ্রাসা থেকে জানানো হয়নি — মাদ্রাসায় যোগাযোগ করুন।") : "");
+      return `<div class="app"><div class="t"><b>${money(x.amount)}</b><span class="chipS ${esc(st)}">${esc(opStatusText(st))}</span></div><small>আবেদন: ${esc(fmtDateTime(x.createdAt))}${extra ? "<br>" + esc(extra) : ""}</small></div>`;
+    }).join("");
+  })();
+}
+</script>
+<script src="bottom-nav.js?v=20261211a" defer></script>
+</body>
+</html>

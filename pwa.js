@@ -23,13 +23,13 @@
     '.pwaBar{position:fixed;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));z-index:2147483000;',
     'max-width:460px;margin:0 auto;background:#0f3d2e;color:#fff;border:1px solid #c9a227;border-radius:16px;',
     'padding:12px 14px;box-shadow:0 12px 30px rgba(0,0,0,.28);font-family:"Hind Siliguri",system-ui,sans-serif;',
-    'font-size:.95rem;line-height:1.5;display:flex;align-items:center;gap:10px;flex-wrap:wrap}',
+    'font-size:1.05rem;line-height:1.5;display:flex;align-items:center;gap:10px;flex-wrap:wrap}',
     '.pwaBar .pwaTxt{flex:1 1 150px}',
-    '.pwaBar button{font:inherit;font-weight:600;border:0;border-radius:10px;padding:9px 14px;cursor:pointer}',
+    '.pwaBar button{font:inherit;font-weight:600;border:0;border-radius:10px;padding:11px 16px;min-height:44px;cursor:pointer}',
     '.pwaBar .pwaGo{background:#c9a227;color:#0f3d2e}',
-    '.pwaBar .pwaNo{background:transparent;color:#e7efe8;padding:9px 8px}',
+    '.pwaBar .pwaNo{background:transparent;color:#e7efe8;padding:11px 8px}',
     '.pwaStatus{position:fixed;top:0;left:0;right:0;z-index:2147483001;text-align:center;padding:8px 12px;',
-    'padding-top:max(8px,env(safe-area-inset-top));font-family:"Hind Siliguri",system-ui,sans-serif;font-size:.9rem;font-weight:600}',
+    'padding-top:max(8px,env(safe-area-inset-top));font-family:"Hind Siliguri",system-ui,sans-serif;font-size:1rem;font-weight:600}',
     '.pwaStatus.off{background:#a6402f;color:#fff}',
     '.pwaStatus.on{background:#1b5e42;color:#fff}'
   ].join('');
@@ -135,7 +135,11 @@
 
   if (canSW) {
     var reloading = false;
+    /* B5: প্রথমবার ঢোকার সময় (আগে কোনো controller ছিল না) অকারণে পেজ রিলোড নয়।
+       শুধু ব্যবহারকারী 'আপডেট করুন' চাপলে (আগে থেকেই controller ছিল) রিলোড হবে। */
+    var hadController = !!navigator.serviceWorker.controller;
     navigator.serviceWorker.addEventListener('controllerchange', function () {
+      if (!hadController) { hadController = true; return; }
       if (reloading) return;
       reloading = true;
       location.reload();

@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>বিস্তারিত বিবরণ — আল হামরা নূরানী মাদ্রাসা</title>
+<meta name="description" content="আল হামরা নূরানী মাদ্রাসা, ধানুয়াখালী — আপনার সন্তানের বেতন খাতা, ফলাফল, হাজিরা ও পরামর্শ এক পেজে।">
+<meta name="theme-color" content="#0f3d2e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="আল হামরা মাদ্রাসা">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="preload" href="fonts/Kalpurush.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="theme.css?v=20261211a">
+<script src="pwa-config.js?v=20261211a" defer></script>
+<script src="pwa.js?v=20261211a" defer></script>
+<style>
+  .who{display:flex;gap:12px;align-items:center}
+  .who .pav{flex:0 0 72px;width:72px;height:72px;border-radius:16px;object-fit:cover;background:var(--soft);display:grid;place-items:center;font-size:30px;font-weight:700;color:var(--deep);border:2px solid var(--gold);overflow:hidden}
+  .who .tx{min-width:0;flex:1}
+  .who h1{margin:0 0 4px;font-size:22px;line-height:1.35;color:var(--deep);overflow-wrap:anywhere}
+  .who p{margin:0;font-size:17px;color:var(--muted);line-height:1.6}
+  .who p b{color:var(--ink)}
+  .quick{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px}
+  .quick a{flex:1 1 42%;min-width:140px;min-height:52px;display:flex;align-items:center;justify-content:center;text-align:center;background:#fff;border:2px solid var(--line);border-radius:14px;color:var(--deep);font-size:17px;font-weight:700;text-decoration:none;padding:8px 10px}
+  .sec{scroll-margin-top:16px;margin:0 0 18px}
+  .sec>h2{font-size:22px;color:var(--deep);margin:20px 0 10px;line-height:1.4}
+  .sec>.sub{font-size:16px;color:var(--muted);margin:0 0 10px;line-height:1.6}
+  .sumBig{background:linear-gradient(135deg,var(--deep),var(--green));border-radius:18px;padding:14px 10px;color:#fff;border:2px solid var(--gold);margin:0 0 12px}
+  .sumBig h3{margin:0 0 10px;font-size:18px;text-align:center;color:#f4e9c8}
+  .sumBig .row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .sumBig .c{background:rgba(255,255,255,.12);border-radius:12px;padding:10px 4px;text-align:center;min-width:0}
+  .sumBig .c b{display:block;font-size:20px;line-height:1.3;color:#fff;overflow-wrap:anywhere}
+  .sumBig .c span{display:block;font-size:15px;color:#e6efe8;line-height:1.3;margin-top:2px}
+  .sumBig .c.due b{color:#ffb4ab}.sumBig .c.paid b{color:#a8e6bf}
+  .sumBig .allok{margin:10px 0 0;text-align:center;font-size:17px;font-weight:700;color:#a8e6bf}
+  .mrow{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-left-width:8px;border-radius:14px;padding:10px 12px;margin:0 0 8px;font-size:17px}
+  .mrow.due{border-left-color:var(--red)}.mrow.paid{border-left-color:var(--ok)}
+  .mrow .mn{font-weight:700;color:var(--deep)}
+  .mrow .mn small{display:block;font-weight:400;color:var(--muted);font-size:15px}
+  .mrow .md{text-align:right;font-weight:700}
+  .mrow.due .md{color:var(--red)}.mrow.paid .md{color:var(--ok)}
+  .lock{text-align:center}
+  .lock .ic{font-size:38px;line-height:1}
+  .lock p{font-size:17px;line-height:1.7;color:var(--muted)}
+  details.res{background:#fff;border:1px solid var(--line);border-radius:16px;margin:0 0 10px;overflow:hidden}
+  details.res summary{cursor:pointer;list-style:none;padding:14px 16px;font-size:18px;font-weight:700;color:var(--deep);min-height:54px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+  details.res summary::-webkit-details-marker{display:none}
+  details.res summary::after{content:"＋";font-size:22px;color:var(--gold-d);flex:0 0 auto}
+  details.res[open] summary::after{content:"－"}
+  details.res .in{padding:2px 14px 14px}
+  .resMeta{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px}
+  .resMeta span{background:var(--soft);border-radius:999px;padding:4px 12px;font-size:15px;font-weight:700;color:var(--deep)}
+  .subj{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px dashed var(--line);font-size:17px}
+  .subj:first-of-type{border-top:0}
+  .subj b.low{color:var(--red)}
+  .cnt{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 12px}
+  .cn{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 4px;text-align:center;min-width:0}
+  .cn b{display:block;font-size:22px;line-height:1.3;color:var(--deep)}
+  .cn span{font-size:15px;color:var(--muted)}
+  .cn.p b{color:var(--ok)}.cn.a b{color:var(--red)}.cn.l b{color:#8a6d1a}
+  .rw{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-left-width:8px;border-radius:12px;padding:9px 12px;margin:0 0 8px;font-size:17px}
+  .rw.p{border-left-color:var(--ok)}.rw.a{border-left-color:var(--red)}.rw.l{border-left-color:#c9a227}.rw.n{border-left-color:#b9c1ba}
+  .rw .dt b{display:block;color:var(--deep)}
+  .rw .dt small{color:var(--muted);font-size:15px}
+  .bd{font-weight:700;white-space:nowrap}
+  .bd.present{color:var(--ok)}.bd.absent{color:var(--red)}.bd.leave{color:#8a6d1a}.bd.none{color:#6b756d}
+  .advList{margin:0;padding-left:22px;font-size:17px;line-height:1.8;color:var(--ink)}
+  .advList li{margin-bottom:6px}
+  .note{font-size:16px;color:var(--muted);line-height:1.7;margin:10px 0 0}
+  .upd{text-align:center;color:var(--muted);font-size:16px;margin:6px 0 12px;line-height:1.6}
+</style>
+</head>
+<body class="page">
+<div id="hdr"></div>
+<main class="wrap" id="main" aria-live="polite"><div class="msg info">⏳ লোড হচ্ছে…</div></main>
+<footer class="site-foot">© <span id="yr"></span> আল হামরা নূরানী মাদ্রাসা, ধানুয়াখালী</footer>
+
+<script>
+/* বুট ওয়াচডগ: মডিউল (Firebase) আসতে ব্যর্থ/দেরি হলে চিরকাল "লোড হচ্ছে" না রেখে এরর + রিলোড দেখায় */
+window.__ahnmBooted = false;
+setTimeout(function () {
+  if (window.__ahnmBooted) return;
+  var el = document.getElementById("studentList") || document.getElementById("main") || document.querySelector("main");
+  if (!el) return;
+  if (location.protocol === "file:") {
+    el.innerHTML = '<div class="msg err" role="alert">❌ সরাসরি HTML ফাইল খুললে এই পেজের কোড চলবে না (ব্রাউজার নিরাপত্তা)।<br><b>start-website.bat</b> ফাইলটি চালিয়ে ব্রাউজারে <b>http://localhost:8000</b> ঠিকানায় খুলুন — অথবা সাইটটি GitHub Pages-এ deploy করুন।</div>';
+    return;
+  }
+  el.innerHTML = '<div class="msg err" role="alert">❌ পেজটি লোড হতে সমস্যা হচ্ছে।<br>ইন্টারনেট সংযোগ পরীক্ষা করে আবার লোড চাপ দিন।</div><button type="button" class="btn-p block" style="margin-top:10px" onclick="location.reload()">🔄 আবার লোড করুন</button>';
+}, 15000);
+</script>
+<script type="module">
+window.__ahnmBooted = true;
+import {
+  NAME_BY_CODE, CODE_BY_NAME, MONTHS, bn, esc, money, norm, normName, $, wireBack, headerHtml, studentAvatarHtml, fmtDateTime,
+  loadStudents, cachedStudents, fetchFees, saveFeeCache, loadFeeCache, computeLedger,
+  isVerified, markVerified, identityStudent, studentCode, db, ref, get, withTimeout
+} from "./app-core.js?v=20261211a";
+
+$("hdr").innerHTML = headerHtml("বিস্তারিত বিবরণ", "index.html");
+$("yr").textContent = bn(new Date().getFullYear());
+wireBack($("stBack"), "index.html");
+const main = $("main");
+
+const idn = identityStudent();
+if (!idn || !idn.code || !idn.roll) {
+  location.replace("identity.html?back=student-details.html");
+}
+
+let student = null;
+let verified = false;
+let latestResult = null;
+
+const STATUS_BN = { present: "উপস্থিত", absent: "অনুপস্থিত", leave: "ছুটি" };
+const WEEK = ["রবিবার", "সোমবার", "মঙ্গলবার", "বুধবার", "বৃহস্পতিবার", "শনিবার"];
+const pad2 = n => (n < 10 ? "0" : "") + n;
+const fmtDate = ds => { const p = String(ds).split("-"); return p.length !== 3 ? ds : bn(parseInt(p[2], 10)) + " " + (MONTHS[parseInt(p[1], 10) - 1] || "") + " " + bn(parseInt(p[0], 10)); };
+const weekday = ds => { const p = ds.split("-"); return WEEK[new Date(+p[0], +p[1] - 1, +p[2]).getDay()]; };
+const warn = t => `<div class="msg warn">${t}</div>`;
+const info = t => `<div class="msg info">${t}</div>`;
+
+async function start() {
+  main.innerHTML = '<div class="msg info">⏳ লোড হচ্ছে…</div>';
+  let list = null;
+  try { list = await loadStudents(); }
+  catch (e) { const c = cachedStudents(); if (c) list = c.list; }
+  if (!list) {
+    main.innerHTML = warn("শিক্ষার্থীর তথ্য আনা যায়নি। ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।") +
+      '<button type="button" class="btn-p block" id="retryTop">🔄 আবার চেষ্টা করুন</button>';
+    $("retryTop").addEventListener("click", start);
+    return;
+  }
+  student = list.find(s => studentCode(s) === idn.code && String(s.roll) === String(idn.roll));
+  if (!student) {
+    main.innerHTML = `<div class="msg warn">আপনার নির্বাচিত শিক্ষার্থীর বর্তমান তথ্য পাওয়া যায়নি। অনুগ্রহ করে পরিচয় আবার দিন।</div>
+      <a class="btn-p block" href="identity.html?back=student-details.html">✏️ পরিচয় পরিবর্তন করুন</a>
+      <a class="btn-o block" style="margin-top:10px" href="index.html">🏠 হোম পেজে যান</a>`;
+    return;
+  }
+  verified = isVerified(idn.code, String(student.roll));
+  draw();
+  loadResults();
+  drawAdvice();
+  if (verified) { loadFee(); loadHajira(); }
+}
+
+function lockHtml(title, text) {
+  return `<div class="card lock"><div class="ic">🔒</div><h3>${esc(title)}</h3><p>${esc(text)}</p>
+    <button type="button" class="btn-p block" id="goVerify">✅ মোবাইল নম্বর যাচাই করুন</button></div>`;
+}
+
+function draw() {
+  const code = idn.code;
+  main.innerHTML = `
+    <section class="card gold who">
+      ${studentAvatarHtml(student, "pav")}
+      <div class="tx">
+        <h1>${esc(student.name)}</h1>
+        <p>পিতা: <b>${esc(student.father || "—")}</b></p>
+        <p>${esc(student.className || NAME_BY_CODE[code] || "")} • রোল: <b>${esc(bn(student.roll))}</b></p>
+      </div>
+    </section>
+
+    <nav class="quick" aria-label="এই পেজের অংশসমূহ">
+      <a href="#secFee">💳 বেতন খাতা</a>
+      <a href="#secRes">📊 ফলাফল</a>
+      <a href="#secHaj">📝 হাজিরা</a>
+      <a href="#secAdv">💡 পরামর্শ</a>
+    </nav>
+
+    <div id="verifyCard"></div>
+
+    <section class="sec" id="secFee" aria-label="বেতন খাতা">
+      <h2>💳 বেতন খাতা</h2>
+      <p class="sub">এ বছরের মাসভিত্তিক বেতনের হিসাব।</p>
+      <div id="feeBody">${info("⏳ বেতনের তথ্য লোড হচ্ছে…")}</div>
+    </section>
+
+    <section class="sec" id="secRes" aria-label="ফলাফল">
+      <h2>📊 পরীক্ষার ফলাফল</h2>
+      <p class="sub">এই শিক্ষার্থীর প্রকাশিত সব ফলাফল। কোনো পরীক্ষায় চাপ দিলে বিষয়ভিত্তিক নম্বর দেখা যাবে।</p>
+      <div id="resBody">${info("⏳ ফলাফল লোড হচ্ছে…")}</div>
+    </section>
+
+    <section class="sec" id="secHaj" aria-label="হাজিরা">
+      <h2>📝 হাজিরা খাতা</h2>
+      <p class="sub">মাস বেছে নিলে সেই মাসে আপনার সন্তানের উপস্থিতির হিসাব দেখা যাবে।</p>
+      <div id="hajBody">${info("⏳ হাজিরার তথ্য লোড হচ্ছে…")}</div>
+    </section>
+
+    <section class="sec" id="secAdv" aria-label="পরামর্শ">
+      <h2>💡 পড়াশোনার পরামর্শ</h2>
+      <div id="advBody"></div>
+    </section>
+
+    <a class="btn-o block" href="index.html">🏠 হোম পেজে ফিরুন</a>
+    <a class="btn-o block" style="margin-top:10px" href="class-${esc(code)}.html">🎓 শ্রেণির তালিকায় ফিরুন</a>
+    <p class="upd">পরিচয় পরিবর্তন করতে <a href="identity.html?back=student-details.html">আপনার পরিচয়</a> পেজে যান।</p>`;
+
+  if (!verified) {
+    $("feeBody").innerHTML = lockHtml("বেতন খাতা দেখতে যাচাই করুন", "আপনার সন্তানের ব্যক্তিগত বেতন হিসাব দেখতে নিবন্ধিত মোবাইল নম্বর দিয়ে একবার যাচাই করুন। যাচাই এই ট্যাবে ৩০ মিনিট কার্যকর থাকবে।");
+    $("hajBody").innerHTML = lockHtml("হাজিরা দেখতে যাচাই করুন", "আপনার সন্তানের নিজের হাজিরা দেখতে একবার মোবাইল নম্বর যাচাই করুন। যাচাই হয়ে গেলে বেতন ও হাজিরা দুটোই এখানে দেখা যাবে।");
+    document.querySelectorAll("#goVerify").forEach(b => b.addEventListener("click", () => {
+      const v = $("verifyCard"); if (v) v.scrollIntoView({ behavior: "smooth", block: "center" });
+      const inp = $("vMob"); if (inp) setTimeout(() => inp.focus({ preventScroll: true }), 450);
+    }));
+    renderVerify();
+  }
+}
+
+function renderVerify() {
+  const box = $("verifyCard");
+  if (!box || verified) { if (box) box.innerHTML = ""; return; }
+  box.innerHTML = `<section class="card gold" aria-label="যাচাই">
+      <h2>🔐 একবার যাচাই করুন</h2>
+      <p style="font-size:17px;line-height:1.7;color:var(--muted)">বেতন খাতা ও হাজিরা দেখতে শিক্ষার্থীর নাম ও নিবন্ধিত মোবাইল নম্বর দিন।</p>
+      <div class="field"><label for="vName">শিক্ষার্থীর নাম</label><input id="vName" type="text" autocomplete="off" value="${esc(student.name || "")}"></div>
+      <div class="field"><label for="vMob">অভিভাবকের নিবন্ধিত মোবাইল নম্বর</label><input id="vMob" type="tel" inputmode="numeric" autocomplete="off" placeholder="01XXXXXXXXX"></div>
+      <button type="button" class="btn-p block" id="vGo">✅ যাচাই করুন</button>
+      <div id="vMsg"></div>
+    </section>`;
+  const go = () => {
+    const nameOk = normName($("vName").value) === normName(student.name);
+    const mobOk = !!norm($("vMob").value) && norm($("vMob").value) === norm(student.mobile);
+    if (nameOk && mobOk) {
+      markVerified(student);
+      verified = true;
+      box.innerHTML = '<div class="msg ok">✅ যাচাই সম্পন্ন হয়েছে। বেতন ও হাজিরা লোড হচ্ছে…</div>';
+      setTimeout(() => { box.innerHTML = ""; }, 600);
+      $("feeBody").innerHTML = info("⏳ বেতনের তথ্য লোড হচ্ছে…");
+      $("hajBody").innerHTML = hajPickerHtml();
+      loadFee(); loadHajira();
+    } else {
+      $("vMsg").innerHTML = '<div class="msg err" role="alert">❌ নাম বা মোবাইল নম্বর মেলেনি। নিবন্ধিত তথ্য সঠিকভাবে লিখুন।</div>';
+    }
+  };
+  $("vGo").addEventListener("click", go);
+  $("vMob").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); go(); } });
+}
+
+/* ---------- বেতন খাতা ---------- */
+async function loadFee() {
+  const box = $("feeBody"); if (!box || !student) return;
+  let fees = null, cachedAt = 0;
+  try {
+    fees = await fetchFees(student);
+    saveFeeCache(student, fees);
+  } catch (e) {
+    console.error("Fee loading error:", e);
+    const c = loadFeeCache(student);
+    if (c) { fees = c.fees; cachedAt = c.at; }
+  }
+  if (!fees) {
+    box.innerHTML = warn("বেতনের তথ্য আনা যায়নি। বকেয়া হিসাব দেখানো হচ্ছে না — ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।") +
+      '<button type="button" class="btn-o block" id="feeRetry">🔄 আবার চেষ্টা করুন</button>';
+    $("feeRetry").addEventListener("click", loadFee);
+    return;
+  }
+  const L = computeLedger(student, fees);
+  const payUrl = "payment.html?c=" + encodeURIComponent(idn.code) + "&roll=" + encodeURIComponent(student.roll);
+  const rows = L.rows.filter(r => r.applicable).map(r => {
+    const due = r.due > 0;
+    return `<div class="mrow ${due ? "due" : "paid"}"><span class="mn">${esc(r.month)} ${bn(r.year)}<small>ধার্য ${money(r.expected)} • পরিশোধ ${money(r.paid)}</small></span><span class="md">${due ? "বকেয়া " + money(r.due) : "পরিশোধিত ✓"}</span></div>`;
+  }).join("");
+  box.innerHTML = `
+    ${cachedAt ? `<div class="msg warn" role="alert">📡 <b>ইন্টারনেট নেই — এটি আগে দেখা পুরোনো তথ্য।</b><br>সর্বশেষ আপডেট: ${esc(fmtDateTime(cachedAt))}</div>` : ""}
+    <div class="sumBig">
+      <h3>${esc(bn(L.year))} সালের হিসাব</h3>
+      <div class="row3">
+        <div class="c"><b>${money(L.totalExpected)}</b><span>মোট ধার্য</span></div>
+        <div class="c paid"><b>${money(L.totalPaid)}</b><span>পরিশোধ</span></div>
+        <div class="c due"><b>${money(L.totalDue)}</b><span>বকেয়া</span></div>
+      </div>
+      ${L.totalDue <= 0 ? '<p class="allok">✅ কোনো বকেয়া নেই — আলহামদুলিল্লাহ</p>' : ""}
+    </div>
+    ${L.totalDue > 0 && !cachedAt ? `<a class="btn-g block" style="margin-bottom:12px" href="${payUrl}">💳 বকেয়া বেতন পরিশোধ করুন</a>` : ""}
+    ${rows || '<div class="msg info">এ বছরে এই শিক্ষার্থীর কোনো মাস এখনো প্রযোজ্য নয়।</div>'}
+    <a class="btn-o block" style="margin-top:10px" href="fee.html?c=${encodeURIComponent(idn.code)}&roll=${encodeURIComponent(student.roll)}">🧾 সম্পূর্ণ বেতন খাতা ও ইতিহাস দেখুন</a>
+    <p class="upd">সর্বশেষ আপডেট: ${esc(cachedAt ? fmtDateTime(cachedAt) + " (পুরোনো তথ্য)" : fmtDateTime(Date.now()))}</p>`;
+}
+
+/* ---------- ফলাফল ---------- */
+async function loadResults() {
+  const box = $("resBody"); if (!box || !student) return;
+  try {
+    const snap = await withTimeout(get(ref(db, "publicResults")), 15000);
+    const data = snap.exists() ? snap.val() : {};
+    const mine = Object.values(data || {}).filter(r => {
+      if (!r || !r.studentName || !r.className || !r.exam) return false;
+      if (normName(r.studentName) !== normName(student.name)) return false;
+      if (String(r.className).trim() !== String(student.className || NAME_BY_CODE[idn.code] || "").trim()) return false;
+      if (r.roll !== undefined && r.roll !== null && String(r.roll) !== "") return String(r.roll) === String(student.roll);
+      return true;
+    });
+    if (!mine.length) {
+      box.innerHTML = '<div class="msg info">এই শিক্ষার্থীর এখনো কোনো পরীক্ষার ফলাফল প্রকাশিত হয়নি।</div>';
+      latestResult = null; drawAdvice();
+      return;
+    }
+    mine.sort((a, b) => (Number(b.year) || 0) - (Number(a.year) || 0));
+    latestResult = mine[0];
+    const isAbsent = m => !m || m.absent === true || m.status === "অনুপস্থিত" || m.mark === null || m.mark === undefined || m.mark === "";
+    box.innerHTML = mine.map((r, idx) => {
+      const marks = Array.isArray(r.marks) ? r.marks : [];
+      const allAbsent = r.status === "অনুপস্থিত" || (marks.length > 0 && marks.every(isAbsent));
+      const total = allAbsent ? 0 : (Number(r.total) || marks.reduce((s, m) => s + (isAbsent(m) ? 0 : (Number(m.mark) || 0)), 0));
+      const full = Number(r.fullMarks) || marks.length * 100;
+      const overall = allAbsent ? "অনুপস্থিত" : (r.grade === "F" ? "অনুত্তীর্ণ" : "উত্তীর্ণ");
+      const subj = marks.length ? marks.map(m => {
+        const ab = isAbsent(m);
+        const low = !ab && Number(m.mark) < 33;
+        return `<div class="subj"><span>${esc(m.subject || "—")}</span><b class="${ab || low ? "low" : ""}">${ab ? "অনুপস্থিত" : bn(m.mark) + " / ১০০"}</b></div>`;
+      }).join("") : '<p style="margin:0;font-size:16px;color:var(--muted)">বিষয়ভিত্তিক নম্বর নেই।</p>';
+      return `<details class="res" ${idx === 0 ? "open" : ""}>
+        <summary><span>${esc(r.exam)} পরীক্ষা — ${esc(bn(r.year || "—"))}</span><span>${esc(overall)}</span></summary>
+        <div class="in">
+          <div class="resMeta"><span>মোট: ${bn(total)}${full ? " / " + bn(full) : ""}</span><span>গ্রেড: ${esc(allAbsent ? "অনুপস্থিত" : (r.grade || "—"))}</span><span>মেধাস্থান: ${esc(bn(r.position || "—"))}</span></div>
+          ${subj}
+        </div>
+      </details>`;
+    }).join("") + `<a class="btn-o block" style="margin-top:6px" href="results.html">📊 ফলাফল পেজে সব দেখুন</a>`;
+  } catch (e) {
+    console.error("Result loading error:", e);
+    box.innerHTML = warn("ফলাফল আনা যায়নি। ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।") +
+      '<button type="button" class="btn-o block" id="resRetry">🔄 আবার চেষ্টা করুন</button>';
+    $("resRetry").addEventListener("click", loadResults);
+  }
+  drawAdvice();
+}
+
+/* ---------- পরামর্শ ---------- */
+function drawAdvice() {
+  const box = $("advBody"); if (!box) return;
+  const general = [
+    "প্রতিদিনের পড়া সেদিনই শেষ করবে এবং ঘুমানোর আগে একবার পুনরায় পড়বে।",
+    "ভুলগুলো আলাদা খাতায় লিখে শিক্ষকের কাছে বুঝে নেবে।",
+    "সপ্তাহে অন্তত একদিন আগের পড়া দিয়ে নিজে ছোট পরীক্ষা দেবে।",
+    "প্রতিদিন সময়মতো মাদ্রাসায় উপস্থিত থাকবে — নিয়মিত উপস্থিতিই ভালো ফলাফলের প্রথম শর্ত।",
+    "ভালো নম্বর পাওয়া বিষয়গুলোর চর্চাও চালিয়ে যাবে, শুধু দুর্বল বিষয়ে সময় দেবে না।",
+    "পড়ার জন্য প্রতিদিন নির্দিষ্ট একটি সময় ঠিক করে, সেই সময়ে মোবাইল দূরে রাখবে।"
+  ];
+  let head = "";
+  const tips = [];
+  const r = latestResult;
+  if (r) {
+    const marks = Array.isArray(r.marks) ? r.marks : [];
+    const isAbsent = m => !m || m.absent === true || m.status === "অনুপস্থিত" || m.mark === null || m.mark === undefined || m.mark === "";
+    const allAbsent = r.status === "অনুপস্থিত" || (marks.length > 0 && marks.every(isAbsent));
+    if (allAbsent) {
+      head = `<div class="msg warn"><b>${esc(r.exam)} পরীক্ষায় (${esc(bn(r.year || ""))}) শিক্ষার্থী অনুপস্থিত ছিল।</b><br>পরবর্তী পরীক্ষার আগে নিয়মিত মাদ্রাসায় উপস্থিত হওয়ার ব্যবস্থা করুন এবং প্রতিদিন পড়ার নির্দিষ্ট সময় ঠিক করুন।</div>`;
+    } else {
+      const weak = marks.filter(m => !isAbsent(m) && Number(m.mark) < 33).map(m => m.subject).filter(Boolean);
+      const mid = marks.filter(m => !isAbsent(m) && Number(m.mark) >= 33 && Number(m.mark) < 60).map(m => m.subject).filter(Boolean);
+      if (weak.length) tips.push(`<b>${esc(r.exam)} (${esc(bn(r.year || ""))}) পরীক্ষায় ${esc(weak.join(", "))} বিষয়ে নম্বর খুব কম। এই বিষয়ে প্রতিদিন ২০–৩০ মিনিট আলাদা সময় দিয়ে পড়বে, ভুলগুলো শিক্ষককে দেখাবে এবং সপ্তাহে একবার নিজে পরীক্ষা দেবে।`);
+      if (mid.length) tips.push(`${esc(mid.join(", "))} বিষয়েও নম্বর মাঝারি — প্রতিদিন পাঠ পুনরাবৃত্তি ও লিখে উত্তরের অভ্যাস করলে নম্বর বাড়বে।`);
+      if (!weak.length && !mid.length && marks.length) tips.push(`সর্বশেষ পরীক্ষায় (${esc(r.exam)}, ${esc(bn(r.year || ""))}) সব বিষয়ে ভালো নম্বর এসেছে — আলহামদুলিল্লাহ। এই ধারা ধরে রাখতে প্রতিদিনের পড়া প্রতিদিন শেষ করবে।`);
+    }
+  }
+  box.innerHTML = `<section class="card">
+    ${head}
+    <ul class="advList">
+      ${[...tips, ...general].map(t => `<li>${t}</li>`).join("")}
+    </ul>
+    ${r ? "" : '<p class="note">এখনো কোনো পরীক্ষার ফলাফল প্রকাশিত হয়নি বলে ব্যক্তিগত পরামর্শ দেওয়া যাচ্ছে না। ফলাফল প্রকাশিত হলে দুর্বল বিষয় অনুযায়ী এখানে পরামর্শ দেখা যাবে।</p>'}
+  </section>`;
+}
+
+/* ---------- হাজিরা (নিজের সন্তান) ---------- */
+function hajPickerHtml() {
+  const now = new Date();
+  const cur = now.getFullYear() + "-" + pad2(now.getMonth() + 1);
+  return `<div class="field" style="margin:0 0 12px"><label for="hMonth">মাস বেছে নিন</label><input type="month" id="hMonth" value="${cur}" max="${cur}"></div>
+    <button type="button" class="btn-p block" id="hShow">হাজিরা দেখুন</button><div id="hResult"></div>`;
+}
+
+let hajSeq = 0;
+async function loadMonth(cls, ym, onProgress) {
+  const my = ++hajSeq;
+  const [y, m] = ym.split("-").map(Number);
+  const total = new Date(y, m, 0).getDate();
+  const dates = []; for (let d = 1; d <= total; d++) dates.push(y + "-" + pad2(m) + "-" + pad2(d));
+  const data = {}; let failed = 0, i = 0;
+  while (i < dates.length) {
+    const slice = dates.slice(i, i + 8); i += 8;
+    await Promise.all(slice.map(async ds => {
+      try { const s = await withTimeout(get(ref(db, "publicAttendance/" + ds + "/" + cls)), 12000); if (s.exists()) data[ds] = s.val(); }
+      catch (e) { failed++; }
+    }));
+    if (onProgress && my === hajSeq) onProgress(Math.min(i, dates.length), dates.length);
+  }
+  return { data, failed, stale: my !== hajSeq };
+}
+
+function loadHajira() {
+  const body = $("hajBody"); if (!body || !student) return;
+  body.innerHTML = hajPickerHtml();
+  const show = async () => {
+    const box = $("hResult"); if (!box) return;
+    const ym = $("hMonth").value;
+    if (!ym) { box.innerHTML = warn("মাস নির্বাচন করুন।"); return; }
+    box.innerHTML = info("⏳ হাজিরা লোড হচ্ছে…");
+    const code = idn.code;
+    const r = await loadMonth(code, ym, (a, b) => { box.innerHTML = info(`⏳ লোড হচ্ছে… (${bn(a)}/${bn(b)} দিন)`); });
+    if (r.stale) return;
+    const days = Object.keys(r.data).sort();
+    if (r.failed && !days.length) { box.innerHTML = warn("হাজিরা লোড করা যায়নি। ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।"); return; }
+    if (!days.length) { box.innerHTML = warn("এই মাসে এই শ্রেণির কোনো প্রকাশিত হাজিরা পাওয়া যায়নি।"); return; }
+    const sid = student.studentUid || student.__key || ("student:" + code + ":" + student.roll);
+    let p = 0, a = 0, l = 0, wd = 0;
+    const rows = days.map(ds => {
+      if (student.admissionDate && ds < String(student.admissionDate).slice(0, 10)) return "";
+      wd++;
+      const rec = (r.data[ds].records || {})[sid];
+      const st = rec && rec.status ? rec.status : "";
+      if (st === "present") p++; else if (st === "absent") a++; else if (st === "leave") l++;
+      const cls = st === "present" ? "p" : st === "absent" ? "a" : st === "leave" ? "l" : "n";
+      return `<div class="rw ${cls}"><div class="dt"><b>${fmtDate(ds)}</b><small>${weekday(ds)}</small></div>` +
+        (st ? `<span class="bd ${esc(st)}">${esc(STATUS_BN[st] || st)}</span>` : '<span class="bd none">তালিকায় নেই</span>') + "</div>";
+    }).join("");
+    box.innerHTML = `<div class="cnt">
+        <div class="cn"><b>${bn(wd)}</b><span>কার্যদিবস</span></div>
+        <div class="cn p"><b>${bn(p)}</b><span>উপস্থিত</span></div>
+        <div class="cn a"><b>${bn(a)}</b><span>অনুপস্থিত</span></div>
+        <div class="cn l"><b>${bn(l)}</b><span>ছুটি</span></div></div>
+      <div>${rows}</div>
+      <p class="note">ভর্তির আগের দিন গণনায় আসেনি। যে দিন হাজিরা নেওয়া হয়নি, সে দিন এখানে দেখানো হয় না।</p>
+      <a class="btn-o block" style="margin-top:10px" href="hajira.html">📝 হাজিরা খাতা পেজে যান</a>` +
+      (r.failed ? warn(`${bn(r.failed)} দিনের তথ্য আনা যায়নি — হিসাব অসম্পূর্ণ হতে পারে।`) : "");
+  };
+  $("hShow").addEventListener("click", show);
+  $("hMonth").addEventListener("change", show);
+  show();
+}
+
+start();
+</script>
+<script src="bottom-nav.js?v=20261211a" defer></script>
+</body>
+</html>

@@ -1,56 +1,51 @@
-/* bottom-nav.js — শুধু মোবাইলের জন্য নিচের নেভিগেশন বার (হোম, ফলাফল, আপনার পরিচয়, হাজিরা খাতা) */
+/* bottom-nav.js — মোবাইলের নিচের মেনু: হোম • ফলাফল • আপনার পরিচয় • হাজিরা খাতা
+   স্টাইল theme.css-এ আছে। মেনুর নাম ও কাজ আগের মতোই; শুধু 'আপনার পরিচয়' এখন identity.html খোলে। */
 (function () {
   'use strict';
-  var page = (location.pathname.split('/').pop() || 'index.html');
-  var st = document.createElement('style');
-  st.textContent =
-    '.bnav{display:none}' +
-    '@media(max-width:768px){' +
-    '.bnav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:1000;background:#fff;border-top:2px solid #c9a227;box-shadow:0 -4px 16px rgba(15,61,46,.14);padding:4px 4px calc(4px + env(safe-area-inset-bottom));font-family:"Hind Siliguri",sans-serif}' +
-    '.bnav a{flex:1;display:flex;flex-direction:column;align-items:center;gap:1px;padding:3px 2px;color:#657067;text-decoration:none;font-size:.62rem;font-weight:600;line-height:1.2;border-radius:10px;-webkit-tap-highlight-color:transparent}' +
-    '.bnav a .bi{font-size:1.02rem;line-height:1.2}' +
-    '.bnav a.on{color:#0f3d2e;background:#e7efe8}' +
-    'body{padding-bottom:calc(52px + env(safe-area-inset-bottom)) !important}' +
-    '.fabWrap{bottom:66px !important}' +
-    '}' +
-    '@media print{.bnav{display:none !important}}';
-  document.head.appendChild(st);
+  if (document.querySelector('.bnav')) return;
 
-  function onIdentity() { return page === 'index.html' || page === ''; }
+  var page = (location.pathname.split('/').pop() || 'index.html');
+  var ICONS = {
+    home: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5L12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/><path d="M10 19.5v-5h4v5"/></svg>',
+    result: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10"/><path d="M12 20V4"/><path d="M19 20v-7"/><path d="M3 20h18"/></svg>',
+    identity: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="9" cy="11" r="2.2"/><path d="M5.8 16c.6-1.6 1.8-2.4 3.2-2.4s2.6.8 3.2 2.4"/><path d="M14.5 10h4"/><path d="M14.5 14h3"/></svg>',
+    hajira: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="17" rx="2.5"/><path d="M8 3v3"/><path d="M16 3v3"/><path d="M8 12l2.6 2.6L16 9.5"/></svg>'
+  };
+  var identityPages = /^(identity|fee|payment|student-details)\.html$/;
   var items = [
-    { id: 'home', icon: '🏠', label: 'হোম', href: 'index.html', on: onIdentity() },
-    { id: 'result', icon: '📊', label: 'ফলাফল', href: 'results.html', on: page === 'results.html' },
-    { id: 'identity', icon: '🪪', label: 'আপনার পরিচয়', href: 'index.html?nav=identity', on: false },
-    { id: 'hajira', icon: '📝', label: 'হাজিরা খাতা', href: 'hajira.html', on: page === 'hajira.html' }
+    { icon: 'home', label: 'হোম', href: 'index.html', on: page === 'index.html' || page === '' },
+    { icon: 'result', label: 'ফলাফল', href: 'results.html', on: page === 'results.html' },
+    { icon: 'identity', label: 'আপনার পরিচয়', href: 'identity.html', on: page === 'identity.html' || identityPages.test(page) },
+    { icon: 'hajira', label: 'হাজিরা খাতা', href: 'hajira.html', on: page === 'hajira.html' }
   ];
+
   var nav = document.createElement('nav');
   nav.className = 'bnav';
+  nav.id = 'bnav';
   nav.setAttribute('aria-label', 'নিচের মেনু');
   items.forEach(function (it) {
     var a = document.createElement('a');
     a.href = it.href;
-    if (it.on) a.className = 'on';
-    a.innerHTML = '<span class="bi">' + it.icon + '</span><span>' + it.label + '</span>';
-    if (it.id === 'identity' && onIdentity()) {
-      a.addEventListener('click', function (e) {
-        var l = document.getElementById('visitorIdentityLink');
-        if (l) { e.preventDefault(); l.click(); }
-      });
-    }
+    if (it.on) { a.className = 'on'; a.setAttribute('aria-current', 'page'); }
+    a.innerHTML = ICONS[it.icon] + '<span>' + it.label + '</span>';
     nav.appendChild(a);
   });
-  function add() { document.body.appendChild(nav); }
-  if (document.body) add(); else document.addEventListener('DOMContentLoaded', add);
 
-  /* অন্য পেজ থেকে "আপনার পরিচয়" চাপলে হোমে এসে পপআপ খোলা */
-  if (onIdentity() && /[?&]nav=identity/.test(location.search)) {
-    var tries = 0;
-    var t = setInterval(function () {
-      var l = document.getElementById('visitorIdentityLink');
-      var gate = document.querySelector('.hidden');
-      tries++;
-      if (l && document.readyState === 'complete' && tries > 3) { clearInterval(t); l.click(); }
-      if (tries > 40) clearInterval(t);
-    }, 200);
+  function add() {
+    document.body.appendChild(nav);
+    document.body.classList.add('has-bnav');
+    /* বাস্তব উচ্চতা মেপে নিচের বার ও ভাসমান বাটনের জায়গা ঠিক করা */
+    function fit() {
+      var shown = getComputedStyle(nav).display !== 'none';
+      var h = shown ? Math.ceil(nav.getBoundingClientRect().height) : 0;
+      var inset = 0;
+      document.documentElement.style.setProperty('--bnav-h', Math.max(0, h - inset) + 'px');
+      document.body.classList.toggle('has-bnav', shown);
+    }
+    fit();
+    window.addEventListener('resize', fit);
+    window.addEventListener('orientationchange', fit);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
   }
+  if (document.body) add(); else document.addEventListener('DOMContentLoaded', add);
 })();
