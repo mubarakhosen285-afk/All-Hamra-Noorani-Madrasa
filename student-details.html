@@ -124,6 +124,17 @@ const weekday = ds => { const p = ds.split("-"); return WEEK[new Date(+p[0], +p[
 const warn = t => `<div class="msg warn">${t}</div>`;
 const info = t => `<div class="msg info">${t}</div>`;
 
+/* ছুটির দিন (publicSite/holidays — অ্যাডমিন থেকে কপি করা); শুক্রবার = সাপ্তাহিক ছুটি */
+let HOL = {}, holP = null;
+function loadHolidays() {
+  if (!holP) holP = (async () => { try { const s = await withTimeout(get(ref(db, "publicSite/holidays")), 12000); if (s.exists() && s.val()) HOL = s.val(); } catch (e) {} })();
+  return holP;
+}
+const holidayOf = ds => HOL[ds] || null;
+const isFriday = ds => { const p = String(ds).split("-"); return p.length === 3 && new Date(+p[0], +p[1] - 1, +p[2]).getDay() === 5; };
+const isHolidayDay = ds => !!holidayOf(ds) || isFriday(ds);
+const holidayLabel = ds => isFriday(ds) ? "সাপ্তাহিক ছুটি" : ((holidayOf(ds) && holidayOf(ds).type) || "ছুটির দিন");
+
 async function start() {
   main.innerHTML = '<div class="msg info">⏳ লোড হচ্ছে…</div>';
   let list = null;
@@ -407,6 +418,7 @@ function loadHajira() {
     const code = idn.code;
     const r = await loadMonth(code, ym, (a, b) => { box.innerHTML = info(`⏳ লোড হচ্ছে… (${bn(a)}/${bn(b)} দিন)`); });
     if (r.stale) return;
+    await loadHolidays();
     const days = Object.keys(r.data).sort();
     if (r.failed && !days.length) { box.innerHTML = warn("হাজিরা লোড করা যায়নি। ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।"); return; }
     if (!days.length) { box.innerHTML = warn("এই মাসে এই শ্রেণির কোনো প্রকাশিত হাজিরা পাওয়া যায়নি।"); return; }
@@ -414,6 +426,7 @@ function loadHajira() {
     let p = 0, a = 0, l = 0, wd = 0;
     const rows = days.map(ds => {
       if (student.admissionDate && ds < String(student.admissionDate).slice(0, 10)) return "";
+      if (isHolidayDay(ds)) return `<div class="rw n"><div class="dt"><b>${fmtDate(ds)}</b><small>${weekday(ds)}</small></div><span class="bd none">🏖️ ${esc(holidayLabel(ds))}</span></div>`;
       wd++;
       const rec = (r.data[ds].records || {})[sid];
       const st = rec && rec.status ? rec.status : "";

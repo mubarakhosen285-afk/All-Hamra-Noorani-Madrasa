@@ -28,10 +28,16 @@
     '.pwaBar button{font:inherit;font-weight:600;border:0;border-radius:10px;padding:11px 16px;min-height:44px;cursor:pointer}',
     '.pwaBar .pwaGo{background:#c9a227;color:#0f3d2e}',
     '.pwaBar .pwaNo{background:transparent;color:#e7efe8;padding:11px 8px}',
-    '.pwaStatus{position:fixed;top:0;left:0;right:0;z-index:2147483001;text-align:center;padding:8px 12px;',
-    'padding-top:max(8px,env(safe-area-inset-top));font-family:"Hind Siliguri",system-ui,sans-serif;font-size:1rem;font-weight:600}',
-    '.pwaStatus.off{background:#a6402f;color:#fff}',
-    '.pwaStatus.on{background:#1b5e42;color:#fff}'
+    '.pwaStatus{position:fixed;top:max(6px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:2147483001;',
+    'display:flex;align-items:center;gap:7px;max-width:calc(100% - 24px);padding:6px 8px 6px 13px;border-radius:999px;',
+    'font-family:"Hind Siliguri",system-ui,sans-serif;font-size:.86rem;font-weight:600;line-height:1.35;white-space:nowrap;',
+    'box-shadow:0 8px 22px rgba(15,35,26,.28);border:1px solid rgba(255,255,255,.35)}',
+    '.pwaStatus .pwaDot{flex:0 0 auto;width:8px;height:8px;border-radius:50%;background:#fff;opacity:.95}',
+    '.pwaStatus .pwaStatusTxt{overflow:hidden;text-overflow:ellipsis}',
+    '.pwaStatus .pwaStatusX{flex:0 0 auto;border:0;background:rgba(255,255,255,.18);color:#fff;width:22px;height:22px;',
+    'border-radius:50%;font-size:.82rem;line-height:1;cursor:pointer;padding:0}',
+    '.pwaStatus.off{background:rgba(148,52,38,.97);color:#fff}',
+    '.pwaStatus.on{background:rgba(27,94,66,.97);color:#fff}'
   ].join('');
   var st = document.createElement('style');
   st.setAttribute('data-pwa', '1');
@@ -67,25 +73,38 @@
   }
 
   /* ---------- অফলাইন / অনলাইন বার্তা ---------- */
-  var statusEl = null, statusTimer = null;
+  var statusEl = null, statusTimer = null, statusDismissed = false;
   function showStatus(kind, text, autoHideMs) {
+    if (kind === 'off') statusDismissed = false;
+    if (kind !== 'off' && statusDismissed) return;
     if (!statusEl) {
       statusEl = document.createElement('div');
       statusEl.className = 'pwaStatus';
       statusEl.setAttribute('role', 'status');
+      var dot = document.createElement('span'); dot.className = 'pwaDot';
+      var txt = document.createElement('span'); txt.className = 'pwaStatusTxt';
+      var x = document.createElement('button'); x.type = 'button'; x.className = 'pwaStatusX';
+      x.textContent = '\u00d7'; x.setAttribute('aria-label', 'বন্ধ করুন');
+      x.addEventListener('click', function () {
+        statusDismissed = true;
+        if (statusEl) statusEl.style.display = 'none';
+      });
+      statusEl.appendChild(dot); statusEl.appendChild(txt); statusEl.appendChild(x);
       document.body.appendChild(statusEl);
     }
     clearTimeout(statusTimer);
     statusEl.className = 'pwaStatus ' + kind;
-    statusEl.textContent = text;
-    statusEl.style.display = 'block';
+    var txtEl = statusEl.querySelector('.pwaStatusTxt');
+    if (txtEl) txtEl.textContent = text;
+    statusEl.style.display = 'flex';
     if (autoHideMs) statusTimer = setTimeout(function () { statusEl.style.display = 'none'; }, autoHideMs);
   }
   window.addEventListener('offline', function () {
-    showStatus('off', '📡 ইন্টারনেট সংযোগ নেই — তথ্য দেখতে ইন্টারনেট চালু করুন');
+    showStatus('off', 'ইন্টারনেট নেই — অফলাইনে আছেন');
   });
   window.addEventListener('online', function () {
-    showStatus('on', '✅ ইন্টারনেট ফিরে এসেছে', 3000);
+    statusDismissed = false;
+    showStatus('on', 'ইন্টারনেট ফিরে এসেছে', 2500);
   });
   function initialStatus() { if (navigator.onLine === false) window.dispatchEvent(new Event('offline')); }
   if (document.body) initialStatus(); else document.addEventListener('DOMContentLoaded', initialStatus);

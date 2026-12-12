@@ -27,21 +27,28 @@ const examTitle = (name) => {
 };
 
 async function fetchRoutine() {
-  if (navigator.onLine === false) return false;
-  try {
+  if (navigator.onLine === false) return false;   // নেট না থাকলে অপেক্ষা না করে ক্যাশই দেখাই
+  const work = (async () => {
     const appMod = await import("https://www.gstatic.com/firebasejs/12.17.1/firebase-app.js");
     const dbMod = await import("https://www.gstatic.com/firebasejs/12.17.1/firebase-database.js");
     let app;
     try { app = appMod.getApp(); }
-    catch (e) { await new Promise((r) => setTimeout(r, 1500)); app = appMod.getApp(); }   // মূল স্ক্রিপ্ট একটু দেরিতে হলে
+    catch (e) { await new Promise((r) => setTimeout(r, 800)); app = appMod.getApp(); }   // মূল স্ক্রিপ্ট একটু দেরিতে হলে
     const snap = await dbMod.get(dbMod.ref(dbMod.getDatabase(app), "publicExamRoutine"));
     routine = snap.exists() ? snap.val() : null;
     saveCache();
+    return true;
+  })();
+  try {
+    // নেট দুর্বল হলে ৬ সেকেন্ডের বেশি অপেক্ষা নয় — ক্যাশ থাকলে সেটাই থাকবে
+    return await Promise.race([
+      work,
+      new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 6000))
+    ]);
   } catch (e) {
     console.warn("Exam routine load failed:", e);
     return false;
   }
-  return true;
 }
 
 function updateButton() {
@@ -51,7 +58,7 @@ function updateButton() {
   if (on) {
     const t = $("rhbTitle"), s = $("rhbSub");
     if (t) t.textContent = routine.title || examTitle(routine.examName);
-    if (s) s.textContent = routine.examTime ? "⏰ " + routine.examTime : "দেখতে ট্যাপ করুন";
+    if (s) s.textContent = routine.examTime ? "⏰ " + String(routine.examTime).replace(/\s*-\s*(?=\d)/g, " ").replace(/-\s+/g, " ") : "দেখতে ট্যাপ করুন";
   }
 }
 

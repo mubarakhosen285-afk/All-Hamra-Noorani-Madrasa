@@ -54,7 +54,7 @@ export function fmtDateTime(ts) {
   } catch (e) { return d.toLocaleString(); }
 }
 
-export function withTimeout(promise, ms = 12000) {
+export function withTimeout(promise, ms = 6000) {
   return Promise.race([promise, new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), ms))]);
 }
 
@@ -73,7 +73,12 @@ function parseStudentValue(v, key) {
 
 /* শুধু student: রেকর্ড আনে (fee: নয়)। ব্যর্থ হলে ছুড়ে দেয় — ডাকা পাশ সিদ্ধান্ত নেবে। */
 export async function loadStudents() {
-  const snap = await withTimeout(get(query(ref(db, "madrasaData"), orderByKey(), startAt("student:"), endAt("student:\uf8ff"))), 15000);
+  if (navigator.onLine === false) {   // নেট নেই — অপেক্ষা না করে ক্যাশ থাকলে সেটাই, না থাকলে সঙ্গে সঙ্গে ব্যর্থ
+    const c = cachedStudents();
+    if (c && c.list.length) return c.list;
+    throw new Error("offline");
+  }
+  const snap = await withTimeout(get(query(ref(db, "madrasaData"), orderByKey(), startAt("student:"), endAt("student:\uf8ff"))), 6000);
   const list = [];
   if (snap.exists()) {
     const data = snap.val();

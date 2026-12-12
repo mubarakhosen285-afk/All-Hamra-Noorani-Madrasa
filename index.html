@@ -1038,25 +1038,38 @@ input:focus,
 footer{
             background: linear-gradient(160deg, #0f3d2e 0%, #14532f 55%, #0f3d2e 100%);
             color: #dce9e0;
-            padding: 28px 0 0;
-            margin-top: 20px;
+            padding: 30px 0 0;
+            margin-top: 24px;
             border-top: 3px solid var(--gold);
         }
-        .footOrn{ text-align:center; color: var(--gold); letter-spacing:6px; font-size:.8rem; padding-bottom:10px; }
-        .footBrand{ display:flex; align-items:center; gap:12px; }
-        .footLogo{ width:52px; height:52px; border-radius:14px; object-fit:cover; border:2px solid #c9a227a6; background:#fff; flex:0 0 auto; }
-        .footLinks{ display:flex; flex-wrap:wrap; gap:8px; margin-top:4px; }
+        .footOrn{ text-align:center; color: var(--gold); letter-spacing:8px; font-size:.8rem; padding-bottom:16px; }
+        .footBrand{ display:flex; align-items:center; gap:14px; min-width:0; }
+        .footLogo{ width:54px; height:54px; border-radius:14px; object-fit:cover; border:2px solid #c9a227a6; background:#fff; flex:0 0 auto; }
+        .footBrand h3{ margin:0; line-height:1.5; }
+        .footBrand p{ margin:2px 0 0; line-height:1.6; }
+        .footDesc{ margin-top:12px !important; color:#b9cfc0; line-height:1.85; max-width:440px; }
+        .footQuick h3{ margin:0 0 12px; line-height:1.5; }
+        .footLinks{ display:flex; flex-wrap:wrap; gap:9px; }
         .footLinks a{
-            padding:5px 14px; border:1px solid #ffffff35; border-radius:99px; background:#ffffff12;
-            color:#eef6ef; text-decoration:none; font-weight:600;
+            padding:8px 16px; border:1px solid #ffffff35; border-radius:99px; background:#ffffff12;
+            color:#eef6ef; text-decoration:none; font-weight:600; line-height:1.5;
+            transition:background .18s ease,color .18s ease;
         }
         .footLinks a:active{ background: var(--gold); color: var(--deep); }
+@media (hover:hover) and (pointer:fine){ .footLinks a:hover{ background: var(--gold); color: var(--deep); } }
 
 .footerGrid{
             display: grid;
-            grid-template-columns: 1.4fr 1fr 1fr;
-            gap: 25px;
+            grid-template-columns: 1.35fr 1fr;
+            gap: 26px 32px;
+            align-items:start;
         }
+@media (max-width: 560px){
+  .footBrand{ flex-direction:column; text-align:center; gap:10px; }
+  .footDesc{ margin-left:auto; margin-right:auto; }
+  .footQuick{ text-align:center; }
+  .footLinks{ justify-content:center; }
+}
 
 footer h3{
             color: #fff;
@@ -1074,9 +1087,10 @@ footer p,
         .copy{
             text-align: center;
             border-top: 1px solid #ffffff20;
-            margin-top: 25px;
-            padding-top: 18px;
+            margin-top: 26px;
+            padding: 16px 12px calc(88px + env(safe-area-inset-bottom, 0px));
             font-size: 0.9375rem;
+            line-height: 1.8;
         }
 
 .loading{
@@ -2218,11 +2232,11 @@ section{
         }
 
         /* শিরোনামের নিচে প্রবেশকারী অভিভাবক/শিক্ষার্থীর পরিচয় কার্ড */
-.visitor-student-card{
-            display:none; width:min(520px,100%); margin:20px 0 0;
-            padding:15px 18px; border:1px solid #d9c27b; border-radius:16px;
-            background:linear-gradient(135deg,#fffdf5,#f3f8f2);
-            box-shadow:0 10px 28px rgba(15,61,46,.12); color:var(--deep);
+        .visitor-student-card{
+            display:none; width:100%; max-width:520px; margin:16px 0 0;
+            padding:14px 16px; border:1px solid #d9c27b; border-left:5px solid #c9a227; border-radius:16px;
+            background:#fff;
+            box-shadow:0 10px 28px rgba(15,61,46,.13); color:var(--deep);
             text-align:left; cursor:pointer; font-family:"Hind Siliguri",sans-serif;
             transition:transform .18s ease,box-shadow .18s ease;
         }
@@ -2232,24 +2246,32 @@ section{
 
 .visitor-student-card .vsc-top{ display:flex; align-items:center; gap:12px; }
 
-.visitor-student-card .vsc-icon{ flex:0 0 44px; width:44px; height:44px; display:grid; place-items:center; border-radius:13px; background:#0f3d2e; color:#fff; font-size:1.35rem; }
+.visitor-student-card .vsc-avatar{ flex:0 0 48px; width:48px; height:48px; display:grid; place-items:center; border-radius:50%; overflow:hidden; background:#0f3d2e; color:#f4e9c8; font-size:1.3rem; font-weight:800; border:2px solid #c9a227; }
+
+.visitor-student-card .vsc-avatar img{ width:100%; height:100%; object-fit:cover; display:block; }
 
 .visitor-student-card .vsc-copy{ min-width:0; flex:1; }
 
-.visitor-student-card .vsc-label{ display:block; color:#8a6711; font-size:0.9375rem; font-weight:700; }
+.visitor-student-card .vsc-label{ display:block; color:#8a6711; font-size:0.86rem; font-weight:700; line-height:1.45; overflow-wrap:break-word; }
 
-.visitor-student-card .vsc-name{ display:block; margin-top:2px; color:#0f3d2e; font-size:1.08rem; font-weight:800; }
+.visitor-student-card .vsc-name{ display:block; margin-top:1px; color:#0f3d2e; font-size:1.12rem; font-weight:800; line-height:1.45; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 
-.visitor-student-card .vsc-meta{ display:block; margin-top:3px; color:#5c665e; font-size:0.9375rem; }
+.visitor-student-card .vsc-meta{ display:block; margin-top:1px; color:#5c665e; font-size:0.92rem; line-height:1.5; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 
-.visitor-student-card .vsc-action{ color:#0f6848; font-weight:800; white-space:nowrap; }
+.visitor-student-card .vsc-action{ display:inline-flex; align-items:center; margin:10px 0 0 60px; padding:5px 13px; border-radius:999px; background:#eaf3ed; color:#0f6848; font-weight:800; font-size:0.9rem; line-height:1.5; white-space:nowrap; }
 
 @media(max-width:560px){
-.visitor-student-card{ margin-top:15px; padding:12px; }
+.visitor-student-card{ margin-top:14px; padding:12px 13px; border-radius:14px; }
 
-.visitor-student-card .vsc-action{ font-size:0.9375rem; }
+.visitor-student-card .vsc-avatar{ flex-basis:42px; width:42px; height:42px; font-size:1.15rem; }
 
-.visitor-student-card .vsc-name{ font-size:1rem; }
+.visitor-student-card .vsc-name{ font-size:1.05rem; }
+
+.visitor-student-card .vsc-label{ font-size:0.82rem; }
+
+.visitor-student-card .vsc-meta{ font-size:0.88rem; }
+
+.visitor-student-card .vsc-action{ margin-left:54px; font-size:0.86rem; }
         }
 
 .identity-modal{ display:none; position:fixed; inset:0; z-index:11000; align-items:center; justify-content:center; padding:16px; }
@@ -2407,9 +2429,11 @@ section{
         }
 
 @media (max-width: 360px){
-.identity-row{ align-items: flex-start; flex-direction: column; gap: 2px; }
+.identity-row{ align-items: baseline; gap: 7px; }
 
-.identity-row strong{ max-width: 100%; text-align: left; }
+.identity-row span{ flex:0 1 44%; font-size: 0.86rem; }
+
+.identity-row strong{ flex:1; max-width: none; text-align: left; font-size: 0.9rem; }
 
 .identity-action{ font-size: 0.9375rem; }
         }
@@ -2418,10 +2442,10 @@ section{
 
 
     <!-- ===== PWA (অ্যাপ হিসেবে ইনস্টল) ===== -->
-    <link rel="stylesheet" href="design-upgrade.css?v=20261211a">
-    <link rel="stylesheet" href="mobile-fit.css?v=20261211a">
+    <link rel="stylesheet" href="design-upgrade.css?v=20261212a">
+    <link rel="stylesheet" href="mobile-fit.css?v=20261212a">
     <link rel="preload" href="fonts/Kalpurush.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="theme.css?v=20261211a">
+    <link rel="stylesheet" href="theme.css?v=20261212a">
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#0f3d2e">
     <meta name="mobile-web-app-capable" content="yes">
@@ -2430,10 +2454,10 @@ section{
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
     <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
-    <script src="nav-restore.js?v=20261211a"></script>
-<script src="pwa-config.js?v=20261211a" defer></script>
-    <script src="pwa.js?v=20261211a" defer></script>
-<script src="identity-guard.js?v=20261211a"></script>
+    <script src="nav-restore.js?v=20261212a"></script>
+<script src="pwa-config.js?v=20261212a" defer></script>
+    <script src="pwa.js?v=20261212a" defer></script>
+<script src="identity-guard.js?v=20261212a"></script>
 <script>
 /* প্রথমবার প্রবেশে পরিচয়-পেজে নেওয়া (আগের পপআপের বদলে identity.html)। "এড়িয়ে যান" দিলে এই ভিজিটে আর নয়। */
 (function(){try{
@@ -2613,14 +2637,14 @@ section{
 
                     <button type="button" class="visitor-student-card" id="visitorStudentCard" aria-label="আপনার নির্বাচিত শিক্ষার্থীর পরিচয় ও বিস্তারিত দেখুন">
                         <span class="vsc-top">
-                            <span class="vsc-icon">🎓</span>
+                            <span class="vsc-avatar" id="visitorStudentAvatar" aria-hidden="true">ছ</span>
                             <span class="vsc-copy">
                                 <span class="vsc-label">আপনি যে শিক্ষার্থীর পরিচয়ে প্রবেশ করেছেন</span>
                                 <strong class="vsc-name" id="visitorStudentCardName">শিক্ষার্থীর নাম</strong>
                                 <span class="vsc-meta" id="visitorStudentCardMeta">শ্রেণি ও রোল</span>
                             </span>
-                            <span class="vsc-action">বিস্তারিত দেখুন ›</span>
                         </span>
+                        <span class="vsc-action">বিস্তারিত দেখুন ›</span>
                     </button>
 
                 </div>
@@ -2980,15 +3004,18 @@ section{
         <div class="footOrn">✦ ✦ ✦</div>
         <div class="container footerGrid">
 
-            <div class="footBrand">
-                <img class="footLogo" src="madrasa.jpeg" alt="মাদ্রাসার লোগো">
-                <div>
-                    <h3>আল হামরা নূরানী মাদ্রাসা</h3>
-                    <p>ধানুয়াখালী, জামালগঞ্জ, সুনামগঞ্জ</p>
+            <div class="footBrandWrap">
+                <div class="footBrand">
+                    <img class="footLogo" src="madrasa.jpeg" alt="মাদ্রাসার লোগো">
+                    <div>
+                        <h3>আল হামরা নূরানী মাদ্রাসা</h3>
+                        <p>ধানুয়াখালী, জামালগঞ্জ, সুনামগঞ্জ</p>
+                    </div>
                 </div>
+                <p class="footDesc">শিক্ষার্থী, অভিভাবক ও মাদ্রাসা কর্তৃপক্ষের জন্য সহজ ডিজিটাল তথ্যসেবা।</p>
             </div>
 
-            <div>
+            <div class="footQuick">
                 <h3>দ্রুত সেবা</h3>
                 <div class="footLinks">
                     <a href="results.html">ফলাফল</a>
@@ -2996,21 +3023,12 @@ section{
                     <a href="hajira.html">হাজিরা খাতা</a>
                     <a href="routine.html">পরীক্ষার রুটিন</a>
                 </div>
-                <p>শিক্ষার্থী, অভিভাবক ও মাদ্রাসা কর্তৃপক্ষের জন্য সহজ ডিজিটাল তথ্যসেবা।</p>
             </div>
 
         </div>
 
 
-        <div class="container copy">
-
-            ©
-
-            <span id="year"></span>
-
-            আল হামরা নূরানী মাদ্রাসা, ধানুয়াখালী
-
-        </div>
+        <div class="container copy">© <span id="year"></span> আল হামরা নূরানী মাদ্রাসা, ধানুয়াখালী</div>
 
     </footer>
 
@@ -3787,9 +3805,10 @@ section{
                 } catch (_) {}
             };
 
+            const fmtNotice = (t) => esc(t).replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/\*/g, "");
             const showScrolling = (texts) => {
                 if (texts.length) {
-                    const line = texts.join("   •   ");
+                    const line = texts.map(t => String(t).replace(/\*\*/g, "")).join("   •   ");
                     if (scrollingTrack.textContent !== line) scrollingTrack.textContent = line;
                     scrollingWrap.style.display = "flex";
                 } else {
@@ -3801,7 +3820,7 @@ section{
                     noticeList.innerHTML = texts.map((t, i) => `
                         <div class="publicNoticeItem">
                             <strong>${bn(i + 1)}.</strong>
-                            ${esc(t)}
+                            ${fmtNotice(t)}
                         </div>
                     `).join("");
                     noticeBox.style.display = "block";
@@ -3830,8 +3849,8 @@ section{
 
             try {
                 const [scrollSnap, boxSnap] = await Promise.all([
-                    firebaseWithTimeout(get(ref(db, "publicNotices/scrolling")), 10000),
-                    firebaseWithTimeout(get(ref(db, "publicNotices/box")), 10000)
+                    firebaseWithTimeout(get(ref(db, "publicNotices/scrolling")), 6000),
+                    firebaseWithTimeout(get(ref(db, "publicNotices/box")), 6000)
                 ]);
                 const sc = pick(scrollSnap), bx = pick(boxSnap);
                 showScrolling(sc);
@@ -3883,7 +3902,20 @@ section{
             }
 
 
-            /* STEP 2 */
+            /* STEP 2 — নেট নেই তাহলে অপেক্ষা না করে সঙ্গে সঙ্গে জানাই (ক্যাশ থাকলে ক্যাশই দেখাই) */
+
+            if (navigator.onLine === false) {
+                if (!(cached && cached.data)) {
+                    resolveStudentsReady(false);
+                    document.getElementById("classCards").innerHTML = `
+                        <div class="error" style="grid-column:1/-1;text-align:center">
+                            📶 নেটওয়ার্ক সংযোগ চালু করুন।
+                            <br>ইন্টারনেট চালু করে আবার চেষ্টা করুন।
+                            <br><button type="button" class="btn primary" style="margin-top:12px" onclick="location.reload()">🔄 আবার লোড করুন</button>
+                        </div>`;
+                }
+                return;
+            }
 
             try {
 
@@ -3897,7 +3929,7 @@ section{
                             )
                         ),
 
-                        10000
+                        6000
 
                     );
 
@@ -3956,9 +3988,10 @@ section{
                             class="error"
                             style="grid-column:1/-1;text-align:center"
                         >
-                            ❌ শিক্ষার্থীর তথ্য এখন লোড করা যাচ্ছে না।
+                            📶 নেটওয়ার্ক সংযোগ চালু করুন।
                             <br>
-                            কিছুক্ষণ পর আবার চেষ্টা করুন।
+                            নেট দুর্বল হতে পারে — ইন্টারনেট পরীক্ষা করে আবার চেষ্টা করুন।
+                            <br><button type="button" class="btn primary" style="margin-top:12px" onclick="location.reload()">🔄 আবার লোড করুন</button>
                         </div>
 
                     `;
@@ -4875,15 +4908,57 @@ section{
             const safeValue = (v, fallback = "তথ্য দেওয়া হয়নি") => String(v ?? "").trim() || fallback;
             const addRow = (label, value) => {
                 const row = document.createElement("div"); row.className = "identity-row";
-                const key = document.createElement("span"); key.textContent = label;
+                const key = document.createElement("span"); key.textContent = label + "ঃ";
                 const val = document.createElement("strong"); val.textContent = value;
                 row.append(key, val); content.appendChild(row);
             };
+            function findStudentPhoto(record) {
+                const pickPhoto = (st) => st && (st.photo || st.image || st.photoUrl || st.imageUrl || st.profileImage || st.studentImage || "");
+                const match = (st) => st && String(st.name || "").trim() === String(record.studentName || "").trim()
+                    && String(st.roll || "") === String(record.studentRoll || "");
+                try {
+                    const c = JSON.parse(localStorage.getItem("ahnm_students_cache_v2") || "null");
+                    const list = c && Array.isArray(c.list) ? c.list : [];
+                    const hit = list.find(match);
+                    if (hit) return pickPhoto(hit);
+                } catch (_) {}
+                try {
+                    const fc = JSON.parse(localStorage.getItem("alHamraMadrasaFirebaseCache_v1") || "null");
+                    if (fc && fc.data) {
+                        for (const k of Object.keys(fc.data)) {
+                            if (!k.startsWith("student:")) continue;
+                            let st = fc.data[k];
+                            try { st = typeof st === "string" ? JSON.parse(st) : st; } catch (_) { continue; }
+                            if (match(st)) return pickPhoto(st);
+                        }
+                    }
+                } catch (_) {}
+                return String(record.photo || record.image || record.photoUrl || record.imageUrl || "");
+            }
+            function setStudentAvatar(record) {
+                const box = document.getElementById("visitorStudentAvatar");
+                if (!box) return;
+                const name = record && record.studentName ? String(record.studentName).trim() : "";
+                const initialCh = name ? name[0] : "ছ";
+                const photo = record ? findStudentPhoto(record) : "";
+                box.replaceChildren();
+                if (photo) {
+                    const img = document.createElement("img");
+                    img.alt = "শিক্ষার্থীর ছবি";
+                    img.loading = "lazy";
+                    img.addEventListener("error", () => { box.textContent = initialCh; });
+                    img.src = photo;
+                    box.appendChild(img);
+                } else {
+                    box.textContent = initialCh;
+                }
+            }
             function updateStudentCard() {
                 if (!studentCard) return;
                 const record = getRecord();
                 const guestAction = studentCard.querySelector(".vsc-action");
                 const guestLabel = studentCard.querySelector(".vsc-label");
+                setStudentAvatar(record && record.studentName ? record : null);
                 if (!record || !record.studentName) {
                     // পরিচয় দেওয়া হয়নি — সাধারণ ভিজিটরের জন্য "পরিচয় দিন" কার্ড
                     document.getElementById("visitorStudentCardName").textContent = "আপনার পরিচয় দেওয়া হয়নি";
@@ -5638,7 +5713,7 @@ document.querySelectorAll("#links .linkCard").forEach(function (card) {
   </div>
 </div>
 
-<script src="bottom-nav.js?v=20261211a" defer></script>
+<script src="bottom-nav.js?v=20261212a" defer></script>
 </body>
 
 </html>

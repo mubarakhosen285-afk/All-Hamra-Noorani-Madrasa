@@ -558,9 +558,9 @@ body.rtPrinting .rtFoot{ -webkit-print-color-adjust:exact; print-color-adjust:ex
 
 .rt-hero-btn .rhb-copy{ min-width:0; flex:1; display:flex; flex-direction:column; gap:2px; }
 
-.rt-hero-btn .rhb-copy strong{ font-size:1.04rem; font-weight:800; line-height:1.3; color:#fff; }
+.rt-hero-btn .rhb-copy strong{ font-size:1.04rem; font-weight:800; line-height:1.35; color:#fff; overflow-wrap:break-word; text-wrap:balance; }
 
-.rt-hero-btn .rhb-copy small{ font-size:0.9375rem; color:#f0e6b8; font-weight:600; }
+.rt-hero-btn .rhb-copy small{ font-size:0.9375rem; color:#f0e6b8; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 
 .rt-hero-btn .rhb-go{
   flex:0 0 auto; padding:7px 13px; border-radius:999px; font-weight:800; font-size:0.9375rem;
@@ -570,13 +570,27 @@ body.rtPrinting .rtFoot{ -webkit-print-color-adjust:exact; print-color-adjust:ex
 @keyframes rhbPulse{ 0%,100%{ box-shadow:0 0 0 0 rgba(201,162,39,.5);} 50%{ box-shadow:0 0 0 9px rgba(201,162,39,0);} }
 
 @media(max-width:560px){
-.rt-hero-btn{ margin-top:14px; padding:11px 12px; gap:10px; }
+.rt-hero-btn{ margin-top:14px; padding:10px 11px; gap:9px; border-radius:16px; }
 
-.rt-hero-btn .rhb-icon{ flex-basis:40px; width:40px; height:40px; font-size:1.3rem; }
+.rt-hero-btn .rhb-icon{ flex:0 0 38px; flex-basis:38px; width:38px; height:38px; font-size:1.2rem; border-radius:12px; }
 
-.rt-hero-btn .rhb-copy strong{ font-size:.96rem; }
+.rt-hero-btn .rhb-copy strong{ font-size:.93rem; line-height:1.35; }
 
-.rt-hero-btn .rhb-go{ padding:6px 10px; font-size:0.9375rem; }
+.rt-hero-btn .rhb-copy small{ font-size:.84rem; }
+
+.rt-hero-btn .rhb-go{ padding:6px 9px; font-size:0.86rem; }
+}
+
+@media(max-width:360px){
+.rt-hero-btn{ padding:9px 10px; gap:8px; }
+
+.rt-hero-btn .rhb-icon{ flex:0 0 34px; flex-basis:34px; width:34px; height:34px; font-size:1.05rem; }
+
+.rt-hero-btn .rhb-copy strong{ font-size:.88rem; }
+
+.rt-hero-btn .rhb-copy small{ font-size:.8rem; }
+
+.rt-hero-btn .rhb-go{ padding:5px 8px; font-size:0.8rem; }
 }
 
 @media(prefers-reduced-motion:reduce){
