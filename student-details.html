@@ -120,7 +120,7 @@ let verified = false;
 let allResults = []; /* এই শিক্ষার্থীর সব পরীক্ষার ফলাফল */
 
 const STATUS_BN = { present: "উপস্থিত", absent: "অনুপস্থিত", leave: "ছুটি" };
-const WEEK = ["রবিবার", "সোমবার", "মঙ্গলবার", "বুধবার", "বৃহস্পতিবার", "শনিবার"];
+const WEEK = ["রবিবার", "সোমবার", "মঙ্গলবার", "বুধবার", "বৃহস্পতিবার", "শুক্রবার", "শনিবার"];
 const pad2 = n => (n < 10 ? "0" : "") + n;
 const fmtDate = ds => { const p = String(ds).split("-"); return p.length !== 3 ? ds : bn(parseInt(p[2], 10)) + " " + (MONTHS[parseInt(p[1], 10) - 1] || "") + " " + bn(parseInt(p[0], 10)); };
 const weekday = ds => { const p = ds.split("-"); return WEEK[new Date(+p[0], +p[1] - 1, +p[2]).getDay()]; };
