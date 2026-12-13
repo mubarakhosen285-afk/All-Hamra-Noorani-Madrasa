@@ -6,7 +6,7 @@
 import {
   bn, esc, norm, normName, money, $, qs, wireBack, studentAvatarHtml, NAME_BY_CODE,
   loadStudents, cachedStudents, studentCode, markVerified, isVerified
-} from "./app-core.js?v=20261211a";
+} from "./app-core.js?v=20261213a";
 
 window.__ahnmBooted = true; /* মডিউল গ্রাফ সফলভাবে লোড হয়েছে */
 

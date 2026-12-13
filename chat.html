@@ -139,6 +139,15 @@ textarea:focus{border-color:var(--green);background:#fff}
 
 .sum .p b{color:var(--green)}
 
+/* উত্তরের নিচে পেজের বাটন */
+.lnks{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+
+.lnks a{display:inline-block;padding:9px 14px;border-radius:999px;background:var(--green);color:#fff;text-decoration:none;font-weight:700;font-size:0.9375rem;line-height:1.3}
+
+.lnks a:active{opacity:.85}
+
+.card .lnks{margin-top:12px}
+
 table{width:100%;border-collapse:collapse;font-size:0.9375rem}
 
 th,td{padding:6px 4px;border-bottom:1px solid var(--line);text-align:center}
@@ -327,9 +336,10 @@ function row(kind){
 function addUser(t){
   var r=row("user"),b=document.createElement("div");b.className="bub";b.textContent=t;r.appendChild(b);wrap.appendChild(r);scrollDown();
 }
-function addBot(t,isErr){
+function addBot(t,isErr,links){
   var r=row("bot"),b=document.createElement("div");b.className="bub"+(isErr?" err":"");
   b.innerHTML=fmt(t);
+  if(!isErr)addLinks(b,links);
   if(!isErr){
     var c=document.createElement("button");c.type="button";c.className="cp";c.textContent="📋 কপি";
     c.addEventListener("click",function(){
@@ -347,6 +357,28 @@ function addTyping(){
   r.appendChild(b);wrap.appendChild(r);scrollDown();return r;
 }
 
+/* ---------- পরিচয় ও বাটন ---------- */
+var feeToken="";   /* বেতন যাচাইয়ের ৩০ মিনিটের টোকেন — শুধু মেমোরিতে; চ্যাট মুছলে/পেজ বন্ধ করলে মুছে যায় */
+function myIdentity(){
+  try{
+    var raw=localStorage.getItem("ahnm_visitor_entry_data")||sessionStorage.getItem("ahnm_visitor_entry_data");
+    var r=raw?JSON.parse(raw):null;
+    if(r&&r.studentName&&r.className)return{studentName:String(r.studentName),className:String(r.className),studentRoll:String(r.studentRoll==null?"":r.studentRoll)};
+  }catch(e){}
+  return null;
+}
+function idToStu(i){return i?{name:i.studentName,className:i.className,roll:i.studentRoll}:null}
+var LINK_OK=/^[a-z0-9-]+\.html(\?[A-Za-z0-9=&%._-]*)?(#[A-Za-z0-9_-]+)?$/;
+function addLinks(host,links){
+  if(!links||!links.length)return;
+  var d=document.createElement("div");d.className="lnks";
+  links.slice(0,3).forEach(function(l){
+    if(!l||typeof l.href!=="string"||!LINK_OK.test(l.href))return;
+    var a=document.createElement("a");a.href=l.href;a.textContent=String(l.label||"বিস্তারিত দেখুন").slice(0,60);d.appendChild(a);
+  });
+  if(d.childNodes.length)host.appendChild(d);
+}
+
 function welcome(){
   wrap.innerHTML="";
   var w=document.createElement("div");w.className="welcome";
@@ -356,7 +388,7 @@ function welcome(){
     var b=document.createElement("button");b.type="button";b.className="sug";
     b.innerHTML="<span>"+s[0]+"</span><span>"+esc(s[1])+"</span>";
     b.addEventListener("click",function(){
-      if(s[0]==="💰"){addUser(s[1]);removeWelcome();showFeeForm()}else send(s[1]);
+      if(s[0]==="💰"){addUser(s[1]);removeWelcome();showFeeForm(idToStu(myIdentity()))}else send(s[1]);
     });
     g.appendChild(b);
   });
@@ -388,7 +420,10 @@ async function send(text){
   busy=true;sendBtn.disabled=true;
   var typing=addTyping();
   try{
-    var r=await post("/",{message:text,history:chatHistory.slice(-10)});
+    var body={message:text,history:chatHistory.slice(-10)};
+    var idn=myIdentity();if(idn)body.identity=idn;
+    if(feeToken)body.token=feeToken;
+    var r=await post("/",body);
     typing.remove();
     if(!r.ok){
       var em=r.data.error||"AI উত্তর দিতে পারছে না। আবার চেষ্টা করুন।";
@@ -397,11 +432,21 @@ async function send(text){
     }
     else{
       var ans=r.data.answer||"উত্তর পাওয়া যায়নি।";
-      addBot(ans);
-      logExchange(text,ans,r.data.answer?"ok":"error",r.data,r.data.answer?"":"empty answer");
-      chatHistory.push({role:"user",text:text});
-      if(r.data.action==="fee_verify"){showFeeForm()}
-      else chatHistory.push({role:"model",text:ans});
+      var act=r.data.action;
+      if(act==="fee_ledger"&&r.data.ledger){
+        /* বেতনের অঙ্ক চ্যাট ইতিহাসে বা Firebase লগে রাখা হয় না */
+        addBot(ans,false,null);
+        showLedger(r.data.ledger,r.data.links);
+        logExchange(text,"[যাচাইকৃত বেতন তথ্য দেখানো হয়েছে — সংরক্ষিত নয়]","ok",{action:"fee_ledger"});
+        chatHistory.push({role:"user",text:text});
+      }
+      else{
+        addBot(ans,false,r.data.links);
+        logExchange(text,ans,r.data.answer?"ok":"error",r.data,r.data.answer?"":"empty answer");
+        chatHistory.push({role:"user",text:text});
+        if(act==="fee_verify"){showFeeForm(r.data.student||null)}
+        else chatHistory.push({role:"model",text:ans});
+      }
       if(chatHistory.length>20)chatHistory=chatHistory.slice(-20);
     }
   }catch(e){typing.remove();var ne=netError(e);addBot(ne,true);logExchange(text,ne,"error",null,(e&&e.name)||"network")}
@@ -409,44 +454,59 @@ async function send(text){
 }
 
 /* ---------- বেতন যাচাই ফরম ---------- */
-function showFeeForm(){
+/* stu থাকলে (পরিচয় জানা) শুধু মোবাইল নম্বর; না থাকলে পুরো ফরম */
+function showFeeForm(stu){
   var r=row("bot"),c=document.createElement("div");c.className="card";
-  c.innerHTML='<h3>🔐 পরিচয় যাচাই</h3><p class="sub">নিরাপত্তার জন্য শিক্ষার্থীর নিবন্ধিত তথ্য দিন। চারটি তথ্যই মিলতে হবে।</p>'+
-   '<label>শ্রেণি</label><select class="f-c"><option value="">শ্রেণি নির্বাচন করুন</option><option>শিশু শ্রেণি</option><option>প্রথম শ্রেণি</option><option>দ্বিতীয় শ্রেণি</option><option>তৃতীয় শ্রেণি</option></select>'+
-   '<label>ছাত্রের নাম</label><input class="f-n" type="text" maxlength="100" autocomplete="off" placeholder="নিবন্ধিত নাম">'+
-   '<label>পিতার নাম</label><input class="f-f" type="text" maxlength="100" autocomplete="off" placeholder="পিতার নাম">'+
-   '<label>নিবন্ধিত মোবাইল নম্বর</label><input class="f-m" type="tel" inputmode="numeric" maxlength="20" autocomplete="off" placeholder="01XXXXXXXXX">'+
-   '<button class="btn" type="button">যাচাই করে বেতন দেখুন</button><div class="msg" role="alert"></div>';
+  if(stu){
+    c.innerHTML='<h3>🔐 মোবাইল নম্বর যাচাই</h3><p class="sub">'+esc(stu.name)+' • '+esc(stu.className)+' • রোল '+esc(bn(stu.roll))+'</p>'+
+     '<label>নিবন্ধিত মোবাইল নম্বর</label><input class="f-m" type="tel" inputmode="numeric" maxlength="20" autocomplete="off" placeholder="01XXXXXXXXX">'+
+     '<button class="btn" type="button">যাচাই করে বেতন দেখুন</button><div class="msg" role="alert"></div>'+
+     '<p class="sub" style="margin:8px 0 0">এই শিক্ষার্থী না হলে <a href="identity.html">পরিচয় বদলান</a>।</p>';
+  }else{
+    c.innerHTML='<h3>🔐 পরিচয় যাচাই</h3><p class="sub">নিরাপত্তার জন্য শিক্ষার্থীর নিবন্ধিত তথ্য দিন। চারটি তথ্যই মিলতে হবে।</p>'+
+     '<label>শ্রেণি</label><select class="f-c"><option value="">শ্রেণি নির্বাচন করুন</option><option>শিশু শ্রেণি</option><option>প্রথম শ্রেণি</option><option>দ্বিতীয় শ্রেণি</option><option>তৃতীয় শ্রেণি</option></select>'+
+     '<label>ছাত্রের নাম</label><input class="f-n" type="text" maxlength="100" autocomplete="off" placeholder="নিবন্ধিত নাম">'+
+     '<label>পিতার নাম</label><input class="f-f" type="text" maxlength="100" autocomplete="off" placeholder="পিতার নাম">'+
+     '<label>নিবন্ধিত মোবাইল নম্বর</label><input class="f-m" type="tel" inputmode="numeric" maxlength="20" autocomplete="off" placeholder="01XXXXXXXXX">'+
+     '<button class="btn" type="button">যাচাই করে বেতন দেখুন</button><div class="msg" role="alert"></div>';
+  }
   r.appendChild(c);wrap.appendChild(r);scrollDown();
   var btn=c.querySelector(".btn"),msg=c.querySelector(".msg");
   btn.addEventListener("click",async function(){
-    var body={className:c.querySelector(".f-c").value,studentName:c.querySelector(".f-n").value.trim(),father:c.querySelector(".f-f").value.trim(),mobile:c.querySelector(".f-m").value.trim()};
-    if(!body.className||!body.studentName||!body.father||!body.mobile){msg.textContent="চারটি ঘরই পূরণ করুন।";return}
+    var body;
+    if(stu){
+      body={className:stu.className,studentName:stu.name,roll:String(stu.roll),mobile:c.querySelector(".f-m").value.trim()};
+      if(!body.mobile){msg.textContent="মোবাইল নম্বর লিখুন।";return}
+    }else{
+      body={className:c.querySelector(".f-c").value,studentName:c.querySelector(".f-n").value.trim(),father:c.querySelector(".f-f").value.trim(),mobile:c.querySelector(".f-m").value.trim()};
+      if(!body.className||!body.studentName||!body.father||!body.mobile){msg.textContent="চারটি ঘরই পূরণ করুন।";return}
+    }
     msg.textContent="";btn.disabled=true;btn.textContent="যাচাই হচ্ছে...";
     try{
       var res=await post("/verify-fee",body);
-      if(res.ok&&res.data.ok){r.remove();showLedger(res.data)}
+      if(res.ok&&res.data.ok){feeToken=res.data.token||"";r.remove();showLedger(res.data,res.data.links)}
       else{msg.textContent=res.data.error||"যাচাই করা যায়নি।";btn.disabled=false;btn.textContent="যাচাই করে বেতন দেখুন"}
     }catch(e){msg.textContent=netError(e);btn.disabled=false;btn.textContent="যাচাই করে বেতন দেখুন"}
   });
 }
-function showLedger(d){
+function showLedger(d,links){
   var r=row("bot"),c=document.createElement("div");c.className="card";
   var rows=d.rows.map(function(x){return"<tr><td>"+esc(x.month)+"</td><td>"+money(x.fee)+"</td><td>"+money(x.paid)+"</td><td>"+money(x.due)+"</td><td class='"+(x.due<=0?"ok":"bad")+"'>"+esc(x.status)+"</td></tr>"}).join("");
   c.innerHTML='<h3>✅ '+esc(d.student.name)+'</h3><p class="sub">'+esc(d.student.className)+' • রোল '+esc(bn(d.student.roll))+' • '+esc(bn(d.year))+' সাল</p>'+
    '<div class="sum"><div><b>'+money(d.totalExpected)+'</b><span>মোট ধার্য</span></div><div class="p"><b>'+money(d.totalPaid)+'</b><span>পরিশোধ</span></div><div class="d"><b>'+money(d.totalDue)+'</b><span>মোট বকেয়া</span></div></div>'+
    '<div class="scroll"><table><thead><tr><th>মাস</th><th>ধার্য</th><th>পরিশোধ</th><th>বাকি</th><th>অবস্থা</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
    '<p class="sub" style="margin-top:8px">গোপনীয়তার জন্য এই তথ্য চ্যাট মুছলে বা পেজ বন্ধ করলে মুছে যাবে।</p>';
+  addLinks(c,links);
   r.appendChild(c);wrap.appendChild(r);scrollDown();
 }
 
 /* ---------- নিয়ন্ত্রণ ---------- */
-function reset(){chatHistory=[];convId=newConvId();convSeq=0;welcome();chat.scrollTop=0;q.focus()}
+function reset(){chatHistory=[];feeToken="";convId=newConvId();convSeq=0;welcome();chat.scrollTop=0;q.focus()}
 $("newBtn").addEventListener("click",reset);
 $("clearBtn").addEventListener("click",function(){if(!wrap.querySelector(".row")||confirm("পুরো চ্যাট মুছে ফেলবেন?"))reset()});
 sendBtn.addEventListener("click",function(){send(q.value)});
 q.addEventListener("keydown",function(e){
-  if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();send(q.value)}
+  if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing&&!/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)){e.preventDefault();send(q.value)}
 });
 function resize(){q.style.height="auto";q.style.height=Math.min(q.scrollHeight,140)+"px"}
 q.addEventListener("input",resize);

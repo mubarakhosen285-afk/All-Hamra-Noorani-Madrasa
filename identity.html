@@ -40,6 +40,9 @@
   .linkBtn { background: none; border: 0; color: var(--muted); font-size: 16px; text-decoration: underline; padding: 12px; cursor: pointer; min-height: 48px; }
   .stu-list { max-height: none; }
   .loadErr { text-align: center; }
+  .idEditRow { text-align: right; margin-top: 12px; }
+  .idEditBtn { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 8px 18px; border-radius: 999px; border: 1.5px solid var(--gold, #c9a227); background: #fff; color: var(--deep); font: 700 16px 'Kalpurush','Hind Siliguri',sans-serif; cursor: pointer; text-decoration: none; }
+  .idEditBtn:active { transform: scale(.98); }
 </style>
 </head>
 <body class="page">
@@ -73,6 +76,7 @@ function __ahnmWatchdog() {
         + '<div class="idRow"><span>শিক্ষার্থীর শ্রেণিঃ</span><strong>' + esc2(saved.className) + '</strong></div>'
         + '<div class="idRow"><span>শিক্ষার্থীর নামঃ</span><strong>' + esc2(saved.studentName) + '</strong></div>'
         + '<div class="idRow"><span>রোলঃ</span><strong>' + esc2(saved.studentRoll) + '</strong></div>'
+        + '<div class="idEditRow"><a class="idEditBtn" href="identity.html?new=1">✏️ এডিট করুন</a></div>'
         + '</section>';
       return;
     }
@@ -92,7 +96,7 @@ import {
   CLASSES, NAME_BY_CODE, CODE_BY_NAME, bn, esc, $, qs, wireBack, headerHtml, studentAvatarHtml,
   loadStudents, cachedStudents, getIdentity, saveIdentityLocal, clearIdentityLocal, pushVisit, newToken,
   ID_SKIP, clearVerified
-} from "./app-core.js?v=20261212a";
+} from "./app-core.js?v=20261213a";
 
 $("hdr").innerHTML = headerHtml("আপনার পরিচয়", "index.html");
 $("yr").textContent = bn(new Date().getFullYear());
@@ -138,6 +142,7 @@ function showSaved(justSaved) {
       <div class="idRow"><span>শিক্ষার্থীর শ্রেণিঃ</span><strong>${esc(r.className || "—")}</strong></div>
       <div class="idRow"><span>শিক্ষার্থীর নামঃ</span><strong>${esc(r.studentName || "—")}</strong></div>
       <div class="idRow"><span>রোলঃ</span><strong>${esc(bn(r.studentRoll || "—"))}</strong></div>
+      <div class="idEditRow"><button type="button" class="idEditBtn" id="editInBox">✏️ এডিট করুন</button></div>
     </section>
     <div class="actions">
       ${code && r.studentRoll ? `<a class="btn-p block" href="student-details.html">🔎 বিস্তারিত দেখুন — বেতন, ফলাফল, হাজিরা ও পরামর্শ</a>` : ""}
@@ -149,6 +154,8 @@ function showSaved(justSaved) {
       <button class="btn-o block" type="button" id="del" style="border-color:var(--red);color:var(--red)">🗑️ পরিচয় মুছে ফেলুন</button>
     </div>`;
   $("chg").addEventListener("click", () => showForm(true));
+  const _editBtn = $("editInBox");
+  if (_editBtn) _editBtn.addEventListener("click", () => showForm(true));
   $("del").addEventListener("click", () => {
     if (!confirm("এই ফোন থেকে আপনার সংরক্ষিত পরিচয় মুছে ফেলবেন?")) return;
     clearIdentityLocal(); clearVerified();
@@ -242,7 +249,7 @@ function showForm(isChange) {
     await drawStudents();
   });
 
-  async function drawStudents() {
+  async function drawStudents(preselect) {
     const box = $s("stuBox"), hint = $s("s4hint");
     hint.textContent = "শিক্ষার্থীর তালিকা লোড হচ্ছে…"; box.innerHTML = "";
     const list = await ensureStudents();
@@ -256,6 +263,14 @@ function showForm(isChange) {
     if (!mine.length) { hint.textContent = ""; box.innerHTML = '<div class="msg warn">এই শ্রেণিতে কোনো শিক্ষার্থীর তথ্য পাওয়া যায়নি। অন্য শ্রেণি বেছে দেখুন।</div>'; return; }
     hint.textContent = `${st.cls} — আপনার শিক্ষার্থীর নামে চাপ দিন।`;
     box.innerHTML = mine.map((s, i) => `<button type="button" class="stu" data-i="${i}">${studentAvatarHtml(s)}<span class="tx"><b>${esc(s.name)}</b><small>রোল: ${esc(bn(s.roll || "—"))}</small></span></button>`).join("");
+    if (preselect) {
+      const _hit = mine.findIndex(s => String(s.roll || "") === String(preselect.roll || "") && String(s.name || "").trim().toLowerCase() === String(preselect.name || "").trim().toLowerCase());
+      if (_hit >= 0) {
+        st.student = mine[_hit];
+        box.querySelectorAll(".stu").forEach((x, xi) => x.classList.toggle("on", xi === _hit));
+        refresh();
+      }
+    }
     box.querySelectorAll(".stu").forEach(btn => btn.addEventListener("click", () => {
       st.student = mine[Number(btn.dataset.i)];
       box.querySelectorAll(".stu").forEach(x => x.classList.toggle("on", x === btn));
@@ -303,10 +318,26 @@ function showForm(isChange) {
   const cancel = $s("cancel");
   if (cancel) cancel.addEventListener("click", () => showSaved(false));
 
-  /* আগে থেকে সংরক্ষিত পরিচয় থাকলে ফরমে আগে থেকে বসিয়ে দেওয়া (পরিবর্তনের সময়) */
+  /* আগে থেকে সংরক্ষিত পরিচয় থাকলে ফরমে আগে থেকে বসিয়ে দেওয়া (পরিবর্তনের সময়) —
+     শুধু ভুল তথ্যটি বদলে সংরক্ষণ করলেই হবে, সব আবার ভরতে হবে না। */
   const old = getIdentity();
   if (isChange && old) {
     $s("nameIn").value = old.visitorName || ""; st.name = old.visitorName || "";
+    const knownRel = ["বাবা", "মা", "ভাই", "বোন", "অন্যান্য"];
+    if (old.relation) {
+      st.relation = knownRel.includes(old.relation) ? old.relation : "অন্যান্য";
+      st.other = st.relation === "অন্যান্য" ? (old.relationDetail || (knownRel.includes(old.relation) ? "" : old.relation) || "") : "";
+      $s("relBox").querySelectorAll(".choice").forEach(x => x.classList.toggle("on", x.dataset.v === st.relation));
+      $s("otherWrap").style.display = st.relation === "অন্যান্য" ? "" : "none";
+      if (st.other) $s("otherIn").value = st.other;
+    }
+    if (old.className) {
+      st.cls = old.className;
+      $s("clsBox").querySelectorAll(".choice").forEach(x => x.classList.toggle("on", x.dataset.v === st.cls));
+    }
+    refresh();
+    if (st.cls) drawStudents({ roll: old.studentRoll || "", name: old.studentName || "" });
+    return;
   }
   refresh();
   window.scrollTo(0, 0);

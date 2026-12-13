@@ -71,6 +71,9 @@
   .bd.present{color:var(--ok)}.bd.absent{color:var(--red)}.bd.leave{color:#8a6d1a}.bd.none{color:#6b756d}
   .advList{margin:0;padding-left:22px;font-size:17px;line-height:1.8;color:var(--ink)}
   .advList li{margin-bottom:6px}
+  .advExam{margin:0 0 16px}
+  .advExam:last-child{margin-bottom:0}
+  .advExam h3{font-size:18px;color:var(--deep);margin:0 0 6px;line-height:1.5}
   .note{font-size:16px;color:var(--muted);line-height:1.7;margin:10px 0 0}
   .upd{text-align:center;color:var(--muted);font-size:16px;margin:6px 0 12px;line-height:1.6}
 </style>
@@ -100,7 +103,7 @@ import {
   NAME_BY_CODE, CODE_BY_NAME, MONTHS, bn, esc, money, norm, normName, $, wireBack, headerHtml, studentAvatarHtml, fmtDateTime,
   loadStudents, cachedStudents, fetchFees, saveFeeCache, loadFeeCache, computeLedger,
   isVerified, markVerified, identityStudent, studentCode, db, ref, get, withTimeout
-} from "./app-core.js?v=20261211a";
+} from "./app-core.js?v=20261213a";
 
 $("hdr").innerHTML = headerHtml("বিস্তারিত বিবরণ", "index.html");
 $("yr").textContent = bn(new Date().getFullYear());
@@ -114,7 +117,7 @@ if (!idn || !idn.code || !idn.roll) {
 
 let student = null;
 let verified = false;
-let latestResult = null;
+let allResults = []; /* এই শিক্ষার্থীর সব পরীক্ষার ফলাফল */
 
 const STATUS_BN = { present: "উপস্থিত", absent: "অনুপস্থিত", leave: "ছুটি" };
 const WEEK = ["রবিবার", "সোমবার", "মঙ্গলবার", "বুধবার", "বৃহস্পতিবার", "শনিবার"];
@@ -214,7 +217,7 @@ function draw() {
     <p class="upd">পরিচয় পরিবর্তন করতে <a href="identity.html?back=student-details.html">আপনার পরিচয়</a> পেজে যান।</p>`;
 
   if (!verified) {
-    $("feeBody").innerHTML = lockHtml("বেতন খাতা দেখতে যাচাই করুন", "আপনার সন্তানের ব্যক্তিগত বেতন হিসাব দেখতে নিবন্ধিত মোবাইল নম্বর দিয়ে একবার যাচাই করুন। যাচাই এই ট্যাবে ৩০ মিনিট কার্যকর থাকবে।");
+    $("feeBody").innerHTML = lockHtml("বেতন খাতা দেখতে যাচাই করুন", "আপনার সন্তানের ব্যক্তিগত বেতন হিসাব দেখতে নিবন্ধিত মোবাইল নম্বর দিয়ে একবার যাচাই করুন। যাচাই হয়ে গেলে এই ডিভাইসে ১ মাস (৩০ দিন) আর যাচাই করতে হবে না।");
     $("hajBody").innerHTML = lockHtml("হাজিরা দেখতে যাচাই করুন", "আপনার সন্তানের নিজের হাজিরা দেখতে একবার মোবাইল নম্বর যাচাই করুন। যাচাই হয়ে গেলে বেতন ও হাজিরা দুটোই এখানে দেখা যাবে।");
     document.querySelectorAll("#goVerify").forEach(b => b.addEventListener("click", () => {
       const v = $("verifyCard"); if (v) v.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -229,7 +232,7 @@ function renderVerify() {
   if (!box || verified) { if (box) box.innerHTML = ""; return; }
   box.innerHTML = `<section class="card gold" aria-label="যাচাই">
       <h2>🔐 একবার যাচাই করুন</h2>
-      <p style="font-size:17px;line-height:1.7;color:var(--muted)">বেতন খাতা ও হাজিরা দেখতে শিক্ষার্থীর নাম ও নিবন্ধিত মোবাইল নম্বর দিন।</p>
+      <p style="font-size:17px;line-height:1.7;color:var(--muted)">বেতন খাতা ও হাজিরা দেখতে শিক্ষার্থীর নাম ও নিবন্ধিত মোবাইল নম্বর দিন। একবার যাচাই হয়ে গেলে এই ডিভাইসে ১ মাস আর যাচাই লাগবে না।</p>
       <div class="field"><label for="vName">শিক্ষার্থীর নাম</label><input id="vName" type="text" autocomplete="off" value="${esc(student.name || "")}"></div>
       <div class="field"><label for="vMob">অভিভাবকের নিবন্ধিত মোবাইল নম্বর</label><input id="vMob" type="tel" inputmode="numeric" autocomplete="off" placeholder="01XXXXXXXXX"></div>
       <button type="button" class="btn-p block" id="vGo">✅ যাচাই করুন</button>
@@ -310,11 +313,11 @@ async function loadResults() {
     });
     if (!mine.length) {
       box.innerHTML = '<div class="msg info">এই শিক্ষার্থীর এখনো কোনো পরীক্ষার ফলাফল প্রকাশিত হয়নি।</div>';
-      latestResult = null; drawAdvice();
+      allResults = []; drawAdvice();
       return;
     }
     mine.sort((a, b) => (Number(b.year) || 0) - (Number(a.year) || 0));
-    latestResult = mine[0];
+    allResults = mine;
     const isAbsent = m => !m || m.absent === true || m.status === "অনুপস্থিত" || m.mark === null || m.mark === undefined || m.mark === "";
     box.innerHTML = mine.map((r, idx) => {
       const marks = Array.isArray(r.marks) ? r.marks : [];
@@ -344,7 +347,7 @@ async function loadResults() {
   drawAdvice();
 }
 
-/* ---------- পরামর্শ ---------- */
+/* ---------- পরামর্শ (সব পরীক্ষার জন্য) ---------- */
 function drawAdvice() {
   const box = $("advBody"); if (!box) return;
   const general = [
@@ -355,29 +358,42 @@ function drawAdvice() {
     "ভালো নম্বর পাওয়া বিষয়গুলোর চর্চাও চালিয়ে যাবে, শুধু দুর্বল বিষয়ে সময় দেবে না।",
     "পড়ার জন্য প্রতিদিন নির্দিষ্ট একটি সময় ঠিক করে, সেই সময়ে মোবাইল দূরে রাখবে।"
   ];
-  let head = "";
-  const tips = [];
-  const r = latestResult;
-  if (r) {
+  const results = Array.isArray(allResults) ? allResults : [];
+  const isAbsent = m => !m || m.absent === true || m.status === "অনুপস্থিত" || m.mark === null || m.mark === undefined || m.mark === "";
+
+  /* কোনো ফলাফল না থাকলে যা আছে তাই সাধারণ পরামর্শ */
+  if (!results.length) {
+    box.innerHTML = `<section class="card">
+      <ul class="advList">${general.map(t => `<li>${t}</li>`).join("")}</ul>
+      <p class="note">এখনো কোনো পরীক্ষার ফলাফল প্রকাশিত হয়নি বলে ব্যক্তিগত পরামর্শ দেওয়া যাচ্ছে না। ফলাফল প্রকাশিত হলে যতগুলো পরীক্ষা দেবে, সব পরীক্ষার দুর্বল বিষয় অনুযায়ী এখানে পরামর্শ দেখা যাবে।</p>
+    </section>`;
+    return;
+  }
+
+  /* প্রতিটি পরীক্ষার জন্য আলাদা অংশ — শুধু সর্বশেষ পরীক্ষা নয় */
+  const examHtml = results.map(r => {
+    const title = `${esc(r.exam || "পরীক্ষা")} পরীক্ষা — ${esc(bn(r.year || ""))} সাল`;
     const marks = Array.isArray(r.marks) ? r.marks : [];
-    const isAbsent = m => !m || m.absent === true || m.status === "অনুপস্থিত" || m.mark === null || m.mark === undefined || m.mark === "";
     const allAbsent = r.status === "অনুপস্থিত" || (marks.length > 0 && marks.every(isAbsent));
+    let tips = [];
     if (allAbsent) {
-      head = `<div class="msg warn"><b>${esc(r.exam)} পরীক্ষায় (${esc(bn(r.year || ""))}) শিক্ষার্থী অনুপস্থিত ছিল।</b><br>পরবর্তী পরীক্ষার আগে নিয়মিত মাদ্রাসায় উপস্থিত হওয়ার ব্যবস্থা করুন এবং প্রতিদিন পড়ার নির্দিষ্ট সময় ঠিক করুন।</div>`;
+      tips = ["এই পরীক্ষায় শিক্ষার্থী অনুপস্থিত ছিল। পরবর্তী পরীক্ষার আগে নিয়মিত মাদ্রাসায় উপস্থিত হওয়ার ব্যবস্থা করুন এবং প্রতিদিন পড়ার নির্দিষ্ট সময় ঠিক করুন।"];
     } else {
       const weak = marks.filter(m => !isAbsent(m) && Number(m.mark) < 33).map(m => m.subject).filter(Boolean);
       const mid = marks.filter(m => !isAbsent(m) && Number(m.mark) >= 33 && Number(m.mark) < 60).map(m => m.subject).filter(Boolean);
-      if (weak.length) tips.push(`<b>${esc(r.exam)} (${esc(bn(r.year || ""))}) পরীক্ষায় ${esc(weak.join(", "))} বিষয়ে নম্বর খুব কম। এই বিষয়ে প্রতিদিন ২০–৩০ মিনিট আলাদা সময় দিয়ে পড়বে, ভুলগুলো শিক্ষককে দেখাবে এবং সপ্তাহে একবার নিজে পরীক্ষা দেবে।`);
+      if (weak.length) tips.push(`<b>${esc(weak.join(", "))} বিষয়ে নম্বর খুব কম।</b> এই বিষয়ে প্রতিদিন ২০–৩০ মিনিট আলাদা সময় দিয়ে পড়বে, ভুলগুলো শিক্ষককে দেখাবে এবং সপ্তাহে একবার নিজে পরীক্ষা দেবে।`);
       if (mid.length) tips.push(`${esc(mid.join(", "))} বিষয়েও নম্বর মাঝারি — প্রতিদিন পাঠ পুনরাবৃত্তি ও লিখে উত্তরের অভ্যাস করলে নম্বর বাড়বে।`);
-      if (!weak.length && !mid.length && marks.length) tips.push(`সর্বশেষ পরীক্ষায় (${esc(r.exam)}, ${esc(bn(r.year || ""))}) সব বিষয়ে ভালো নম্বর এসেছে — আলহামদুলিল্লাহ। এই ধারা ধরে রাখতে প্রতিদিনের পড়া প্রতিদিন শেষ করবে।`);
+      if (!weak.length && !mid.length && marks.length) tips.push(`সব বিষয়ে ভালো নম্বর এসেছে — আলহামদুলিল্লাহ। এই ধারা ধরে রাখতে প্রতিদিনের পড়া প্রতিদিন শেষ করবে।`);
+      if (!marks.length) tips.push(`এই পরীক্ষার বিষয়ভিত্তিক নম্বর পাওয়া যায়নি বলে নির্দিষ্ট পরামর্শ দেওয়া যাচ্ছে না।`);
     }
-  }
+    return `<div class="advExam"><h3>📝 ${title}</h3><ul class="advList">${tips.map(t => `<li>${t}</li>`).join("")}</ul></div>`;
+  }).join("");
+
   box.innerHTML = `<section class="card">
-    ${head}
-    <ul class="advList">
-      ${[...tips, ...general].map(t => `<li>${t}</li>`).join("")}
-    </ul>
-    ${r ? "" : '<p class="note">এখনো কোনো পরীক্ষার ফলাফল প্রকাশিত হয়নি বলে ব্যক্তিগত পরামর্শ দেওয়া যাচ্ছে না। ফলাফল প্রকাশিত হলে দুর্বল বিষয় অনুযায়ী এখানে পরামর্শ দেখা যাবে।</p>'}
+    ${examHtml}
+    <div class="advExam"><h3>📌 সাধারণ পরামর্শ (সব পরীক্ষার জন্য)</h3><ul class="advList">
+      ${general.map(t => `<li>${t}</li>`).join("")}
+    </ul></div>
   </section>`;
 }
 

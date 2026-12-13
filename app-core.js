@@ -153,18 +153,47 @@ export function identityStudent() {
   return { name: r.studentName, className: r.className, roll: r.studentRoll, code: CODE_BY_NAME[r.className] || "" };
 }
 
-/* ---------- বেতন খাতা দেখার যাচাই (এই ট্যাবে ৩০ মিনিট) ---------- */
+/* ---------- বেতন খাতা দেখার যাচাই (এই ডিভাইসে ১ মাস) ----------
+   একবার নাম+মোবাইল মিললে এই ব্রাউজারে (localStorage) ৩০ দিন মনে থাকে —
+   ট্যাব/ব্রাউজার বন্ধ করলেও আবার যাচাই লাগে না। একাধিক শিক্ষার্থী
+   (ভাই-বোন) যাচাই করা থাকলে সবার তথ্য আলাদা আলাদা থাকে। */
 const VKEY = "ahnm_fee_verified_v1";
+export const VERIFY_MS = 30 * 24 * 60 * 60 * 1000; /* ১ মাস = ৩০ দিন */
+function readVerifiedMap() {
+  let map = {};
+  try {
+    const raw = localStorage.getItem(VKEY) || sessionStorage.getItem(VKEY);
+    const v = raw ? JSON.parse(raw) : null;
+    if (v && typeof v === "object") {
+      if (v.key && v.ts) map[v.key] = Number(v.ts) || 0; /* আগের একক-এন্ট্রি ফরম্যাট */
+      else for (const k of Object.keys(v)) { const ts = Number(v[k]); if (ts) map[k] = ts; }
+    }
+  } catch (e) {}
+  const now = Date.now();
+  let changed = false;
+  for (const k of Object.keys(map)) {
+    if (!map[k] || now - map[k] >= VERIFY_MS) { delete map[k]; changed = true; }
+  }
+  if (changed) writeVerifiedMap(map);
+  return map;
+}
+function writeVerifiedMap(map) {
+  try { localStorage.setItem(VKEY, JSON.stringify(map)); sessionStorage.removeItem(VKEY); }
+  catch (e) { try { sessionStorage.setItem(VKEY, JSON.stringify(map)); } catch (e2) {} }
+}
 export function markVerified(s) {
-  try { sessionStorage.setItem(VKEY, JSON.stringify({ key: studentKey(s), ts: Date.now() })); } catch (e) {}
+  if (!s) return;
+  try { const map = readVerifiedMap(); map[studentKey(s)] = Date.now(); writeVerifiedMap(map); } catch (e) {}
 }
 export function isVerified(code, roll) {
   try {
-    const v = JSON.parse(sessionStorage.getItem(VKEY) || "null");
-    return !!v && v.key === "student:" + code + ":" + roll && Date.now() - v.ts < 30 * 60 * 1000;
+    const ts = readVerifiedMap()["student:" + code + ":" + roll];
+    return !!ts && Date.now() - ts < VERIFY_MS;
   } catch (e) { return false; }
 }
-export function clearVerified() { try { sessionStorage.removeItem(VKEY); } catch (e) {} }
+export function clearVerified() {
+  try { localStorage.removeItem(VKEY); sessionStorage.removeItem(VKEY); } catch (e) {}
+}
 
 /* ---------- বেতন (fee:<শ্রেণি>:<রোল>) ---------- */
 /* B1: নেটওয়ার্ক ব্যর্থ হলে ফাঁকা তালিকা নয় — ত্রুটি ছুড়ে দেয়, যাতে সব মাস বকেয়া দেখানো না হয়। */

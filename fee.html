@@ -105,7 +105,7 @@ import {
   NAME_BY_CODE, bn, esc, money, $, qs, wireBack, headerHtml, studentAvatarHtml, fmtDateTime,
   loadStudents, cachedStudents, fetchFees, saveFeeCache, loadFeeCache, computeLedger, feeHistory, feeEntryDate,
   isVerified, loadPaySettings, opApplicationsFor, opSyncApplications, opStatusText, studentCode
-} from "./app-core.js?v=20261211a";
+} from "./app-core.js?v=20261213a";
 
 const code = qs("c"), roll = qs("roll");
 const clsName = NAME_BY_CODE[code] || "";
@@ -116,7 +116,7 @@ $("yr").textContent = bn(new Date().getFullYear());
 wireBack($("stBack"), classHref);
 const main = $("main");
 
-/* ---- প্রবেশ-শর্ত: শ্রেণি ও রোল থাকতে হবে, আর এই ট্যাবে যাচাই সম্পন্ন হতে হবে ---- */
+/* ---- প্রবেশ-শর্ত: শ্রেণি ও রোল থাকতে হবে, আর এই ডিভাইসে গত ১ মাসের মধ্যে যাচাই সম্পন্ন হতে হবে ---- */
 if (!clsName || !roll) {
   main.innerHTML = `<h1 class="page-title">বেতন খাতা</h1><div class="msg warn">কোন শিক্ষার্থীর বেতন খাতা দেখবেন তা জানা যায়নি। প্রথমে হোম পেজ থেকে শ্রেণি বেছে শিক্ষার্থীর নামে চাপ দিন।</div><a class="btn-p block" href="index.html#classes">📚 শ্রেণি বেছে নিন</a>`;
 } else if (!isVerified(code, roll)) {

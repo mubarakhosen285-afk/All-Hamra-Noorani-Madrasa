@@ -66,7 +66,7 @@ import {
   NAME_BY_CODE, bn, esc, money, $, qs, wireBack, headerHtml, parseAmount, fmtDateTime,
   loadStudents, cachedStudents, fetchFees, computeLedger, isVerified, loadPaySettings,
   submitPaymentRequest, opApplicationsFor, studentCode
-} from "./app-core.js?v=20261211a";
+} from "./app-core.js?v=20261213a";
 
 const code = qs("c"), roll = qs("roll");
 const clsName = NAME_BY_CODE[code] || "";
@@ -149,13 +149,13 @@ function draw() {
           <li>টাকা পাঠানোর পর প্রয়োজনীয় তথ্য (কত টাকা পাঠালেন এবং আপনার বিকাশ নম্বরের শেষ ২ অঙ্ক) মনে রাখুন বা লিখে রাখুন।</li>
         </ol></div></div>
 
-      <div class="step"><span class="n">৪</span><div class="b" style="width:100%"><h3>পেমেন্টের তথ্য দিন</h3>
+      <div class="step"><span class="n">৪</span><div class="b" style="width:100%"><h3>পেমেন্টের তথ্য মিলিয়ে নিন</h3>
         <form id="payForm" novalidate class="two">
           <div class="field" style="margin:0"><label>শিক্ষার্থীর নাম</label><div class="roField">${esc(student.name)}</div></div>
           <div class="field" style="margin:0"><label>পিতার নাম</label><div class="roField">${esc(student.father || "—")}</div></div>
           <div class="field" style="margin:0"><label>শ্রেণি</label><div class="roField">${esc(student.className)}</div></div>
           <div class="field" style="margin:0"><label>বকেয়া টাকার পরিমাণ</label><div class="roField" style="color:var(--red);font-weight:700">${money(due)}</div></div>
-          <div class="field" style="margin:0"><label for="amt">কত টাকা পরিশোধ করতে চান? (৳)</label>
+          <div class="field" style="margin:0"><label for="amt">কত টাকা পরিশোধ করছেন? (৳)</label>
             <input id="amt" type="text" inputmode="numeric" autocomplete="off" value="${esc(bn(due))}" placeholder="যেমন ২০০">
             <div class="rest" id="rest"></div>
             <div class="msg warn" id="over" hidden>আপনার বকেয়ার চেয়ে বেশি টাকা লিখেছেন। বেশি টাকা স্বয়ংক্রিয়ভাবে কাটা হবে না — মাদ্রাসা যাচাই করে জানাবে।</div></div>

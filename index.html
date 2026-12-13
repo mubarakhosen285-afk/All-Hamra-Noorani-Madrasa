@@ -3082,7 +3082,7 @@ section{
 
             <!-- VERIFICATION -->
 
-            <div class="verify">
+            <div class="verify" id="verifyBlock">
 
                 <div class="verifyTitle">
                     🔐 বেতন খাতা দেখতে পরিচয় যাচাই করুন
@@ -4094,6 +4094,134 @@ section{
            OPEN STUDENT MODAL
         ===================================================== */
 
+        /* =====================================================
+           VERIFIED FOR 1 MONTH (this device) — app-core.js-এর
+           একই VKEY ও ফরম্যাট ব্যবহার করা হয়, যাতে হোম পেজে
+           যাচাই করলে fee.html-এও আবার যাচাই না লাগে (এবং উল্টোটাও)।
+        ===================================================== */
+
+        const AHNM_VERIFY_KEY = "ahnm_fee_verified_v1";
+        const AHNM_VERIFY_MS = 30 * 24 * 60 * 60 * 1000; /* ১ মাস */
+
+        function ahnmVerifiedMap() {
+
+            let map = {};
+
+            try {
+
+                const raw =
+                    localStorage.getItem(AHNM_VERIFY_KEY) ||
+                    sessionStorage.getItem(AHNM_VERIFY_KEY);
+
+                const v = raw ? JSON.parse(raw) : null;
+
+                if (v && typeof v === "object") {
+
+                    if (v.key && v.ts) {
+
+                        map[v.key] = Number(v.ts) || 0;
+
+                    } else {
+
+                        for (const k of Object.keys(v)) {
+
+                            const ts = Number(v[k]);
+
+                            if (ts) map[k] = ts;
+
+                        }
+
+                    }
+
+                }
+
+            } catch (e) {}
+
+            const now = Date.now();
+
+            let changed = false;
+
+            for (const k of Object.keys(map)) {
+
+                if (!map[k] || now - map[k] >= AHNM_VERIFY_MS) {
+
+                    delete map[k];
+
+                    changed = true;
+
+                }
+
+            }
+
+            if (changed) ahnmWriteVerifiedMap(map);
+
+            return map;
+
+        }
+
+        function ahnmWriteVerifiedMap(map) {
+
+            try {
+
+                localStorage.setItem(
+                    AHNM_VERIFY_KEY,
+                    JSON.stringify(map)
+                );
+
+                sessionStorage.removeItem(AHNM_VERIFY_KEY);
+
+            } catch (e) {
+
+                try {
+
+                    sessionStorage.setItem(
+                        AHNM_VERIFY_KEY,
+                        JSON.stringify(map)
+                    );
+
+                } catch (e2) {}
+
+            }
+
+        }
+
+        function ahnmIsVerified(s) {
+
+            if (!s) return false;
+
+            const code =
+                codes[String(s.className || "").trim()] || "";
+
+            if (!code) return false;
+
+            const ts =
+                ahnmVerifiedMap()[
+                    "student:" + code + ":" + String(s.roll)
+                ];
+
+            return !!ts && Date.now() - ts < AHNM_VERIFY_MS;
+
+        }
+
+        function ahnmMarkVerified(s) {
+
+            if (!s) return;
+
+            const code =
+                codes[String(s.className || "").trim()] || "";
+
+            if (!code) return;
+
+            const map = ahnmVerifiedMap();
+
+            map["student:" + code + ":" + String(s.roll)] =
+                Date.now();
+
+            ahnmWriteVerifiedMap(map);
+
+        }
+
+
         window.openStudent = (
             i,
             roll,
@@ -4215,6 +4343,16 @@ section{
 
             /* RESET VERIFICATION */
 
+            (function () {
+
+                const vb =
+                    document.getElementById("verifyBlock");
+
+                if (vb) vb.style.display = "";
+
+            })();
+
+
             document.getElementById(
                 "verifyName"
             ).value =
@@ -4290,6 +4428,23 @@ section{
                 s;
 
 
+
+
+            /* এই ডিভাইসে গত ১ মাসের মধ্যে যাচাই হয়ে থাকলে
+               আবার যাচাই না চেয়ে সরাসরি বেতন খাতা দেখানো হয়। */
+
+            if (ahnmIsVerified(s)) {
+
+                const vb =
+                    document.getElementById("verifyBlock");
+
+                if (vb) vb.style.display = "none";
+
+                renderLedger(s);
+
+                return;
+
+            }
             setTimeout(
 
                 () =>
@@ -4875,11 +5030,14 @@ section{
 
                     নিচে জানুয়ারি থেকে বর্তমান
                     মাস পর্যন্ত বেতন খাতা দেখানো হচ্ছে।
+                    এই ডিভাইসে ১ মাস আর যাচাই করতে হবে না।
 
                 </div>
 
             `;
 
+
+            ahnmMarkVerified(s);
 
             renderLedger(s);
 
