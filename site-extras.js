@@ -244,8 +244,8 @@
   /* ---------------- Firebase থেকে পড়া ---------------- */
   async function load() {
     try {
-      const appMod = await import("https://www.gstatic.com/firebasejs/12.17.1/firebase-app.js");
-      const dbMod = await import("https://www.gstatic.com/firebasejs/12.17.1/firebase-database.js");
+      const appMod = await import("./firebase-bundle.js");
+      const dbMod = await import("./firebase-bundle.js");
       let app;
       try { app = appMod.getApp(); }
       catch (e) { await new Promise((r) => setTimeout(r, 1500)); app = appMod.getApp(); }

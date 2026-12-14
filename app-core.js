@@ -3,10 +3,10 @@
    - আগের পেজগুলোর হুবহু একই Firebase কনফিগ, একই ডেটা-পাথ ও একই হিসাবের নিয়ম।
    - Firebase-এর কোনো কাঠামো বা ডেটার নাম বদলানো হয়নি।
    ===================================================================== */
-import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/12.17.1/firebase-app.js";
+import { initializeApp, getApps, getApp } from "./firebase-bundle.js";
 import {
   getDatabase, ref, get, query, orderByKey, startAt, endAt, push, set
-} from "https://www.gstatic.com/firebasejs/12.17.1/firebase-database.js";
+} from "./firebase-bundle.js";
 
 export { ref, get, push, set };
 

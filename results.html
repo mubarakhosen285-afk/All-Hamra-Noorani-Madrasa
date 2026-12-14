@@ -3,7 +3,6 @@
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>পরীক্ষার ফলাফল | আল হামরা নূরানী মাদ্রাসা</title>
-<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{--deep:#0f3d2e;--green:#1b5e42;--gold:#c9a227;--paper:#fbf7ee;--line:#d9e3d9}
 
@@ -165,8 +164,8 @@ setTimeout(function () {
 </script>
 <script type="module">
 window.__ahnmBooted = true;
-import{initializeApp}from'https://www.gstatic.com/firebasejs/12.17.1/firebase-app.js';
-import{getDatabase,ref,get}from'https://www.gstatic.com/firebasejs/12.17.1/firebase-database.js';
+import{initializeApp}from'./firebase-bundle.js';
+import{getDatabase,ref,get}from'./firebase-bundle.js';
 const cfg={apiKey:'AIzaSyCIoSIq3Ci9wODl_OMk5XDMrAK7mVLQvzs',authDomain:'madrasa-admission-system.firebaseapp.com',databaseURL:'https://madrasa-admission-system-default-rtdb.firebaseio.com',projectId:'madrasa-admission-system',storageBucket:'madrasa-admission-system.firebasestorage.app',messagingSenderId:'722552487890',appId:'1:722552487890:web:7a8f6d8deb5da44c11520b'};
 const db=getDatabase(initializeApp(cfg));const $=id=>document.getElementById(id);let allResults=[];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

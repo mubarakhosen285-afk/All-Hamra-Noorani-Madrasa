@@ -5,10 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>পরীক্ষার রুটিন — আল হামরা নূরানী মাদ্রাসা</title>
 <meta name="description" content="আল হামরা নূরানী মাদ্রাসা, ধানুয়াখালী — পরীক্ষার রুটিন।">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Serif+Bengali:wght@600;700;800&display=swap" rel="stylesheet">
 
 <!-- PWA -->
+<style>@font-face{font-family:"Hind Siliguri";src:url("fonts/Kalpurush.woff2") format("woff2");font-display:swap}@font-face{font-family:"Noto Serif Bengali";src:url("fonts/Kalpurush.woff2") format("woff2");font-display:swap}</style>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0f3d2e">
 <meta name="mobile-web-app-capable" content="yes">
@@ -185,8 +184,8 @@ footer{ text-align:center; color:#657266; font-size:.68rem; padding:8px 10px 10p
 <footer>© <span id="rpYear"></span> আল হামরা নূরানী মাদ্রাসা, ধানুয়াখালী</footer>
 
 <script type="module">
-import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/12.17.1/firebase-app.js";
-import { getDatabase, ref, get } from "https://www.gstatic.com/firebasejs/12.17.1/firebase-database.js";
+import { initializeApp, getApps, getApp } from "./firebase-bundle.js";
+import { getDatabase, ref, get } from "./firebase-bundle.js";
 
 /* index.html এর মতো একই Firebase প্রজেক্ট — শুধু পড়ে: publicExamRoutine */
 const firebaseConfig = {

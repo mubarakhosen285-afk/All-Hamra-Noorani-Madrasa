@@ -29,8 +29,8 @@ const examTitle = (name) => {
 async function fetchRoutine() {
   if (navigator.onLine === false) return false;   // নেট না থাকলে অপেক্ষা না করে ক্যাশই দেখাই
   const work = (async () => {
-    const appMod = await import("https://www.gstatic.com/firebasejs/12.17.1/firebase-app.js");
-    const dbMod = await import("https://www.gstatic.com/firebasejs/12.17.1/firebase-database.js");
+    const appMod = await import("./firebase-bundle.js");
+    const dbMod = await import("./firebase-bundle.js");
     let app;
     try { app = appMod.getApp(); }
     catch (e) { await new Promise((r) => setTimeout(r, 800)); app = appMod.getApp(); }   // মূল স্ক্রিপ্ট একটু দেরিতে হলে
