@@ -2450,14 +2450,6 @@ section{
 <script src="pwa-config.js?v=20261212a" defer></script>
     <script src="pwa.js?v=20261212a" defer></script>
 <script src="identity-guard.js?v=20261212a"></script>
-<script>
-/* প্রথমবার প্রবেশে পরিচয়-পেজে নেওয়া (আগের পপআপের বদলে identity.html)। "এড়িয়ে যান" দিলে এই ভিজিটে আর নয়। */
-(function(){try{
-  var has=localStorage.getItem("ahnm_visitor_entry_data")||sessionStorage.getItem("ahnm_visitor_entry_data");
-  var skipped=sessionStorage.getItem("ahnm_visitor_entry_skipped")==="yes";
-  if(!has&&!skipped&&!/[?&]noidentify=1/.test(location.search)){location.replace("identity.html?back=index.html");}
-}catch(e){}})();
-</script>
 </head>
 
 
@@ -3080,7 +3072,7 @@ section{
                     🔐 বেতন খাতা দেখতে পরিচয় যাচাই করুন
                 </div>
 
-                <!-- যাচাইয়ের ইঙ্গিত: পিতার নাম + আংশিক ঢাকা মোবাইল নম্বর -->
+                <!-- যাচাইয়ের নির্দেশনা (ব্যক্তিগত তথ্য আগাম দেখানো হয় না) -->
                 <div class="verifyHint" id="verifyHint" hidden></div>
 
                 <div class="verifyGrid">
@@ -3388,7 +3380,276 @@ section{
 
         let students = [];
 
-        let raw = {};
+        /* =====================================================
+           নিরাপদ Worker endpoint ও পুরনো ক্যাশ পরিষ্কার
+           - ছাত্র তালিকা শুধু পাবলিক ক্ষেত্রসহ Worker থেকে আসে।
+           - ব্যক্তিগত তথ্য/বেতন খাতা শুধু সার্ভার যাচাইয়ের পর।
+        ===================================================== */
+
+        const AHNM_WORKER_BASE =
+            "https://al-hamra-ai-chatbot.mubarakhosen285.workers.dev";
+
+        function ahnmPurgeLegacyCaches() {
+
+            const legacy = [
+                "alHamraMadrasaFirebaseCache_v1",
+                "ahnm_students_cache_v2"
+            ];
+
+            [localStorage, sessionStorage].forEach(store => {
+
+                try {
+
+                    const keys = [];
+
+                    for (let i = 0; i < store.length; i++) {
+
+                        const k = store.key(i);
+
+                        if (
+                            k &&
+                            (
+                                legacy.includes(k) ||
+                                k.startsWith("ahnm_fee_cache_v1:")
+                            )
+                        ) {
+                            keys.push(k);
+                        }
+
+                    }
+
+                    keys.forEach(k => store.removeItem(k));
+
+                } catch (e) {}
+
+            });
+
+        }
+
+        ahnmPurgeLegacyCaches();
+
+        /* যাচাই টোকেন: app-core.js-এর পেজগুলোর একই কী, যাতে
+           পেজ বদলালেও ৩০ দিনের যাচাই বজায় থাকে। */
+
+        function ahnmTokenKey(s) {
+
+            const code =
+                codes[String((s && s.className) || "").trim()] || "";
+
+            if (!code || !s) return "";
+
+            return "ahnm_fee_token_v1:student:" + code + ":" +
+                String(s.roll);
+
+        }
+
+        function ahnmGetToken(s) {
+
+            const key = ahnmTokenKey(s);
+
+            if (!key) return "";
+
+            try {
+
+                const v = localStorage.getItem(key) ||
+                    sessionStorage.getItem(key) || "";
+
+                if (!v) return "";
+
+                try {
+
+                    const parsed = JSON.parse(v);
+
+                    if (parsed && typeof parsed === "object") {
+                        return String(parsed.token || "");
+                    }
+
+                } catch (e) {}
+
+                return v;
+
+            } catch (e) {
+
+                return "";
+
+            }
+
+        }
+
+        function ahnmSaveToken(s, token) {
+
+            const key = ahnmTokenKey(s);
+
+            if (!key || !token) return;
+
+            try {
+                localStorage.setItem(key, JSON.stringify({ token: String(token), exp: Date.now() + 29 * 24 * 60 * 60 * 1000 }));
+            } catch (e) {}
+
+        }
+
+        function ahnmClearToken(s) {
+
+            const key = ahnmTokenKey(s);
+
+            if (!key) return;
+
+            try {
+                localStorage.removeItem(key);
+                sessionStorage.removeItem(key);
+            } catch (e) {}
+
+        }
+
+        /* অফলাইনে শুধু বকেয়া ও তারিখ (app-core.js-এর একই কী/ফরম্যাট)।
+           মোবাইল নম্বর, পিতার নাম, ঠিকানা বা মাসভিত্তিক হিসাব সেভ হয় না। */
+        function ahnmOfflineDueKey(s) {
+            const code = codes[String((s && s.className) || "").trim()] || "";
+            if (!code || !s) return "";
+            return "ahnm_offline_due_v1:student:" + code + ":" + String(s.roll);
+        }
+        function ahnmSaveOfflineDue(s, due) {
+            const key = ahnmOfflineDueKey(s);
+            if (!key || typeof due !== "number" || !isFinite(due)) return;
+            try {
+                localStorage.setItem(key, JSON.stringify({
+                    due: Math.max(0, Math.round(due)), at: Date.now()
+                }));
+            } catch (e) {}
+        }
+        function ahnmOfflineDueHtml(s) {
+            const key = ahnmOfflineDueKey(s);
+            if (!key) return "";
+            try {
+                const v = JSON.parse(localStorage.getItem(key) || "null");
+                if (!v || typeof v.due !== "number" || !v.at) return "";
+                /* যাচাইয়ের ৩০ দিনের মেয়াদ পেরোলে আগের তথ্য আর নয় */
+                if (Date.now() - Number(v.at) > 30 * 24 * 60 * 60 * 1000) {
+                    localStorage.removeItem(key);
+                    return "";
+                }
+                const when = new Date(Number(v.at)).toLocaleString("bn-BD");
+                return '<div class="verifyError">📡 ইন্টারনেট নেই — আগের তথ্য দেখানো হচ্ছে।<br>' +
+                    "<b>বকেয়া: ৳" + bn(Math.max(0, v.due).toLocaleString("en-US")) + "</b> " +
+                    "(সর্বশেষ হালনাগাদ: " + esc(when) + ")<br>" +
+                    "পুরো খাতা দেখতে ইন্টারনেট চালু করুন।</div>";
+            } catch (e) { return ""; }
+        }
+
+        async function ahnmPostVerify(payload) {
+
+            const controller =
+                typeof AbortController !== "undefined"
+                    ? new AbortController()
+                    : null;
+
+            const timer = controller
+                ? setTimeout(() => controller.abort(), 12000)
+                : null;
+
+            try {
+
+                const res = await fetch(
+                    AHNM_WORKER_BASE + "/verify-fee",
+                    {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+                        body: JSON.stringify(payload),
+                        signal: controller ? controller.signal : undefined
+                    }
+                );
+
+                let data = null;
+
+                try {
+                    data = await res.json();
+                } catch (e) {}
+
+                return { status: res.status, data: data };
+
+            } finally {
+
+                if (timer) clearTimeout(timer);
+
+            }
+
+        }
+
+        /* টোকেন দিয়ে যাচাই: {state:"ok",data} | {state:"none"} |
+           {state:"invalid"} | {state:"error"} */
+        async function ahnmVerifyWithToken(s) {
+
+            const token = ahnmGetToken(s);
+
+            if (!token) return { state: "none" };
+
+            try {
+
+                const r = await ahnmPostVerify({ token: token });
+
+                if (
+                    r.status >= 200 && r.status < 300 &&
+                    r.data && r.data.ok && r.data.student
+                ) {
+
+                    const vs = r.data.student;
+
+                    if (
+                        String(vs.className || "") !==
+                            String(s.className || "") ||
+                        String(vs.roll) !== String(s.roll)
+                    ) {
+                        ahnmClearToken(s);
+                        return { state: "invalid" };
+                    }
+
+                    return { state: "ok", data: r.data };
+
+                }
+
+                if (r.status === 401 || r.status === 403) {
+                    ahnmClearToken(s);
+                    return { state: "invalid" };
+                }
+
+                return { state: "error" };
+
+            } catch (e) {
+
+                return { state: "error" };
+
+            }
+
+        }
+
+        /* যাচাই সফল হলে ব্যক্তিগত তথ্যসহ শিক্ষার্থী মেমরিতে রাখা হয়
+           (ক্যাশে নয়); অনলাইন পেমেন্টও এখান থেকেই তথ্য নেয়। */
+        function ahnmApplyVerified(s, data) {
+
+            const vs = (data && data.student) || {};
+
+            const merged = Object.assign({}, s, vs);
+
+            if (!merged.photo && s && s.photo) {
+                merged.photo = s.photo;
+            }
+
+            if (data && data.token) {
+                ahnmSaveToken(merged, data.token);
+            }
+
+            if (data && typeof data.totalDue === "number") {
+                ahnmSaveOfflineDue(merged, data.totalDue);
+            }
+
+            window.__selectedStudent = merged;
+            window.__verifiedData = data || null;
+
+            return merged;
+
+        }
 
         // শিক্ষার্থীর তথ্য প্রথমবার লোড হওয়া পর্যন্ত প্রবেশ ফরম অপেক্ষা করবে।
         let resolveStudentsReady;
@@ -3593,47 +3854,20 @@ section{
 
 
         /* =====================================================
-           PROCESS FIREBASE DATA
+           PROCESS PUBLIC STUDENT LIST
+           (শুধু নাম, রোল, শ্রেণি ও ছবি — এর বাইরে কিছু রাখা হয় না)
         ===================================================== */
 
-        function processData(data) {
+        function processData(list) {
 
-            raw = data || {};
-
-            students = [];
-
-
-            for (
-                const k of Object.keys(raw)
-            ) {
-
-                if (
-                    k.startsWith("student:")
-                ) {
-
-                    try {
-
-                        const s =
-                            JSON.parse(raw[k]);
-
-                        if (
-                            s &&
-                            s.name
-                        ) {
-
-                            students.push(s);
-
-                        }
-
-                    } catch {
-
-                        // Invalid student data ignored
-
-                    }
-
-                }
-
-            }
+            students = (Array.isArray(list) ? list : [])
+                .filter(s => s && s.name)
+                .map(s => ({
+                    name: s.name,
+                    roll: s.roll,
+                    className: s.className,
+                    photo: s.photo || ""
+                }));
 
 
             /* SORT BY ROLL */
@@ -3656,26 +3890,27 @@ section{
 
 
         /* =====================================================
-           LOCAL CACHE KEY
+           LOCAL CACHE KEY (শুধু পাবলিক তালিকা, app-core.js-এর
+           একই ফরম্যাট {at, list})
         ===================================================== */
 
         const CACHE_KEY =
-            "alHamraMadrasaFirebaseCache_v1";
+            "ahnm_public_students_cache_v1";
 
 
         /* =====================================================
            SAVE CACHE
         ===================================================== */
 
-        function saveCache(data) {
+        function saveCache(list) {
 
             try {
 
                 localStorage.setItem(
                     CACHE_KEY,
                     JSON.stringify({
-                        data: data,
-                        savedAt: Date.now()
+                        at: Date.now(),
+                        list: Array.isArray(list) ? list : []
                     })
                 );
 
@@ -3713,7 +3948,7 @@ section{
 
                 if (
                     parsed &&
-                    parsed.data
+                    Array.isArray(parsed.list)
                 ) {
 
                     return parsed;
@@ -3856,24 +4091,23 @@ section{
         }
 
         /* =====================================================
-           LOAD FIREBASE DATA
+           LOAD PUBLIC STUDENT LIST (Worker থেকে)
         ===================================================== */
 
         async function load() {
+
+            ahnmPurgeLegacyCaches();
 
             const cached =
                 loadCache();
 
 
-            /* STEP 1 */
+            /* STEP 1 — ক্যাশে পাবলিক তালিকা থাকলে আগে সেটাই দেখাই */
 
-            if (
-                cached &&
-                cached.data
-            ) {
+            if (cached) {
 
                 processData(
-                    cached.data
+                    cached.list
                 );
 
             } else {
@@ -3894,99 +4128,122 @@ section{
             }
 
 
-            /* STEP 2 — নেট নেই তাহলে অপেক্ষা না করে সঙ্গে সঙ্গে জানাই (ক্যাশ থাকলে ক্যাশই দেখাই) */
+            const showLoadError = () => {
+
+                resolveStudentsReady(false);
+                document.getElementById(
+                    "classCards"
+                ).innerHTML = `
+
+                    <div
+                        class="error"
+                        style="grid-column:1/-1;text-align:center"
+                    >
+                        ⚠️ শিক্ষার্থীর তালিকা লোড করা যায়নি।
+                        <br>
+                        কিছুক্ষণ পর আবার চেষ্টা করুন।
+                        <br><button type="button" class="btn primary" style="margin-top:12px" onclick="location.reload()">🔄 আবার লোড করুন</button>
+                    </div>
+
+                `;
+
+            };
+
+
+            /* STEP 2 — নেট নেই তাহলে অপেক্ষা না করে সঙ্গে সঙ্গে জানাই
+               (ক্যাশ থাকলে ক্যাশই দেখাই) */
 
             if (navigator.onLine === false) {
-                if (!(cached && cached.data)) {
-                    resolveStudentsReady(false);
-                    document.getElementById("classCards").innerHTML = `
-                        <div class="error" style="grid-column:1/-1;text-align:center">
-                            📶 নেটওয়ার্ক সংযোগ চালু করুন।
-                            <br>ইন্টারনেট চালু করে আবার চেষ্টা করুন।
-                            <br><button type="button" class="btn primary" style="margin-top:12px" onclick="location.reload()">🔄 আবার লোড করুন</button>
-                        </div>`;
+                if (!cached) {
+                    showLoadError();
                 }
                 return;
             }
 
             try {
 
-                const snap =
-                    await firebaseWithTimeout(
+                const controller =
+                    typeof AbortController !== "undefined"
+                        ? new AbortController()
+                        : null;
 
-                        get(
-                            ref(
-                                db,
-                                "madrasaData"
-                            )
-                        ),
+                const timer = controller
+                    ? setTimeout(() => controller.abort(), 10000)
+                    : null;
 
-                        6000
+                let list;
 
+                try {
+
+                    const res = await fetch(
+                        AHNM_WORKER_BASE +
+                            "/public-students?class=all",
+                        {
+                            signal: controller
+                                ? controller.signal
+                                : undefined
+                        }
                     );
 
+                    if (!res.ok) {
+                        throw new Error(
+                            "Public student list request failed: " +
+                                res.status
+                        );
+                    }
 
-                const freshData =
-                    snap.exists()
-                        ? snap.val()
-                        : {};
+                    list = await res.json();
 
+                } finally {
+
+                    if (timer) clearTimeout(timer);
+
+                }
+
+                if (!Array.isArray(list)) {
+                    throw new Error(
+                        "Public student list is not an array."
+                    );
+                }
 
                 processData(
-                    freshData
+                    list
                 );
 
 
+                /* ক্যাশে শুধু ছাঁটা পাবলিক তালিকাই যাবে */
                 saveCache(
-                    freshData
+                    students
                 );
 
 
                 console.log(
-                    "Firebase data updated successfully."
+                    "Public student list updated successfully."
                 );
 
 
             } catch (e) {
 
                 console.error(
-                    "Firebase loading error:",
+                    "Public student list loading error:",
                     e
                 );
 
 
-                if (
-                    cached &&
-                    cached.data
-                ) {
+                if (cached) {
 
                     processData(
-                        cached.data
+                        cached.list
                     );
 
 
                     console.warn(
-                        "Firebase unavailable. Cached data is being used."
+                        "Student list unavailable. Cached public list is being used."
                     );
 
                 } else {
 
-                    resolveStudentsReady(false);
-                    document.getElementById(
-                        "classCards"
-                    ).innerHTML = `
-
-                        <div
-                            class="error"
-                            style="grid-column:1/-1;text-align:center"
-                        >
-                            📶 নেটওয়ার্ক সংযোগ চালু করুন।
-                            <br>
-                            নেট দুর্বল হতে পারে — ইন্টারনেট পরীক্ষা করে আবার চেষ্টা করুন।
-                            <br><button type="button" class="btn primary" style="margin-top:12px" onclick="location.reload()">🔄 আবার লোড করুন</button>
-                        </div>
-
-                    `;
+                    showLoadError();
 
                 }
 
@@ -4087,178 +4344,15 @@ section{
         ===================================================== */
 
         /* =====================================================
-           VERIFIED FOR 1 MONTH (this device) — app-core.js-এর
-           একই VKEY ও ফরম্যাট ব্যবহার করা হয়, যাতে হোম পেজে
-           যাচাই করলে fee.html-এও আবার যাচাই না লাগে (এবং উল্টোটাও)।
+           STUDENT PROFILE (মোডালের উপরের অংশ)
+           যাচাইয়ের আগে শুধু পাবলিক তথ্য; মাসিক বেতন ও পিতার
+           নাম শুধু সার্ভার যাচাই সফল হওয়ার পর দেখানো হয়।
         ===================================================== */
 
-        const AHNM_VERIFY_KEY = "ahnm_fee_verified_v1";
-        const AHNM_VERIFY_MS = 30 * 24 * 60 * 60 * 1000; /* ১ মাস */
+        let ahnmModalSession = 0;
+        let ahnmVerifying = false;
 
-        function ahnmVerifiedMap() {
-
-            let map = {};
-
-            try {
-
-                const raw =
-                    localStorage.getItem(AHNM_VERIFY_KEY) ||
-                    sessionStorage.getItem(AHNM_VERIFY_KEY);
-
-                const v = raw ? JSON.parse(raw) : null;
-
-                if (v && typeof v === "object") {
-
-                    if (v.key && v.ts) {
-
-                        map[v.key] = Number(v.ts) || 0;
-
-                    } else {
-
-                        for (const k of Object.keys(v)) {
-
-                            const ts = Number(v[k]);
-
-                            if (ts) map[k] = ts;
-
-                        }
-
-                    }
-
-                }
-
-            } catch (e) {}
-
-            const now = Date.now();
-
-            let changed = false;
-
-            for (const k of Object.keys(map)) {
-
-                if (!map[k] || now - map[k] >= AHNM_VERIFY_MS) {
-
-                    delete map[k];
-
-                    changed = true;
-
-                }
-
-            }
-
-            if (changed) ahnmWriteVerifiedMap(map);
-
-            return map;
-
-        }
-
-        function ahnmWriteVerifiedMap(map) {
-
-            try {
-
-                localStorage.setItem(
-                    AHNM_VERIFY_KEY,
-                    JSON.stringify(map)
-                );
-
-                sessionStorage.removeItem(AHNM_VERIFY_KEY);
-
-            } catch (e) {
-
-                try {
-
-                    sessionStorage.setItem(
-                        AHNM_VERIFY_KEY,
-                        JSON.stringify(map)
-                    );
-
-                } catch (e2) {}
-
-            }
-
-        }
-
-        function ahnmIsVerified(s) {
-
-            if (!s) return false;
-
-            const code =
-                codes[String(s.className || "").trim()] || "";
-
-            if (!code) return false;
-
-            const ts =
-                ahnmVerifiedMap()[
-                    "student:" + code + ":" + String(s.roll)
-                ];
-
-            return !!ts && Date.now() - ts < AHNM_VERIFY_MS;
-
-        }
-
-        function ahnmMarkVerified(s) {
-
-            if (!s) return;
-
-            const code =
-                codes[String(s.className || "").trim()] || "";
-
-            if (!code) return;
-
-            const map = ahnmVerifiedMap();
-
-            map["student:" + code + ":" + String(s.roll)] =
-                Date.now();
-
-            ahnmWriteVerifiedMap(map);
-
-        }
-
-
-        window.openStudent = (
-            i,
-            roll,
-            cls
-        ) => {
-
-            if (window.AhnmIdentity && !window.AhnmIdentity.ensure()) return;
-
-            const s =
-                findStudent(
-                    roll,
-                    cls
-                ) ||
-                students[i];
-
-
-            if (!s) return;
-
-
-            const modal =
-                document.getElementById(
-                    "studentModal"
-                );
-
-
-            modal.classList.add(
-                "show"
-            );
-
-
-            modal.setAttribute(
-                "aria-hidden",
-                "false"
-            );
-
-
-            document.getElementById(
-                "modalTitle"
-            ).textContent =
-
-                s.name +
-                " — শিক্ষার্থী তথ্য";
-
-
-            /* PROFILE */
+        function renderStudentProfile(s, verified) {
 
             document.getElementById(
                 "profileArea"
@@ -4301,9 +4395,11 @@ section{
                             <span class="tag">
 
                                 মাসিক বেতন:
-                                ${money(
-                                    s.monthlyFee
-                                )}
+                                ${
+                                    verified
+                                        ? money(s.monthlyFee)
+                                        : "যাচাইয়ের পর"
+                                }
 
                             </span>
 
@@ -4319,7 +4415,7 @@ section{
                         >
 
                             ${
-                                s.father
+                                verified && s.father
                                     ? `পিতা: ${esc(s.father)}`
                                     : ""
                             }
@@ -4331,6 +4427,64 @@ section{
                 </div>
 
             `;
+
+        }
+
+
+        window.openStudent = (
+            i,
+            roll,
+            cls
+        ) => {
+
+            if (window.AhnmIdentity && !window.AhnmIdentity.ensure()) return;
+
+            const s =
+                findStudent(
+                    roll,
+                    cls
+                ) ||
+                students[i];
+
+
+            if (!s) return;
+
+            const session = ++ahnmModalSession;
+
+            /* পাবলিক তালিকার মূল বস্তুতে ব্যক্তিগত তথ্য মেশানো হবে না */
+            window.__selectedStudent = Object.assign({}, s);
+            window.__verifiedData = null;
+            window.__onlinePayDue = 0;
+
+
+            const modal =
+                document.getElementById(
+                    "studentModal"
+                );
+
+
+            modal.classList.add(
+                "show"
+            );
+
+
+            modal.setAttribute(
+                "aria-hidden",
+                "false"
+            );
+
+
+            document.getElementById(
+                "modalTitle"
+            ).textContent =
+
+                s.name +
+                " — শিক্ষার্থী তথ্য";
+
+
+            /* PROFILE — যাচাইয়ের আগে শুধু পাবলিক তথ্য */
+
+            renderStudentProfile(s, false);
 
 
             /* RESET VERIFICATION */
@@ -4361,7 +4515,11 @@ section{
             ).innerHTML = "";
 
 
-            /* VERIFY HINT — পিতার নাম ও আংশিক ঢাকা মোবাইল নম্বর (শুধু দেখানো) */
+            /* VERIFY NOTE — ব্যক্তিগত তথ্য (পিতার নাম/পুরো মোবাইল)
+               আগাম দেখানো হয় না; যাচাই সার্ভারেই হয়। শুধু মোবাইলের
+               ইঙ্গিত দেখানো হয় (017**********96), যাতে অভিভাবক বুঝতে
+               পারেন কোন নম্বর দিয়ে ভর্তি করেছিলেন। ইঙ্গিত না এলে
+               আগের নির্দেশনাই থাকে, যাচাই আটকায় না। */
             (function () {
 
                 const box =
@@ -4369,35 +4527,29 @@ section{
 
                 if (!box) return;
 
-                const digits =
-                    norm(s.mobile);
+                box.innerHTML =
+                    `<div class="vhNote">শিক্ষার্থীর নিবন্ধিত মোবাইল নম্বরটি পুরো লিখে যাচাই করুন।</div>`;
+                box.hidden = false;
 
-                let masked = "";
+                const hintCode = codes[s.className] || "";
+                if (!hintCode || s.roll === undefined || s.roll === null) return;
 
-                if (digits.length >= 7) {
-                    masked =
-                        digits.slice(0, 3) +
-                        "*".repeat(digits.length - 5) +
-                        digits.slice(-2);
-                }
-
-                const parts = [];
-
-                if (s.father) {
-                    parts.push(
-                        `<div class="vhRow"><span class="vhLabel">👤 পিতা</span><b>${esc(s.father)}</b></div>`
-                    );
-                }
-
-                if (masked) {
-                    parts.push(
-                        `<div class="vhRow"><span class="vhLabel">📱 নিবন্ধিত মোবাইল</span><b class="vhMobile">${esc(bn(masked))}</b></div>` +
-                        `<div class="vhNote">এই নম্বরটি পুরো লিখে যাচাই করুন।</div>`
-                    );
-                }
-
-                box.innerHTML = parts.join("");
-                box.hidden = !parts.length;
+                fetch(
+                    AHNM_WORKER_BASE + "/mobile-hint?class=" +
+                    encodeURIComponent(hintCode) +
+                    "&roll=" + encodeURIComponent(String(s.roll)),
+                    { cache: "no-store", credentials: "omit" }
+                )
+                .then(r => r.ok ? r.json() : null)
+                .then(d => {
+                    if (session !== ahnmModalSession) return;
+                    const hint = d && typeof d.hint === "string" ? d.hint : "";
+                    if (!/^01\d\*{10}\d{2}$/.test(hint)) return;
+                    box.innerHTML =
+                        `<div class="vhNote">📱 ভর্তির সময় দেওয়া নম্বর: <b dir="ltr">${hint}</b> — এই নম্বরটাই পুরো লিখুন।</div>`;
+                    box.hidden = false;
+                })
+                .catch(() => { /* ইঙ্গিত না এলে আগের নির্দেশনাই থাকবে */ });
 
             })();
 
@@ -4416,40 +4568,119 @@ section{
             `;
 
 
-            window.__selectedStudent =
-                s;
+            /* ৩০ দিনের যাচাই টোকেন থাকলে সার্ভারে যাচাই করে
+               সরাসরি বেতন খাতা দেখানো হয়; না থাকলে/মেয়াদ শেষ
+               হলে মোবাইল নম্বর দিয়ে যাচাই করতে হয়। */
 
+            (async function () {
 
+                const focusMobile = () => setTimeout(
 
+                    () => {
 
-            /* এই ডিভাইসে গত ১ মাসের মধ্যে যাচাই হয়ে থাকলে
-               আবার যাচাই না চেয়ে সরাসরি বেতন খাতা দেখানো হয়। */
+                        if (session !== ahnmModalSession) return;
 
-            if (ahnmIsVerified(s)) {
+                        document
+                            .getElementById(
+                                "verifyMobile"
+                            )
+                            .focus();
 
-                const vb =
-                    document.getElementById("verifyBlock");
+                    },
 
-                if (vb) vb.style.display = "none";
+                    100
 
-                renderLedger(s);
+                );
 
-                return;
+                if (!ahnmGetToken(s)) {
 
-            }
-            setTimeout(
+                    focusMobile();
+                    return;
 
-                () =>
+                }
 
-                    document
-                        .getElementById(
-                            "verifyMobile"
-                        )
-                        .focus(),
+                document.getElementById(
+                    "ledgerArea"
+                ).innerHTML = `
 
-                100
+                    <div class="loading">
 
-            );
+                        আগের যাচাই দিয়ে বেতন খাতা খোলা হচ্ছে…
+
+                    </div>
+
+                `;
+
+                const r = await ahnmVerifyWithToken(s);
+
+                if (session !== ahnmModalSession) return;
+
+                if (r.state === "ok") {
+
+                    const vb =
+                        document.getElementById("verifyBlock");
+
+                    if (vb) vb.style.display = "none";
+
+                    const merged =
+                        ahnmApplyVerified(s, r.data);
+
+                    renderStudentProfile(merged, true);
+
+                    renderLedger(merged, r.data);
+
+                    return;
+
+                }
+
+                document.getElementById(
+                    "ledgerArea"
+                ).innerHTML = `
+
+                    <div class="loading">
+
+                        নাম ও নিবন্ধিত মোবাইল নম্বর দিয়ে
+                        যাচাই করলে বেতন খাতা খুলবে।
+
+                    </div>
+
+                `;
+
+                if (r.state === "error") {
+
+                    const offlineHtml = ahnmOfflineDueHtml(s);
+
+                    if (offlineHtml) {
+
+                        document.getElementById(
+                            "ledgerArea"
+                        ).innerHTML = offlineHtml;
+
+                        const vb2 = document.getElementById("verifyBlock");
+                        if (vb2) vb2.style.display = "none";
+
+                        return;
+
+                    }
+
+                    document.getElementById(
+                        "verifyMessage"
+                    ).innerHTML = `
+
+                        <div class="verifyError">
+
+                            আগের যাচাইটি এখন সম্পন্ন করা যায়নি।
+                            মোবাইল নম্বর দিয়ে আবার যাচাই করুন।
+
+                        </div>
+
+                    `;
+
+                }
+
+                focusMobile();
+
+            })();
 
         };
 
@@ -4508,31 +4739,6 @@ section{
 
 
         /* =====================================================
-           GET FEES
-        ===================================================== */
-
-        function getFees(s) {
-
-            try {
-
-                const key =
-                    `fee:${codes[s.className] || "legacy"}:${s.roll}`;
-
-
-                return raw[key]
-                    ? JSON.parse(raw[key])
-                    : [];
-
-            } catch {
-
-                return [];
-
-            }
-
-        }
-
-
-        /* =====================================================
            PAID FOR MONTH
         ===================================================== */
 
@@ -4580,10 +4786,16 @@ section{
            RENDER LEDGER
         ===================================================== */
 
-        function renderLedger(s) {
+        /* s ও verifiedData আসে সার্ভার যাচাইয়ের response থেকে;
+           হিসাবের নিয়ম আগের মতোই (ভর্তির মাস থেকে, আংশিক
+           পেমেন্টসহ)। */
+        function renderLedger(s, verifiedData) {
 
             const fees =
-                getFees(s);
+                verifiedData &&
+                Array.isArray(verifiedData.fees)
+                    ? verifiedData.fees
+                    : [];
 
 
             const now =
@@ -4600,7 +4812,10 @@ section{
 
             const monthlyFee =
                 Number(
-                    s.monthlyFee
+                    verifiedData &&
+                    verifiedData.monthlyFee != null
+                        ? verifiedData.monthlyFee
+                        : s.monthlyFee
                 ) || 0;
 
 
@@ -4905,10 +5120,13 @@ section{
 
 
         /* =====================================================
-           VERIFY STUDENT
+           VERIFY STUDENT — যাচাই সার্ভারে (Worker) হয়; মোবাইল
+           নম্বর ক্লায়েন্টে মেলানো হয় না।
         ===================================================== */
 
-        window.verifyStudent = () => {
+        window.verifyStudent = async () => {
+
+            if (ahnmVerifying) return;
 
             const s =
                 window.__selectedStudent;
@@ -4916,15 +5134,12 @@ section{
 
             if (!s) return;
 
+            const session = ahnmModalSession;
 
             const name =
-                normName(
-
-                    document.getElementById(
-                        "verifyName"
-                    ).value
-
-                );
+                document.getElementById(
+                    "verifyName"
+                ).value.trim().replace(/\s+/g, " ");
 
 
             const mobile =
@@ -4966,33 +5181,7 @@ section{
             }
 
 
-            /* MATCH CHECK */
-
-            if (
-
-                name !==
-                normName(s.name)
-
-                ||
-
-                mobile !==
-                norm(s.mobile)
-
-            ) {
-
-                msg.innerHTML = `
-
-                    <div class="verifyError">
-
-                        ❌ তথ্য মিলেনি।
-
-                        ছাত্রের রেজিস্টার করা নাম
-                        ও মোবাইল নম্বর সঠিকভাবে দিন।
-
-                    </div>
-
-                `;
-
+            const lockedLedger = () => {
 
                 document.getElementById(
                     "ledgerArea"
@@ -5007,31 +5196,145 @@ section{
 
                 `;
 
-                return;
-
-            }
+            };
 
 
-            /* SUCCESS */
+            const btn =
+                document.querySelector(
+                    "#verifyBlock .btn.primary"
+                );
+
+            ahnmVerifying = true;
+            if (btn) btn.disabled = true;
 
             msg.innerHTML = `
 
-                <div class="verified">
+                <div class="loading">
 
-                    ✅ পরিচয় যাচাই সফল।
-
-                    নিচে জানুয়ারি থেকে বর্তমান
-                    মাস পর্যন্ত বেতন খাতা দেখানো হচ্ছে।
-                    এই ডিভাইসে ১ মাস আর যাচাই করতে হবে না।
+                    যাচাই করা হচ্ছে…
 
                 </div>
 
             `;
 
 
-            ahnmMarkVerified(s);
+            try {
 
-            renderLedger(s);
+                const r = await ahnmPostVerify({
+                    className: s.className,
+                    studentName: name,
+                    roll: s.roll,
+                    mobile: mobile
+                });
+
+                if (session !== ahnmModalSession) return;
+
+
+                /* SUCCESS */
+
+                if (
+                    r.status >= 200 && r.status < 300 &&
+                    r.data && r.data.ok && r.data.student
+                ) {
+
+                    const merged =
+                        ahnmApplyVerified(s, r.data);
+
+                    renderStudentProfile(merged, true);
+
+                    msg.innerHTML = `
+
+                        <div class="verified">
+
+                            ✅ পরিচয় যাচাই সফল।
+
+                            নিচে জানুয়ারি থেকে বর্তমান
+                            মাস পর্যন্ত বেতন খাতা দেখানো হচ্ছে।
+                            ৩০ দিন আর যাচাই করতে হবে না।
+
+                        </div>
+
+                    `;
+
+                    renderLedger(merged, r.data);
+
+                    return;
+
+                }
+
+
+                /* MATCH FAILED */
+
+                if (
+                    r.status === 400 ||
+                    r.status === 401 ||
+                    r.status === 403 ||
+                    r.status === 404
+                ) {
+
+                    msg.innerHTML = `
+
+                        <div class="verifyError">
+
+                            ❌ তথ্য মিলেনি।
+
+                            ছাত্রের রেজিস্টার করা নাম
+                            ও মোবাইল নম্বর সঠিকভাবে দিন।
+
+                        </div>
+
+                    `;
+
+                    lockedLedger();
+
+                    return;
+
+                }
+
+
+                /* SERVER-SIDE FAILURE — কার দোষ তা অনুমান করা হয় না */
+
+                msg.innerHTML = `
+
+                    <div class="verifyError">
+
+                        যাচাই সম্পন্ন করা যায়নি।
+                        কিছুক্ষণ পর আবার চেষ্টা করুন।
+
+                    </div>
+
+                `;
+
+                lockedLedger();
+
+            } catch (e) {
+
+                if (session !== ahnmModalSession) return;
+
+                console.error(
+                    "Student verification failed:",
+                    e
+                );
+
+                msg.innerHTML = `
+
+                    <div class="verifyError">
+
+                        যাচাই সম্পন্ন করা যায়নি।
+                        কিছুক্ষণ পর আবার চেষ্টা করুন।
+
+                    </div>
+
+                `;
+
+                lockedLedger();
+
+            } finally {
+
+                ahnmVerifying = false;
+                if (btn) btn.disabled = false;
+
+            }
 
         };
 
@@ -5066,22 +5369,13 @@ section{
                 const pickPhoto = (st) => st && (st.photo || st.image || st.photoUrl || st.imageUrl || st.profileImage || st.studentImage || "");
                 const match = (st) => st && String(st.name || "").trim() === String(record.studentName || "").trim()
                     && String(st.roll || "") === String(record.studentRoll || "");
+                const hit = (Array.isArray(students) ? students : []).find(match);
+                if (hit) return pickPhoto(hit);
                 try {
-                    const c = JSON.parse(localStorage.getItem("ahnm_students_cache_v2") || "null");
+                    const c = JSON.parse(localStorage.getItem("ahnm_public_students_cache_v1") || "null");
                     const list = c && Array.isArray(c.list) ? c.list : [];
-                    const hit = list.find(match);
-                    if (hit) return pickPhoto(hit);
-                } catch (_) {}
-                try {
-                    const fc = JSON.parse(localStorage.getItem("alHamraMadrasaFirebaseCache_v1") || "null");
-                    if (fc && fc.data) {
-                        for (const k of Object.keys(fc.data)) {
-                            if (!k.startsWith("student:")) continue;
-                            let st = fc.data[k];
-                            try { st = typeof st === "string" ? JSON.parse(st) : st; } catch (_) { continue; }
-                            if (match(st)) return pickPhoto(st);
-                        }
-                    }
+                    const cachedHit = list.find(match);
+                    if (cachedHit) return pickPhoto(cachedHit);
                 } catch (_) {}
                 return String(record.photo || record.image || record.photoUrl || record.imageUrl || "");
             }
@@ -5391,8 +5685,8 @@ document.querySelectorAll("#links .linkCard").forEach(function (card) {
     
         /* =====================================================
            ONLINE PAYMENT — অনলাইন বেতন পরিশোধ আবেদন (নতুন)
-           - আবেদন যায় আলাদা পাথ onlinePayments-এ। মূল fee: রেকর্ডে
-             কিছু লেখা হয় না, কোনো স্বয়ংক্রিয় জমা হয় না।
+           - আবেদন যায় আলাদা পাথ onlinePayments-এ। মূল বেতন
+             খাতায় কিছু লেখা হয় না, কোনো স্বয়ংক্রিয় জমা হয় না।
            - পরিচয় নেওয়া হয় window.__selectedStudent থেকে, যা
              নাম+মোবাইল যাচাইয়ের পর সেট করা হয়। অভিভাবকের
              টাইপ করা নাম/রোল থেকে নয়।
@@ -5504,6 +5798,26 @@ document.querySelectorAll("#links .linkCard").forEach(function (card) {
                 var due = Number(window.__onlinePayDue) || 0;
                 var settings = await loadOnlinePaySettings();
                 if (!settings || settings.enabled !== true || !settings.bkashNumber) { errEl.textContent = "\u0985\u09A8\u09B2\u09BE\u0987\u09A8 \u09AA\u09C7\u09AE\u09C7\u09A8\u09CD\u099F \u09AC\u09B0\u09CD\u09A4\u09AE\u09BE\u09A8\u09C7 \u09AC\u09A8\u09CD\u09A7 \u0986\u099B\u09C7\u0964"; return; }
+                /* পিতার নাম/বকেয়া শুধু সার্ভার-যাচাই করা তথ্য থেকে যাবে:
+                   টোকেন থাকলে তা দিয়ে আবার যাচাই, না থাকলে/মেয়াদ শেষ
+                   হলে মোবাইল নম্বর দিয়ে যাচাইয়ে ফেরত পাঠানো হয়। */
+                var __vr = await ahnmVerifyWithToken(s);
+                if (__vr.state === "ok") {
+                    s = ahnmApplyVerified(s, __vr.data);
+                    if (typeof __vr.data.totalDue === "number") { due = __vr.data.totalDue; window.__onlinePayDue = due; }
+                    if (!(due > 0)) { errEl.textContent = "এই মুহূর্তে কোনো বকেয়া নেই।"; return; }
+                } else if (__vr.state === "error") {
+                    errEl.textContent = "যাচাই সম্পন্ন করা যায়নি। কিছুক্ষণ পর আবার চেষ্টা করুন।";
+                    return;
+                } else {
+                    errEl.textContent = "যাচাইয়ের মেয়াদ শেষ হয়ে গেছে। মোবাইল নম্বর দিয়ে আবার যাচাই করুন।";
+                    closeOnlinePayModal();
+                    var __vb = document.getElementById("verifyBlock");
+                    if (__vb) __vb.style.display = "";
+                    var __vm = document.getElementById("verifyMobile");
+                    if (__vm) __vm.focus();
+                    return;
+                }
                 __opSubmitting = true;
                 var btn = document.getElementById("opSubmitBtn");
                 if (btn) { btn.disabled = true; btn.textContent = "\u09AA\u09BE\u09A0\u09BE\u09A8\u09CB \u09B9\u099A\u09CD\u099B\u09C7\u2026"; }
@@ -5760,7 +6074,7 @@ document.querySelectorAll("#links .linkCard").forEach(function (card) {
 
 
 <!-- ================= ONLINE PAYMENT (অনলাইন বেতন পরিশোধ আবেদন) ================= -->
-<!-- নতুন: আলাদা খাতায় আবেদন জমা হয়। মূল fee: রেকর্ডে কিছু লেখা হয় না। -->
+<!-- নতুন: আলাদা খাতায় আবেদন জমা হয়। মূল বেতন খাতায় কিছু লেখা হয় না। -->
 <style>
 .online-pay-box{margin:14px 2px 4px;padding:14px;border:1px solid var(--line,#ded8c8);border-radius:14px;background:var(--paper,#fff);text-align:center}
 

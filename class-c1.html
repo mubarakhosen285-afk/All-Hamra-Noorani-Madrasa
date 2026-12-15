@@ -35,7 +35,7 @@
     <div class="count-box">এই শ্রেণির মোট শিক্ষার্থী: <b id="studentCount">—</b> জন</div>
   </section>
 
-  <div class="msg warn" id="cacheNote" hidden>📡 ইন্টারনেট নেই — আগে দেখা তালিকা দেখানো হচ্ছে।</div>
+  <div class="msg warn" id="cacheNote" hidden>আগের তালিকা দেখানো হচ্ছে, হালনাগাদ হচ্ছে…</div>
 
   <div class="search-row">
     <label class="lbl" for="studentSearch">🔎 নাম বা রোল দিয়ে খুঁজুন</label>
@@ -58,8 +58,8 @@
 
       <div class="vbox" id="vForm">
         <h3>🔐 বেতন খাতা দেখতে পরিচয় যাচাই করুন</h3>
-        <div class="vhint" id="vHint" hidden></div>
         <div class="field"><label for="vName">ছাত্রের নাম</label><input id="vName" type="text" autocomplete="off"></div>
+        <div id="vHint"></div>
         <div class="field"><label for="vMobile">নিবন্ধিত মোবাইল নম্বর</label><input id="vMobile" type="tel" inputmode="numeric" autocomplete="off" placeholder="01XXXXXXXXX"></div>
         <button type="button" class="btn-p block" id="vVerify">✅ যাচাই করুন</button>
       </div>
@@ -89,7 +89,7 @@ setTimeout(function () {
   el.innerHTML = '<div class="msg err" role="alert">❌ পেজটি লোড হতে সমস্যা হচ্ছে।<br>ইন্টারনেট সংযোগ পরীক্ষা করে আবার লোড চাপ দিন।</div><button type="button" class="btn-p block" style="margin-top:10px" onclick="location.reload()">🔄 আবার লোড করুন</button>';
 }, 15000);
 </script>
-<script type="module" src="class-page.js?v=20261211a"></script>
+<script type="module" src="class-page.js?v=20261215a"></script>
 <script src="bottom-nav.js?v=20261211a" defer></script>
 </body>
 </html>

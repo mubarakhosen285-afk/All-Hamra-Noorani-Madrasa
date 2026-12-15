@@ -99,9 +99,10 @@ setTimeout(function () {
 window.__ahnmBooted = true;
 import {
   NAME_BY_CODE, CODE_BY_NAME, MONTHS, bn, esc, money, norm, normName, $, wireBack, headerHtml, studentAvatarHtml, fmtDateTime,
-  loadStudents, cachedStudents, fetchFees, saveFeeCache, loadFeeCache, computeLedger,
+  loadStudents, cachedStudents, verifyFee, fetchVerifiedLedger, hasFeeToken, computeLedger, offlineDueHtml,
+  fetchMobileHint, mobileHintHtml,
   isVerified, markVerified, identityStudent, studentCode, db, ref, get, withTimeout
-} from "./app-core.js?v=20261213a";
+} from "./app-core.js?v=20261215a";
 
 $("hdr").innerHTML = headerHtml("বিস্তারিত বিবরণ", "index.html");
 $("yr").textContent = bn(new Date().getFullYear());
@@ -115,6 +116,7 @@ if (!idn || !idn.code || !idn.roll) {
 
 let student = null;
 let verified = false;
+let verifiedLoaded = false; /* সার্ভার থেকে যাচাইকৃত তথ্য (পিতা/ভর্তির তারিখ/পরিচয়-চাবি) এসেছে কি না */
 let allResults = []; /* এই শিক্ষার্থীর সব পরীক্ষার ফলাফল */
 
 const STATUS_BN = { present: "উপস্থিত", absent: "অনুপস্থিত", leave: "ছুটি" };
@@ -142,7 +144,7 @@ async function start() {
   try { list = await loadStudents(); }
   catch (e) { const c = cachedStudents(); if (c) list = c.list; }
   if (!list) {
-    main.innerHTML = warn("শিক্ষার্থীর তথ্য আনা যায়নি। ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।") +
+    main.innerHTML = warn("শিক্ষার্থীর তথ্য আনা যায়নি। কিছুক্ষণ পর আবার চেষ্টা করুন।") +
       '<button type="button" class="btn-p block" id="retryTop">🔄 আবার চেষ্টা করুন</button>';
     $("retryTop").addEventListener("click", start);
     return;
@@ -154,16 +156,56 @@ async function start() {
       <a class="btn-o block" style="margin-top:10px" href="index.html">🏠 হোম পেজে যান</a>`;
     return;
   }
-  verified = isVerified(idn.code, String(student.roll));
+  /* আগের যাচাই মনে থাকলেও বৈধ টোকেন না থাকলে আবার মোবাইল নম্বর চাওয়া হয় */
+  verified = isVerified(idn.code, String(student.roll)) && hasFeeToken(idn.code, String(student.roll));
   draw();
   loadResults();
   drawAdvice();
-  if (verified) { loadFee(); loadHajira(); }
+  if (verified) loadVerifiedSections();
+}
+
+/* যাচাইকৃত তথ্য আগে এনে তারপর হাজিরা — যাতে ভর্তির তারিখ ও পরিচয়-চাবি ঠিকমতো মেলে */
+async function loadVerifiedSections() {
+  await loadFee();
+  if (!verified) return;
+  if (verifiedLoaded) { loadHajira(); return; }
+  $("hajBody").innerHTML = warn("হাজিরা লোড করা যায়নি। কিছুক্ষণ পর আবার চেষ্টা করুন।") +
+    '<button type="button" class="btn-o block" id="hajRetry">🔄 আবার চেষ্টা করুন</button>';
+  $("hajRetry").addEventListener("click", loadVerifiedSections);
+}
+
+/* সার্ভার-যাচাইকৃত শিক্ষার্থী-তথ্য বসানো (পিতার নাম হেডারে তখনই দেখা যায়) */
+function applyVerifiedStudent(v) {
+  const photo = (v && v.photo) || (student && student.photo) || "";
+  student = Object.assign({}, student, v, { photo });
+  verifiedLoaded = true;
+  const f = $("whoFather");
+  if (f) f.textContent = student.father || "—";
+}
+
+/* টোকেনের মেয়াদ শেষ: ব্যক্তিগত তথ্য সরিয়ে আবার যাচাইয়ের ফরম দেখানো হয় */
+function handleVerifyExpired() {
+  verified = false;
+  verifiedLoaded = false;
+  if (student) student = { name: student.name, roll: student.roll, className: student.className, photo: student.photo || "" };
+  const f = $("whoFather");
+  if (f) f.textContent = "—";
+  lockSections();
 }
 
 function lockHtml(title, text) {
   return `<div class="card lock"><div class="ic">🔒</div><h3>${esc(title)}</h3><p>${esc(text)}</p>
     <button type="button" class="btn-p block" id="goVerify">✅ মোবাইল নম্বর যাচাই করুন</button></div>`;
+}
+
+function lockSections() {
+  $("feeBody").innerHTML = lockHtml("বেতন খাতা দেখতে যাচাই করুন", "আপনার সন্তানের ব্যক্তিগত বেতন হিসাব দেখতে নিবন্ধিত মোবাইল নম্বর দিয়ে যাচাই করুন। নিরাপত্তার জন্য কিছুক্ষণ পর আবার যাচাই করতে হতে পারে।");
+  $("hajBody").innerHTML = lockHtml("হাজিরা দেখতে যাচাই করুন", "আপনার সন্তানের নিজের হাজিরা দেখতে মোবাইল নম্বর যাচাই করুন। যাচাই হয়ে গেলে বেতন ও হাজিরা দুটোই এখানে দেখা যাবে।");
+  document.querySelectorAll("#goVerify").forEach(b => b.addEventListener("click", () => {
+    const v = $("verifyCard"); if (v) v.scrollIntoView({ behavior: "smooth", block: "center" });
+    const inp = $("vMob"); if (inp) setTimeout(() => inp.focus({ preventScroll: true }), 450);
+  }));
+  renderVerify();
 }
 
 function draw() {
@@ -173,7 +215,7 @@ function draw() {
       ${studentAvatarHtml(student, "pav")}
       <div class="tx">
         <h1>${esc(student.name)}</h1>
-        <p>পিতা: <b>${esc(student.father || "—")}</b></p>
+        <p>পিতা: <b id="whoFather">${esc(student.father || "—")}</b></p>
         <p>${esc(student.className || NAME_BY_CODE[code] || "")} • রোল: <b>${esc(bn(student.roll))}</b></p>
       </div>
     </section>
@@ -214,63 +256,79 @@ function draw() {
     <a class="btn-o block" style="margin-top:10px" href="class-${esc(code)}.html">🎓 শ্রেণির তালিকায় ফিরুন</a>
     <p class="upd">পরিচয় পরিবর্তন করতে <a href="identity.html?back=student-details.html">আপনার পরিচয়</a> পেজে যান।</p>`;
 
-  if (!verified) {
-    $("feeBody").innerHTML = lockHtml("বেতন খাতা দেখতে যাচাই করুন", "আপনার সন্তানের ব্যক্তিগত বেতন হিসাব দেখতে নিবন্ধিত মোবাইল নম্বর দিয়ে একবার যাচাই করুন। যাচাই হয়ে গেলে এই ডিভাইসে ১ মাস (৩০ দিন) আর যাচাই করতে হবে না।");
-    $("hajBody").innerHTML = lockHtml("হাজিরা দেখতে যাচাই করুন", "আপনার সন্তানের নিজের হাজিরা দেখতে একবার মোবাইল নম্বর যাচাই করুন। যাচাই হয়ে গেলে বেতন ও হাজিরা দুটোই এখানে দেখা যাবে।");
-    document.querySelectorAll("#goVerify").forEach(b => b.addEventListener("click", () => {
-      const v = $("verifyCard"); if (v) v.scrollIntoView({ behavior: "smooth", block: "center" });
-      const inp = $("vMob"); if (inp) setTimeout(() => inp.focus({ preventScroll: true }), 450);
-    }));
-    renderVerify();
-  }
+  if (!verified) lockSections();
 }
 
 function renderVerify() {
   const box = $("verifyCard");
   if (!box || verified) { if (box) box.innerHTML = ""; return; }
   box.innerHTML = `<section class="card gold" aria-label="যাচাই">
-      <h2>🔐 একবার যাচাই করুন</h2>
-      <p style="font-size:17px;line-height:1.7;color:var(--muted)">বেতন খাতা ও হাজিরা দেখতে শিক্ষার্থীর নাম ও নিবন্ধিত মোবাইল নম্বর দিন। একবার যাচাই হয়ে গেলে এই ডিভাইসে ১ মাস আর যাচাই লাগবে না।</p>
+      <h2>🔐 যাচাই করুন</h2>
+      <p style="font-size:17px;line-height:1.7;color:var(--muted)">বেতন খাতা ও হাজিরা দেখতে শিক্ষার্থীর নাম ও নিবন্ধিত মোবাইল নম্বর দিন। নিরাপত্তার জন্য কিছুক্ষণ পর আবার যাচাই করতে হতে পারে।</p>
       <div class="field"><label for="vName">শিক্ষার্থীর নাম</label><input id="vName" type="text" autocomplete="off" value="${esc(student.name || "")}"></div>
+      <div id="vHint"></div>
       <div class="field"><label for="vMob">অভিভাবকের নিবন্ধিত মোবাইল নম্বর</label><input id="vMob" type="tel" inputmode="numeric" autocomplete="off" placeholder="01XXXXXXXXX"></div>
       <button type="button" class="btn-p block" id="vGo">✅ যাচাই করুন</button>
       <div id="vMsg"></div>
     </section>`;
-  const go = () => {
+  let busy = false;
+  const go = async () => {
+    if (busy) return;
     const nameOk = normName($("vName").value) === normName(student.name);
-    const mobOk = !!norm($("vMob").value) && norm($("vMob").value) === norm(student.mobile);
-    if (nameOk && mobOk) {
+    const mob = norm($("vMob").value);
+    if (!nameOk || !mob) {
+      $("vMsg").innerHTML = '<div class="msg err" role="alert">❌ নাম বা মোবাইল নম্বর মেলেনি। নিবন্ধিত তথ্য সঠিকভাবে লিখুন।</div>';
+      return;
+    }
+    busy = true;
+    const btn = $("vGo");
+    btn.disabled = true;
+    const btnText = btn.textContent;
+    btn.textContent = "যাচাই হচ্ছে…";
+    $("vMsg").innerHTML = "";
+    try {
+      const r = await verifyFee(student, mob);
+      applyVerifiedStudent(r.student);
       markVerified(student);
       verified = true;
       box.innerHTML = '<div class="msg ok">✅ যাচাই সম্পন্ন হয়েছে। বেতন ও হাজিরা লোড হচ্ছে…</div>';
       setTimeout(() => { box.innerHTML = ""; }, 600);
       $("feeBody").innerHTML = info("⏳ বেতনের তথ্য লোড হচ্ছে…");
-      $("hajBody").innerHTML = hajPickerHtml();
-      loadFee(); loadHajira();
-    } else {
-      $("vMsg").innerHTML = '<div class="msg err" role="alert">❌ নাম বা মোবাইল নম্বর মেলেনি। নিবন্ধিত তথ্য সঠিকভাবে লিখুন।</div>';
-    }
+      $("hajBody").innerHTML = info("⏳ হাজিরার তথ্য লোড হচ্ছে…");
+      await loadFee(r);
+      if (verified) loadHajira();
+    } catch (e) {
+      console.error("Verify error:", e);
+      $("vMsg").innerHTML = (e && (e.status === 401 || e.status === 403))
+        ? '<div class="msg err" role="alert">❌ নাম বা মোবাইল নম্বর মেলেনি। নিবন্ধিত তথ্য সঠিকভাবে লিখুন।</div>'
+        : '<div class="msg err" role="alert">❌ যাচাই করা যায়নি। কিছুক্ষণ পর আবার চেষ্টা করুন।</div>';
+      btn.disabled = false;
+      btn.textContent = btnText;
+    } finally { busy = false; }
   };
   $("vGo").addEventListener("click", go);
   $("vMob").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); go(); } });
+  /* মোবাইলের ইঙ্গিত (017**********96) — না এলে কিছু দেখানো হয় না */
+  fetchMobileHint(idn.code, student.roll).then(h => {
+    const hb = $("vHint"); if (hb) hb.innerHTML = mobileHintHtml(h);
+  });
 }
 
-/* ---------- বেতন খাতা ---------- */
-async function loadFee() {
+/* ---------- বেতন খাতা (টোকেন দিয়ে সার্ভার থেকে; অফলাইনে শুধু আগের বকেয়া) ---------- */
+async function loadFee(preset) {
   const box = $("feeBody"); if (!box || !student) return;
-  let fees = null, cachedAt = 0;
+  let fees = null;
   try {
-    fees = await fetchFees(student);
-    saveFeeCache(student, fees);
+    const r = preset || await fetchVerifiedLedger(idn.code, String(student.roll));
+    applyVerifiedStudent(r.student);
+    fees = r.fees;
   } catch (e) {
     console.error("Fee loading error:", e);
-    const c = loadFeeCache(student);
-    if (c) { fees = c.fees; cachedAt = c.at; }
-  }
-  if (!fees) {
-    box.innerHTML = warn("বেতনের তথ্য আনা যায়নি। বকেয়া হিসাব দেখানো হচ্ছে না — ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।") +
+    if (e && (e.status === 401 || e.status === 403)) { handleVerifyExpired(); return; }
+    box.innerHTML = (offlineDueHtml(idn.code, String(student.roll)) ||
+      warn("বেতনের তথ্য আনা যায়নি। কিছুক্ষণ পর আবার চেষ্টা করুন।")) +
       '<button type="button" class="btn-o block" id="feeRetry">🔄 আবার চেষ্টা করুন</button>';
-    $("feeRetry").addEventListener("click", loadFee);
+    $("feeRetry").addEventListener("click", () => loadFee());
     return;
   }
   const L = computeLedger(student, fees);
@@ -280,7 +338,6 @@ async function loadFee() {
     return `<div class="mrow ${due ? "due" : "paid"}"><span class="mn">${esc(r.month)} ${bn(r.year)}<small>ধার্য ${money(r.expected)} • পরিশোধ ${money(r.paid)}</small></span><span class="md">${due ? "বকেয়া " + money(r.due) : "পরিশোধিত ✓"}</span></div>`;
   }).join("");
   box.innerHTML = `
-    ${cachedAt ? `<div class="msg warn" role="alert">📡 <b>ইন্টারনেট নেই — এটি আগে দেখা পুরোনো তথ্য।</b><br>সর্বশেষ আপডেট: ${esc(fmtDateTime(cachedAt))}</div>` : ""}
     <div class="sumBig">
       <h3>${esc(bn(L.year))} সালের হিসাব</h3>
       <div class="row3">
@@ -290,10 +347,10 @@ async function loadFee() {
       </div>
       ${L.totalDue <= 0 ? '<p class="allok">✅ কোনো বকেয়া নেই — আলহামদুলিল্লাহ</p>' : ""}
     </div>
-    ${L.totalDue > 0 && !cachedAt ? `<a class="btn-g block" style="margin-bottom:12px" href="${payUrl}">💳 বকেয়া বেতন পরিশোধ করুন</a>` : ""}
+    ${L.totalDue > 0 ? `<a class="btn-g block" style="margin-bottom:12px" href="${payUrl}">💳 বকেয়া বেতন পরিশোধ করুন</a>` : ""}
     ${rows || '<div class="msg info">এ বছরে এই শিক্ষার্থীর কোনো মাস এখনো প্রযোজ্য নয়।</div>'}
     <a class="btn-o block" style="margin-top:10px" href="fee.html?c=${encodeURIComponent(idn.code)}&roll=${encodeURIComponent(student.roll)}">🧾 সম্পূর্ণ বেতন খাতা ও ইতিহাস দেখুন</a>
-    <p class="upd">সর্বশেষ আপডেট: ${esc(cachedAt ? fmtDateTime(cachedAt) + " (পুরোনো তথ্য)" : fmtDateTime(Date.now()))}</p>`;
+    <p class="upd">সর্বশেষ আপডেট: ${esc(fmtDateTime(Date.now()))}</p>`;
 }
 
 /* ---------- ফলাফল ---------- */
@@ -422,7 +479,7 @@ async function loadMonth(cls, ym, onProgress) {
 }
 
 function loadHajira() {
-  const body = $("hajBody"); if (!body || !student) return;
+  const body = $("hajBody"); if (!body || !student || !verified) return;
   body.innerHTML = hajPickerHtml();
   const show = async () => {
     const box = $("hResult"); if (!box) return;

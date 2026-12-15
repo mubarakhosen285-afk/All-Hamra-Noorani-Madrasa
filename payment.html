@@ -62,9 +62,9 @@ setTimeout(function () {
 window.__ahnmBooted = true;
 import {
   NAME_BY_CODE, bn, esc, money, $, qs, wireBack, headerHtml, parseAmount, fmtDateTime,
-  loadStudents, cachedStudents, fetchFees, computeLedger, isVerified, loadPaySettings,
-  submitPaymentRequest, opApplicationsFor, studentCode
-} from "./app-core.js?v=20261213a";
+  fetchVerifiedLedger, hasFeeToken, computeLedger, isVerified, loadPaySettings,
+  submitPaymentRequest, opApplicationsFor
+} from "./app-core.js?v=20261215a";
 
 const code = qs("c"), roll = qs("roll");
 const clsName = NAME_BY_CODE[code] || "";
@@ -77,7 +77,7 @@ let student = null, due = 0, settings = null;
 
 if (!clsName || !roll) {
   main.innerHTML = `<div class="banner"><h1>বেতন পরিশোধের নিয়মাবলি</h1></div><div class="msg warn">কোন শিক্ষার্থীর বেতন পরিশোধ করবেন তা জানা যায়নি। প্রথমে হোম পেজ থেকে শ্রেণি বেছে শিক্ষার্থীর বেতন খাতা খুলুন।</div><a class="btn-p block" href="index.html#classes">📚 শ্রেণি বেছে নিন</a>`;
-} else if (!isVerified(code, roll)) {
+} else if (!isVerified(code, roll) || !hasFeeToken(code, roll)) {
   location.replace("class-" + code + ".html?open=" + encodeURIComponent(roll));
 } else {
   start();
@@ -85,7 +85,7 @@ if (!clsName || !roll) {
 
 function fail(text) {
   main.innerHTML = `<div class="banner"><h1>বেতন পরিশোধের নিয়মাবলি</h1></div>
-    <div class="msg err" role="alert">❌ ${esc(text)} ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।</div>
+    <div class="msg err" role="alert">❌ ${esc(text)} কিছুক্ষণ পর আবার চেষ্টা করুন।</div>
     <button class="btn-p block" type="button" id="retry">🔄 আবার চেষ্টা করুন</button>
     <a class="btn-o block" style="margin-top:10px" href="${feeHref}">← বেতন খাতায় ফিরুন</a>`;
   $("retry").addEventListener("click", start);
@@ -93,15 +93,23 @@ function fail(text) {
 
 async function start() {
   main.innerHTML = '<div class="msg info">⏳ লোড হচ্ছে…</div>';
-  let list = null;
-  try { list = await loadStudents(); } catch (e) { const c = cachedStudents(); if (c) list = c.list; }
-  if (!list) return fail("শিক্ষার্থীর তথ্য আনা যায়নি।");
-  student = list.find(s => String(s.roll) === String(roll) && studentCode(s) === code);
-  if (!student) { main.innerHTML = `<div class="msg warn">এই শিক্ষার্থীর তথ্য পাওয়া যায়নি।</div><a class="btn-p block" href="class-${code}.html">← শ্রেণির তালিকায় ফিরুন</a>`; return; }
-
-  /* বকেয়া সবসময় সর্বশেষ তথ্য থেকে — পুরোনো ক্যাশ থেকে নয় */
+  /* যাচাইকৃত শিক্ষার্থী (পিতার নামসহ) ও বকেয়া টোকেন দিয়ে সার্ভার থেকে আসে —
+     বকেয়া সবসময় সর্বশেষ তথ্য থেকে, পুরোনো ক্যাশ থেকে নয়।
+     টোকেনের মেয়াদ শেষ হলে আবার যাচাইয়ে পাঠানো হয়। */
   let fees;
-  try { fees = await fetchFees(student); } catch (e) { console.error(e); return fail("বেতনের বকেয়া জানা যায়নি।"); }
+  try {
+    const r = await fetchVerifiedLedger(code, roll);
+    student = r.student;
+    if (!student.className) student.className = clsName;
+    fees = r.fees;
+  } catch (e) {
+    console.error(e);
+    if (e && (e.status === 401 || e.status === 403)) {
+      location.replace("class-" + code + ".html?open=" + encodeURIComponent(roll));
+      return;
+    }
+    return fail("বেতনের বকেয়া জানা যায়নি।");
+  }
   due = computeLedger(student, fees).totalDue;
 
   try { settings = await loadPaySettings(true); } catch (e) { return fail("পেমেন্টের তথ্য (বিকাশ নম্বর) আনা যায়নি।"); }

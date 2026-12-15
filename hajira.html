@@ -115,8 +115,9 @@ setTimeout(function () {
 window.__ahnmBooted = true;
 import {
   CLASSES, CODE_BY_NAME, NAME_BY_CODE, bn, esc, norm, normName, $, wireBack, headerHtml, MONTHS,
-  db, ref, get, loadStudents, cachedStudents, getIdentity, isVerified, markVerified, studentCode, withTimeout
-} from "./app-core.js?v=20261213a";
+  db, ref, get, loadStudents, cachedStudents, getIdentity, isVerified, markVerified, studentCode, withTimeout,
+  verifyFee, fetchVerifiedLedger, hasFeeToken, fetchMobileHint, mobileHintHtml
+} from "./app-core.js?v=20261215a";
 
 $("hdr").innerHTML = headerHtml("হাজিরা খাতা", "index.html");
 wireBack($("stBack"), "index.html");
@@ -254,7 +255,7 @@ async function showChild() {
   const id = child.studentUid || child.__key || ("student:" + code + ":" + child.roll);
   let p = 0, a = 0, l = 0, wd = 0;
   const rows = days.map(ds => {
-    if (child.admissionDate && ds < child.admissionDate) return "";
+    if (child.admissionDate && ds < String(child.admissionDate).slice(0, 10)) return "";
     if (isHolidayDay(ds)) return `<div class="rw n"><div class="dt"><b>${fmtDate(ds)}</b><small>${weekday(ds)}</small></div><span class="bd none">🏖️ ${esc(holidayLabel(ds))}</span></div>`;
     wd++;
     const rec = (r.data[ds].records || {})[id];
@@ -283,36 +284,70 @@ function startChildView(s) {
   showChild();
 }
 
-/* পরিচয় সংরক্ষিত থাকলে: শিক্ষার্থী আগে থেকেই ঠিক করা; শুধু মোবাইল নম্বর (একবার) */
+/* পরিচয় সংরক্ষিত থাকলে: শিক্ষার্থী আগে থেকেই ঠিক করা; শুধু মোবাইল নম্বর যাচাই (সার্ভারে) */
 async function initIdentityMode(idn) {
   const code = CODE_BY_NAME[idn.className] || "";
   cTop.innerHTML = `<div class="who"><span class="ic">${esc((idn.studentName || "ছ").trim()[0] || "ছ")}</span><div><b>${esc(idn.studentName || "")}</b><span>${esc(idn.className || "")} • রোল ${esc(bn(idn.studentRoll || ""))}</span></div></div>`;
   cBody.innerHTML = info("⏳ শিক্ষার্থীর তথ্য লোড হচ্ছে…");
   let list = null;
-  let usedCacheSeed = false;
-  { const c0 = cachedStudents(); if (c0 && c0.list.length) { list = c0.list; usedCacheSeed = true; } } /* ক্যাশ থাকলে যাচাইয়ের ফরম তাৎক্ষণিক */
+  { const c0 = cachedStudents(); if (c0 && c0.list.length) list = c0.list; } /* ক্যাশ থাকলে যাচাইয়ের ফরম তাৎক্ষণিক */
   if (!list) { try { list = await loadStudents(); } catch (e) { const c = cachedStudents(); if (c) list = c.list; } }
-  if (!list) { cBody.innerHTML = warn("শিক্ষার্থীর তথ্য আনা যায়নি। ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।") + '<button type="button" class="btn-o block" id="idRetry">🔄 আবার চেষ্টা করুন</button>'; $("idRetry").addEventListener("click", () => initIdentityMode(idn)); return; }
+  if (!list) { cBody.innerHTML = warn("শিক্ষার্থীর তথ্য আনা যায়নি। কিছুক্ষণ পর আবার চেষ্টা করুন।") + '<button type="button" class="btn-o block" id="idRetry">🔄 আবার চেষ্টা করুন</button>'; $("idRetry").addEventListener("click", () => initIdentityMode(idn)); return; }
   const s = list.find(x => studentCode(x) === code && String(x.roll) === String(idn.studentRoll));
   if (!s) { cBody.innerHTML = warn("আপনার নির্বাচিত শিক্ষার্থীর বর্তমান তথ্য পাওয়া যায়নি।") + '<a class="btn-o block" href="identity.html?back=hajira.html">✏️ পরিচয় পরিবর্তন করুন</a>'; return; }
-  if (isVerified(code, String(s.roll))) { startChildView(s); chg(); return; }
-  cBody.innerHTML = `<p style="margin:0 0 10px;font-size:17px">নিরাপত্তার জন্য একবার <b>${esc(s.name)}</b>-এর নিবন্ধিত মোবাইল নম্বর দিন।</p>
+
+  /* আগের যাচাই ও বৈধ টোকেন থাকলে টোকেন দিয়েই যাচাইকৃত তথ্য (ভর্তির তারিখ/পরিচয়-চাবিসহ) আনা হয় */
+  if (isVerified(code, String(s.roll)) && hasFeeToken(code, String(s.roll))) {
+    try {
+      const r = await fetchVerifiedLedger(code, String(s.roll));
+      markVerified(r.student);
+      startChildView(r.student); chg(); return;
+    } catch (e) {
+      if (!(e && (e.status === 401 || e.status === 403))) {
+        console.error("Verified load error:", e);
+        cBody.innerHTML = warn("শিক্ষার্থীর তথ্য আনা যায়নি। কিছুক্ষণ পর আবার চেষ্টা করুন।") + '<button type="button" class="btn-o block" id="idRetry">🔄 আবার চেষ্টা করুন</button>';
+        $("idRetry").addEventListener("click", () => initIdentityMode(idn));
+        chg(); return;
+      }
+      /* টোকেনের মেয়াদ শেষ — নিচে আবার মোবাইল নম্বর চাওয়া হবে */
+    }
+  }
+
+  cBody.innerHTML = `<p style="margin:0 0 10px;font-size:17px">নিরাপত্তার জন্য <b>${esc(s.name)}</b>-এর নিবন্ধিত মোবাইল নম্বর দিন।</p>
+    <div id="cHint"></div>
     <div class="field" style="margin:0 0 12px"><label for="cMob">নিবন্ধিত মোবাইল নম্বর</label><input id="cMob" type="tel" inputmode="numeric" autocomplete="off" placeholder="01XXXXXXXXX"></div>
     <button type="button" class="btn-p block" id="cVer">✅ যাচাই করুন</button><div id="cVerMsg"></div>`;
   chg();
-  const go = () => {
-    if (norm($("cMob").value) && norm($("cMob").value) === norm(s.mobile)) { markVerified(s); startChildView(s); chg(); }
-    else $("cVerMsg").innerHTML = '<div class="msg err">❌ মোবাইল নম্বর মেলেনি। শিক্ষার্থীর নিবন্ধিত নম্বরটি সঠিকভাবে লিখুন।</div>';
+  let busy = false;
+  const go = async () => {
+    if (busy) return;
+    const mob = norm($("cMob").value);
+    if (!mob) { $("cVerMsg").innerHTML = '<div class="msg err">❌ মোবাইল নম্বর মেলেনি। শিক্ষার্থীর নিবন্ধিত নম্বরটি সঠিকভাবে লিখুন।</div>'; return; }
+    busy = true;
+    const btn = $("cVer");
+    btn.disabled = true;
+    const btnText = btn.textContent;
+    btn.textContent = "যাচাই হচ্ছে…";
+    $("cVerMsg").innerHTML = "";
+    try {
+      const r = await verifyFee(s, mob);
+      markVerified(r.student);
+      startChildView(r.student); chg();
+    } catch (e) {
+      console.error("Verify error:", e);
+      $("cVerMsg").innerHTML = (e && (e.status === 401 || e.status === 403))
+        ? '<div class="msg err">❌ মোবাইল নম্বর মেলেনি। শিক্ষার্থীর নিবন্ধিত নম্বরটি সঠিকভাবে লিখুন।</div>'
+        : '<div class="msg err">❌ যাচাই করা যায়নি। কিছুক্ষণ পর আবার চেষ্টা করুন।</div>';
+      btn.disabled = false;
+      btn.textContent = btnText;
+    } finally { busy = false; }
   };
-  if (usedCacheSeed) {
-    /* ক্যাশের তথ্য পুরোনো হতে পারে — নতুন তালিকা এলে মোবাইল নম্বর বদলে থাকলে ফরমটি আবার সাজানো হবে */
-    loadStudents().then(l => {
-      const s2 = l.find(x => studentCode(x) === code && String(x.roll) === String(idn.studentRoll));
-      if (s2 && !child && norm(s2.mobile) !== norm(s.mobile)) initIdentityMode(idn);
-    }).catch(() => {});
-  }
   $("cVer").addEventListener("click", go);
   $("cMob").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); go(); } });
+  /* মোবাইলের ইঙ্গিত (017**********96) — না এলে কিছু দেখানো হয় না */
+  fetchMobileHint(code, s.roll).then(h => {
+    const hb = $("cHint"); if (hb) hb.innerHTML = mobileHintHtml(h);
+  });
 }
 function chg() {
   if (document.getElementById("chgLink")) return;
@@ -328,17 +363,44 @@ function initManualMode() {
       <div class="field"><label for="mName">শিক্ষার্থীর নাম</label><input id="mName" type="text" autocomplete="off" placeholder="নিবন্ধিত নাম"></div>
       <div class="field"><label for="mMob">অভিভাবকের মোবাইল</label><input id="mMob" type="tel" inputmode="numeric" autocomplete="off" placeholder="01XXXXXXXXX"></div>
       <button type="button" class="btn-g block" id="mVer">যাচাই করুন</button><div id="mMsg"></div></div></details>`;
+  let mBusy = false;
   $("mVer").addEventListener("click", async () => {
+    if (mBusy) return;
     const cls = $("mCls").value, name = normName($("mName").value), mob = norm($("mMob").value), box = $("mMsg");
     if (!cls || !name || !mob) { box.innerHTML = warn("শ্রেণি, নাম ও মোবাইল নম্বর — তিনটিই দিন।"); return; }
-    box.innerHTML = info("⏳ যাচাই হচ্ছে…");
-    let list = null;
-    try { list = await loadStudents(); } catch (e) { const c = cachedStudents(); if (c) list = c.list; }
-    if (!list) { box.innerHTML = warn("যাচাই করা যায়নি। ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।"); return; }
-    const s = list.find(x => studentCode(x) === cls && normName(x.name) === name && norm(x.mobile) === mob);
-    if (!s) { box.innerHTML = '<div class="msg err">নির্বাচিত শ্রেণিতে এই নাম ও মোবাইল নম্বরে কোনো শিক্ষার্থী পাওয়া যায়নি।</div>'; return; }
-    markVerified(s);
-    cTop.innerHTML = ""; startChildView(s);
+    mBusy = true;
+    const btn = $("mVer");
+    btn.disabled = true;
+    const btnText = btn.textContent;
+    btn.textContent = "যাচাই হচ্ছে…";
+    try {
+      box.innerHTML = info("⏳ যাচাই হচ্ছে…");
+      let list = null;
+      try { list = await loadStudents(); } catch (e) { const c = cachedStudents(); if (c) list = c.list; }
+      if (!list) { box.innerHTML = warn("যাচাই করা যায়নি। কিছুক্ষণ পর আবার চেষ্টা করুন।"); return; }
+      /* পাবলিক তালিকা থেকে নাম মিলিয়ে রোল বের করা হয়; মোবাইল যাচাই সার্ভারে।
+         একই শ্রেণিতে একই নামের একাধিক শিক্ষার্থী থাকলে একে একে যাচাই করা হয়। */
+      const candidates = list.filter(x => studentCode(x) === cls && normName(x.name) === name);
+      if (!candidates.length) { box.innerHTML = '<div class="msg err">নির্বাচিত শ্রেণিতে এই নাম ও মোবাইল নম্বরে কোনো শিক্ষার্থী পাওয়া যায়নি।</div>'; return; }
+      for (const cand of candidates) {
+        try {
+          const r = await verifyFee(cand, mob);
+          markVerified(r.student);
+          cTop.innerHTML = ""; startChildView(r.student);
+          return;
+        } catch (e) {
+          if (e && (e.status === 401 || e.status === 403)) continue;
+          console.error("Verify error:", e);
+          box.innerHTML = '<div class="msg err">❌ যাচাই করা যায়নি। কিছুক্ষণ পর আবার চেষ্টা করুন।</div>';
+          return;
+        }
+      }
+      box.innerHTML = '<div class="msg err">নির্বাচিত শ্রেণিতে এই নাম ও মোবাইল নম্বরে কোনো শিক্ষার্থী পাওয়া যায়নি।</div>';
+    } finally {
+      mBusy = false;
+      btn.disabled = false;
+      btn.textContent = btnText;
+    }
   });
 }
 

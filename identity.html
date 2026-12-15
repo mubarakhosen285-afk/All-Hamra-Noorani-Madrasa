@@ -94,7 +94,7 @@ import {
   CLASSES, NAME_BY_CODE, CODE_BY_NAME, bn, esc, $, qs, wireBack, headerHtml, studentAvatarHtml,
   loadStudents, cachedStudents, getIdentity, saveIdentityLocal, clearIdentityLocal, pushVisit, newToken,
   ID_SKIP, clearVerified
-} from "./app-core.js?v=20261213a";
+} from "./app-core.js?v=20261215a";
 
 $("hdr").innerHTML = headerHtml("আপনার পরিচয়", "index.html");
 $("yr").textContent = bn(new Date().getFullYear());
@@ -253,7 +253,7 @@ function showForm(isChange) {
     const list = await ensureStudents();
     if (!list) {
       hint.textContent = "";
-      box.innerHTML = `<div class="loadErr"><div class="msg err">শিক্ষার্থীর তালিকা আনা যায়নি। ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।</div><button class="btn-o block" type="button" id="retry">🔄 আবার চেষ্টা করুন</button></div>`;
+      box.innerHTML = `<div class="loadErr"><div class="msg err">শিক্ষার্থীর তালিকা আনা যায়নি। কিছুক্ষণ পর আবার চেষ্টা করুন।</div><button class="btn-o block" type="button" id="retry">🔄 আবার চেষ্টা করুন</button></div>`;
       $s("retry").addEventListener("click", drawStudents);
       return;
     }
@@ -288,7 +288,7 @@ function showForm(isChange) {
       className: st.cls,
       studentName: st.student.name || "",
       studentRoll: st.student.roll || "",
-      photo: st.student.photo || st.student.image || st.student.photoUrl || st.student.imageUrl || st.student.profileImage || st.student.studentImage || "",
+      photo: st.student.photo || "",
       createdAt: Date.now(),
       date: new Date().toISOString(),
       editToken: newToken()

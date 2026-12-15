@@ -101,9 +101,9 @@ setTimeout(function () {
 window.__ahnmBooted = true;
 import {
   NAME_BY_CODE, bn, esc, money, $, qs, wireBack, headerHtml, studentAvatarHtml, fmtDateTime,
-  loadStudents, cachedStudents, fetchFees, saveFeeCache, loadFeeCache, computeLedger, feeHistory, feeEntryDate,
-  isVerified, loadPaySettings, opApplicationsFor, opSyncApplications, opStatusText, studentCode
-} from "./app-core.js?v=20261213a";
+  fetchVerifiedLedger, hasFeeToken, computeLedger, feeHistory, feeEntryDate, offlineDueHtml,
+  isVerified, loadPaySettings, opApplicationsFor, opSyncApplications, opStatusText
+} from "./app-core.js?v=20261215a";
 
 const code = qs("c"), roll = qs("roll");
 const clsName = NAME_BY_CODE[code] || "";
@@ -114,11 +114,15 @@ $("yr").textContent = bn(new Date().getFullYear());
 wireBack($("stBack"), classHref);
 const main = $("main");
 
-/* ---- প্রবেশ-শর্ত: শ্রেণি ও রোল থাকতে হবে, আর এই ডিভাইসে গত ১ মাসের মধ্যে যাচাই সম্পন্ন হতে হবে ---- */
+/* ---- প্রবেশ-শর্ত: শ্রেণি ও রোল থাকতে হবে, যাচাই সম্পন্ন হতে হবে এবং বৈধ টোকেন থাকতে হবে ---- */
 if (!clsName || !roll) {
   main.innerHTML = `<h1 class="page-title">বেতন খাতা</h1><div class="msg warn">কোন শিক্ষার্থীর বেতন খাতা দেখবেন তা জানা যায়নি। প্রথমে হোম পেজ থেকে শ্রেণি বেছে শিক্ষার্থীর নামে চাপ দিন।</div><a class="btn-p block" href="index.html#classes">📚 শ্রেণি বেছে নিন</a>`;
 } else if (!isVerified(code, roll)) {
   location.replace("class-" + code + ".html?open=" + encodeURIComponent(roll));
+} else if (!hasFeeToken(code, roll)) {
+  /* টোকেন না থাকলেও আগের বকেয়া থাকলে অফলাইনে সেটাই দেখানো হয় */
+  if (offlineDueHtml(code, roll)) showOffline();
+  else location.replace("class-" + code + ".html?open=" + encodeURIComponent(roll));
 } else {
   start();
 }
@@ -127,34 +131,37 @@ let student = null;
 
 async function start() {
   main.innerHTML = '<div class="msg info">⏳ বেতন খাতা লোড হচ্ছে…</div>';
-  /* শিক্ষার্থীর তথ্য */
-  let list = null;
-  try { list = await loadStudents(); }
-  catch (e) { const c = cachedStudents(); if (c) list = c.list; }
-  if (!list) return fail("শিক্ষার্থীর তথ্য আনা যায়নি।");
-  student = list.find(s => String(s.roll) === String(roll) && studentCode(s) === code);
-  if (!student) {
-    main.innerHTML = `<h1 class="page-title">বেতন খাতা</h1><div class="msg warn">এই শিক্ষার্থীর তথ্য পাওয়া যায়নি।</div><a class="btn-p block" href="${classHref}">← শ্রেণির তালিকায় ফিরুন</a>`;
-    return;
-  }
-
-  /* বেতনের তথ্য — ব্যর্থ হলে সব মাস বকেয়া দেখানো হবে না (B1) */
-  let fees = null, cachedAt = 0;
+  /* যাচাইকৃত শিক্ষার্থী (পিতার নামসহ) ও বেতনের তথ্য টোকেন দিয়ে সার্ভার থেকে আসে।
+     ব্যর্থ হলে সব মাস বকেয়া দেখানো হবে না (B1); টোকেনের মেয়াদ শেষ হলে আবার যাচাইয়ে পাঠানো হয়। */
+  let fees = null;
   try {
-    fees = await fetchFees(student);
-    saveFeeCache(student, fees);
+    const r = await fetchVerifiedLedger(code, roll);
+    student = r.student;
+    if (!student.className) student.className = clsName;
+    fees = r.fees;
   } catch (e) {
     console.error("Fee loading error:", e);
-    const c = loadFeeCache(student);
-    if (c) { fees = c.fees; cachedAt = c.at; }
+    if (e && (e.status === 401 || e.status === 403)) {
+      location.replace("class-" + code + ".html?open=" + encodeURIComponent(roll));
+      return;
+    }
+    if (offlineDueHtml(code, roll)) { showOffline(); return; }
+    return fail("বেতনের তথ্য আনা যায়নি।");
   }
-  if (!fees) return fail("বেতনের তথ্য আনা যায়নি।");
-  draw(fees, cachedAt);
+  draw(fees);
+}
+
+/* অফলাইনে শুধু আগের বকেয়া ও তারিখ — পুরো খাতা নয় */
+function showOffline() {
+  main.innerHTML = `<h1 class="page-title">বেতন খাতা</h1>` + offlineDueHtml(code, roll) +
+    `<button class="btn-p block" type="button" id="retry" style="margin-top:10px">🔄 আবার চেষ্টা করুন</button>
+     <a class="btn-o block" style="margin-top:10px" href="${classHref}">← শ্রেণির তালিকায় ফিরুন</a>`;
+  $("retry").addEventListener("click", start);
 }
 
 function fail(text) {
   main.innerHTML = `<h1 class="page-title">বেতন খাতা</h1>
-    <div class="msg err" role="alert">❌ ${esc(text)} ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।<br>এই অবস্থায় বেতনের কোনো হিসাব দেখানো হচ্ছে না।</div>
+    <div class="msg err" role="alert">❌ ${esc(text)} কিছুক্ষণ পর আবার চেষ্টা করুন।<br>এই অবস্থায় বেতনের কোনো হিসাব দেখানো হচ্ছে না।</div>
     <button class="btn-p block" type="button" id="retry">🔄 আবার চেষ্টা করুন</button>
     <a class="btn-o block" style="margin-top:10px" href="${classHref}">← শ্রেণির তালিকায় ফিরুন</a>`;
   $("retry").addEventListener("click", start);
@@ -163,7 +170,7 @@ function fail(text) {
 let filter = "all";
 let payEnabled = null;   /* null = অজানা, true/false = সেটিং অনুযায়ী */
 
-function draw(fees, cachedAt) {
+function draw(fees) {
   const L = computeLedger(student, fees);
   const hist = feeHistory(fees);
   const payUrl = "payment.html?c=" + encodeURIComponent(code) + "&roll=" + encodeURIComponent(roll);
@@ -194,8 +201,6 @@ function draw(fees, cachedAt) {
         <p>${esc(student.className || clsName)} • রোল: <b>${esc(bn(student.roll))}</b></p>
       </div>
     </section>
-
-    ${cachedAt ? `<div class="msg warn" role="alert">📡 <b>ইন্টারনেট নেই — এটি আগে দেখা পুরোনো তথ্য।</b><br>সর্বশেষ আপডেট: ${esc(fmtDateTime(cachedAt))}<br>সঠিক হিসাব দেখতে ইন্টারনেট চালু করে আবার চেষ্টা করুন।<button class="btn-o block sm" style="margin-top:10px" type="button" id="retry">🔄 আবার চেষ্টা করুন</button></div>` : ""}
 
     <div id="pendBox"></div>
 
@@ -231,10 +236,8 @@ function draw(fees, cachedAt) {
       <div class="in" id="appsBox"><p style="margin:10px 0 0">লোড হচ্ছে…</p></div>
     </details>
 
-    <p class="upd">হিসাব: ${esc(L.rows[0] ? L.rows[0].month : "")} থেকে ${esc(L.rows[L.rows.length - 1] ? L.rows[L.rows.length - 1].month : "")} ${bn(L.year)} পর্যন্ত।<br>সর্বশেষ আপডেট: ${esc(cachedAt ? fmtDateTime(cachedAt) + " (পুরোনো তথ্য)" : nowTxt)}</p>
+    <p class="upd">হিসাব: ${esc(L.rows[0] ? L.rows[0].month : "")} থেকে ${esc(L.rows[L.rows.length - 1] ? L.rows[L.rows.length - 1].month : "")} ${bn(L.year)} পর্যন্ত।<br>সর্বশেষ আপডেট: ${esc(nowTxt)}</p>
     <a class="btn-o block" href="${classHref}">← শ্রেণির তালিকায় ফিরুন</a>`;
-
-  const r = $("retry"); if (r) r.addEventListener("click", start);
 
   /* মাস ফিল্টার */
   const applyFilter = () => {
@@ -253,14 +256,13 @@ function draw(fees, cachedAt) {
   const payBox = $("payBox");
   const drawPay = () => {
     if (L.totalDue <= 0) { payBox.innerHTML = ""; return; }
-    if (cachedAt) { payBox.innerHTML = '<div class="msg warn">পেমেন্ট করতে আগে ইন্টারনেট চালু করে বেতন খাতা নতুন করে খুলুন।</div>'; return; }
     if (payEnabled === false) {
       payBox.innerHTML = '<div class="msg info">অনলাইন পেমেন্ট এখন চালু নেই। অনুগ্রহ করে মাদ্রাসায় সরাসরি বেতন পরিশোধ করুন।</div>'; return;
     }
     payBox.innerHTML = `<a class="btn-g block" href="${payUrl}">💳 বকেয়া বেতন পরিশোধ করুন</a>`;
   };
   drawPay();
-  if (!cachedAt && L.totalDue > 0) {
+  if (L.totalDue > 0) {
     loadPaySettings().then(s => { payEnabled = !!(s && s.enabled === true && s.bkashNumber); drawPay(); }).catch(() => {});
   }
 

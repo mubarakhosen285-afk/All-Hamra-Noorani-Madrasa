@@ -1,12 +1,13 @@
 /* =====================================================================
    class-page.js — চারটি শ্রেণির পেজের (class-c0..c3.html) অভিন্ন কোড
    প্রবাহ: শিক্ষার্থী তালিকা → শিক্ষার্থীতে চাপ → নাম ও মোবাইল যাচাই → fee.html (বেতন খাতা)
-   ডেটা: madrasaData/student:* (শুধু পড়া)। কিছু লেখে না।
+   ডেটা: Worker থেকে পাবলিক তালিকা (নাম/রোল/শ্রেণি/ছবি); যাচাই সার্ভারে হয়।
    ===================================================================== */
 import {
-  bn, esc, norm, normName, money, $, qs, wireBack, studentAvatarHtml, NAME_BY_CODE,
-  loadStudents, cachedStudents, studentCode, markVerified, isVerified
-} from "./app-core.js?v=20261213a";
+  bn, esc, norm, normName, $, qs, wireBack, studentAvatarHtml, NAME_BY_CODE,
+  loadStudents, cachedStudents, markVerified, isVerified, verifyFee, hasFeeToken,
+  fetchMobileHint, mobileHintHtml
+} from "./app-core.js?v=20261215a";
 
 window.__ahnmBooted = true; /* মডিউল গ্রাফ সফলভাবে লোড হয়েছে */
 
@@ -42,7 +43,7 @@ async function load() {
     students = all.filter(s => String(s.className || "").trim() === CLASS_NAME);
     usingCache = false;
   } catch (e) {
-    console.error("Firebase loading error:", e);
+    console.error("Student list loading error:", e);
     if (students.length) {
       /* ক্যাশের তালিকা ইতিমধ্যে দেখানো হয়েছে — নিচের সাধারণ ধাপে (গণনা/রেন্ডার) চলবে */
     } else {
@@ -52,7 +53,7 @@ async function load() {
         usingCache = true;
       } else {
       $("studentCount").textContent = "—";
-      box.innerHTML = '<div class="msg err">❌ শিক্ষার্থীর তথ্য এখন লোড করা যাচ্ছে না। ইন্টারনেট সংযোগ পরীক্ষা করুন।</div>' +
+      box.innerHTML = '<div class="msg err">❌ শিক্ষার্থীর তালিকা এখন লোড করা যাচ্ছে না। কিছুক্ষণ পর আবার চেষ্টা করুন।</div>' +
         '<button type="button" class="btn-p block" id="retry">🔄 আবার চেষ্টা করুন</button>';
         $("retry").addEventListener("click", load);
         return;
@@ -87,34 +88,35 @@ $("studentList").addEventListener("click", e => {
 $("studentSearch").addEventListener("input", render);
 
 /* ---------- মোডাল ---------- */
-function maskMobile(m) {
-  const d = norm(m);
-  return d.length >= 7 ? d.slice(0, 3) + "*".repeat(d.length - 5) + d.slice(-2) : "";
-}
-
 function openStudent(roll) {
   if (window.AhnmIdentity && !window.AhnmIdentity.ensure()) return;
   const s = students.find(x => String(x.roll || "") === String(roll || ""));
   if (!s) return;
   selected = s;
   $("mTitle").textContent = s.name;
-  const masked = maskMobile(s.mobile);
+  /* যাচাইয়ের আগে শুধু পাবলিক তথ্য (নাম/রোল/শ্রেণি/ছবি) দেখানো হয় */
   $("mProfile").innerHTML =
     `<div class="prof">${studentAvatarHtml(s, "pav")}<div class="ptx"><h3>${esc(s.name)}</h3>` +
-    `<div class="tags"><span class="tag">রোল: ${esc(bn(s.roll))}</span><span class="tag">${esc(s.className || CLASS_NAME)}</span>` +
-    (s.monthlyFee ? `<span class="tag">মাসিক বেতন: ${money(s.monthlyFee)}</span>` : "") + `</div>` +
-    (s.father ? `<p class="fa">পিতা: <b>${esc(s.father)}</b></p>` : "") + `</div></div>`;
+    `<div class="tags"><span class="tag">রোল: ${esc(bn(s.roll))}</span><span class="tag">${esc(s.className || CLASS_NAME)}</span></div>` +
+    `</div></div>`;
 
-  const done = isVerified(CODE, String(s.roll));
+  /* আগের যাচাই মনে থাকলেও বৈধ টোকেন না থাকলে আবার মোবাইল নম্বর চাওয়া হয় */
+  const done = isVerified(CODE, String(s.roll)) && hasFeeToken(CODE, String(s.roll));
   $("vForm").hidden = done;
   $("vDone").hidden = !done;
   $("vMsg").textContent = ""; $("vMsg").className = "msg";
   $("vName").value = s.name || "";
   $("vMobile").value = "";
-  $("vHint").innerHTML = masked
-    ? `<div>📱 নিবন্ধিত মোবাইল: <b>${esc(bn(masked))}</b></div><div class="hn">এই নম্বরটি পুরো লিখে যাচাই করুন।</div>`
-    : "";
-  $("vHint").hidden = !masked;
+  /* মোবাইলের ইঙ্গিত (017**********96) — না এলে কিছু দেখানো হয় না */
+  const hintBox = $("vHint");
+  if (hintBox) {
+    hintBox.innerHTML = "";
+    if (!done) fetchMobileHint(CODE, s.roll).then(h => {
+      if (selected === s) hintBox.innerHTML = mobileHintHtml(h);
+    });
+  }
+  $("vVerify").disabled = false;
+  $("vVerify").textContent = "✅ যাচাই করুন";
   $("vGo").href = feeUrl(s);
 
   const m = $("studentModal");
@@ -137,21 +139,38 @@ document.addEventListener("keydown", e => { if (e.key === "Escape" && $("student
 function feeUrl(s) { return "fee.html?c=" + encodeURIComponent(CODE) + "&roll=" + encodeURIComponent(String(s.roll)); }
 
 /* ---------- যাচাই → fee.html ---------- */
-function verify() {
-  const s = selected; if (!s) return;
+let verifying = false;
+async function verify() {
+  const s = selected; if (!s || verifying) return;
   const msg = $("vMsg");
   const name = normName($("vName").value), mobile = norm($("vMobile").value);
   if (!name || !mobile) { msg.className = "msg err"; msg.textContent = "ছাত্রের নাম ও মোবাইল নম্বর দুটিই দিন।"; return; }
-  if (name !== normName(s.name) || mobile !== norm(s.mobile)) {
+  if (name !== normName(s.name)) {
     msg.className = "msg err";
     msg.textContent = "❌ তথ্য মিলেনি। শিক্ষার্থীর নিবন্ধিত নাম ও মোবাইল নম্বর সঠিকভাবে দিন।";
     return;
   }
-  markVerified(Object.assign({}, s, { className: s.className || CLASS_NAME }));
-  msg.className = "msg ok";
-  msg.textContent = "✅ পরিচয় যাচাই সফল। বেতন খাতা খোলা হচ্ছে…";
-  $("vVerify").disabled = true;
-  location.href = feeUrl(s);
+  verifying = true;
+  const btn = $("vVerify");
+  btn.disabled = true;
+  const btnText = btn.textContent;
+  btn.textContent = "যাচাই হচ্ছে…";
+  msg.className = "msg"; msg.textContent = "";
+  try {
+    const r = await verifyFee(Object.assign({}, s, { className: s.className || CLASS_NAME }), mobile);
+    markVerified(r.student);
+    msg.className = "msg ok";
+    msg.textContent = "✅ পরিচয় যাচাই সফল। বেতন খাতা খোলা হচ্ছে…";
+    location.href = feeUrl(s);
+  } catch (e) {
+    console.error("Verify error:", e);
+    msg.className = "msg err";
+    msg.textContent = (e && (e.status === 401 || e.status === 403))
+      ? "❌ তথ্য মিলেনি। শিক্ষার্থীর নিবন্ধিত নাম ও মোবাইল নম্বর সঠিকভাবে দিন।"
+      : "❌ যাচাই করা যায়নি। কিছুক্ষণ পর আবার চেষ্টা করুন।";
+    btn.disabled = false;
+    btn.textContent = btnText;
+  } finally { verifying = false; }
 }
 $("vVerify").addEventListener("click", verify);
 $("vMobile").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); verify(); } });

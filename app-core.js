@@ -1,12 +1,11 @@
 /* =====================================================================
    app-core.js — নতুন পেজগুলোর (identity / fee / payment / hajira / ক্লাস) সাধারণ কোড
-   - আগের পেজগুলোর হুবহু একই Firebase কনফিগ, একই ডেটা-পাথ ও একই হিসাবের নিয়ম।
-   - Firebase-এর কোনো কাঠামো বা ডেটার নাম বদলানো হয়নি।
+   - শিক্ষার্থীর পাবলিক তালিকা ও যাচাইকৃত বেতন তথ্য Worker থেকে আসে;
+     ব্রাউজার সরাসরি ব্যক্তিগত শিক্ষার্থী-রেকর্ড পড়ে না।
+   - বাকি Firebase কনফিগ, ডেটা-পাথ ও হিসাবের নিয়ম আগের মতোই।
    ===================================================================== */
 import { initializeApp, getApps, getApp } from "./firebase-bundle.js";
-import {
-  getDatabase, ref, get, query, orderByKey, startAt, endAt, push, set
-} from "./firebase-bundle.js";
+import { getDatabase, ref, get, push, set } from "./firebase-bundle.js";
 
 export { ref, get, push, set };
 
@@ -21,6 +20,9 @@ const firebaseConfig = {
 };
 
 export const db = getDatabase(getApps().length ? getApp() : initializeApp(firebaseConfig));
+
+/* Worker-এর ঠিকানা — chat-config.js-এর একই URL */
+export const WORKER_BASE = "https://al-hamra-ai-chatbot.mubarakhosen285.workers.dev";
 
 /* ---------- শ্রেণি ---------- */
 export const CLASSES = [
@@ -43,7 +45,7 @@ export const normName = s => String(s ?? "").trim().replace(/\s+/g, " ").toLower
 export const money = n => "৳" + bn(Number(n || 0).toLocaleString("en-US"));
 export const parseAmount = v => { const t = toEn(String(v || "")).replace(/[^0-9]/g, ""); return t ? parseInt(t, 10) : NaN; };
 export const initial = name => (String(name || "ছ").trim()[0] || "ছ").toUpperCase();
-export const getPhoto = s => s.photo || s.image || s.photoUrl || s.imageUrl || s.profileImage || s.studentImage || "";
+export const getPhoto = s => (s && s.photo) || "";
 
 export function fmtDateTime(ts) {
   const d = new Date(Number(ts));
@@ -58,54 +60,90 @@ export function withTimeout(promise, ms = 6000) {
   return Promise.race([promise, new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), ms))]);
 }
 
-/* ---------- শিক্ষার্থী ---------- */
-export function studentCode(s) { return CODE_BY_NAME[String(s.className || "").trim()] || ""; }
-export function studentKey(s) { return "student:" + (studentCode(s) || "legacy") + ":" + String(s.roll || ""); }
+/* ---------- শিক্ষার্থী (শুধু পাবলিক তথ্য) ---------- */
+export function studentCode(s) { return CODE_BY_NAME[String((s && s.className) || "").trim()] || ""; }
+export function studentKey(s) { return "student:" + (studentCode(s) || "legacy") + ":" + String((s && s.roll) || ""); }
 
-function parseStudentValue(v, key) {
-  try {
-    const x = typeof v === "string" ? JSON.parse(v) : v;
-    if (!x || !x.name) return null;
-    if (key) x.__key = key;           /* হাজিরার পরিচয়-চাবির জন্য (student:<শ্রেণি>:<রোল>) */
-    return x;
-  } catch (e) { return null; }
+const PUBLIC_CACHE_KEY = "ahnm_public_students_cache_v1";
+const LEGACY_PRIVATE_KEYS = ["ahnm_students_cache_v2", "alHamraMadrasaFirebaseCache_v1"];
+const LEGACY_FEE_CACHE_PREFIX = "ahnm_fee_cache_v1:";
+
+/* আগের সংস্করণের ক্যাশে ব্যক্তিগত তথ্য থাকতে পারে — পেলেই মুছে ফেলা হয় */
+export function purgeLegacyPrivateCache() {
+  const stores = [];
+  try { stores.push(localStorage); } catch (e) {}
+  try { stores.push(sessionStorage); } catch (e) {}
+  for (const store of stores) {
+    try {
+      for (let i = store.length - 1; i >= 0; i--) {
+        const k = store.key(i);
+        if (k && (LEGACY_PRIVATE_KEYS.includes(k) || k.startsWith(LEGACY_FEE_CACHE_PREFIX))) store.removeItem(k);
+      }
+    } catch (e) {}
+  }
+}
+purgeLegacyPrivateCache();
+
+/* পাবলিক তালিকায় শুধু এই চারটি ফিল্ডই থাকবে (নাম, রোল, শ্রেণি, ছবি) */
+function sanitizePublicStudent(x) {
+  if (!x || typeof x !== "object" || !x.name) return null;
+  return {
+    name: String(x.name),
+    roll: (typeof x.roll === "string" || typeof x.roll === "number") ? x.roll : String(x.roll ?? ""),
+    className: String(x.className || ""),
+    photo: String(x.photo || "")
+  };
+}
+function sortPublicStudents(list) {
+  const order = Object.fromEntries(CLASSES.map((c, i) => [c.name, i]));
+  return list.sort((a, b) =>
+    ((order[String(a.className || "").trim()] ?? 99) - (order[String(b.className || "").trim()] ?? 99)) ||
+    ((parseInt(a.roll, 10) || 0) - (parseInt(b.roll, 10) || 0)) ||
+    String(a.name).localeCompare(String(b.name), "bn"));
 }
 
-/* শুধু student: রেকর্ড আনে (fee: নয়)। ব্যর্থ হলে ছুড়ে দেয় — ডাকা পাশ সিদ্ধান্ত নেবে। */
+/* timeout-সহ JSON fetch; ব্যর্থ হলে ছুড়ে দেয় — ডাকা পাশ সিদ্ধান্ত নেবে */
+async function fetchJson(url, options = {}, ms = 10000) {
+  let ctrl = null, timer = null;
+  const opts = Object.assign({ cache: "no-store", credentials: "omit" }, options);
+  if (typeof AbortController !== "undefined") {
+    ctrl = new AbortController();
+    opts.signal = ctrl.signal;
+    timer = setTimeout(() => ctrl.abort(), ms);
+  }
+  try {
+    const res = await withTimeout(fetch(url, opts), ms + 2000);
+    let data = null;
+    try { data = await res.json(); } catch (e) {}
+    return { res, data };
+  } finally { if (timer) clearTimeout(timer); }
+}
+
+/* পাবলিক শিক্ষার্থী তালিকা Worker থেকে; ক্যাশেও শুধু পাবলিক ফিল্ডই থাকে */
 export async function loadStudents() {
+  purgeLegacyPrivateCache();
   if (navigator.onLine === false) {   // নেট নেই — অপেক্ষা না করে ক্যাশ থাকলে সেটাই, না থাকলে সঙ্গে সঙ্গে ব্যর্থ
     const c = cachedStudents();
     if (c && c.list.length) return c.list;
     throw new Error("offline");
   }
-  const snap = await withTimeout(get(query(ref(db, "madrasaData"), orderByKey(), startAt("student:"), endAt("student:\uf8ff"))), 6000);
-  const list = [];
-  if (snap.exists()) {
-    const data = snap.val();
-    for (const k of Object.keys(data)) {
-      if (!k.startsWith("student:")) continue;
-      const s = parseStudentValue(data[k], k);
-      if (s) list.push(s);
-    }
-  }
-  list.sort((a, b) => (parseInt(a.roll) || 0) - (parseInt(b.roll) || 0));
-  try { localStorage.setItem("ahnm_students_cache_v2", JSON.stringify({ at: Date.now(), list })); } catch (e) {}
+  const { res, data } = await fetchJson(WORKER_BASE + "/public-students?class=all",
+    { headers: { Accept: "application/json" } }, 10000);
+  if (!res.ok) throw Object.assign(new Error("public-students-" + res.status), { status: res.status });
+  if (!Array.isArray(data)) throw new Error("public-students-invalid");
+  const list = sortPublicStudents(data.map(sanitizePublicStudent).filter(Boolean));
+  if (data.length && !list.length) throw new Error("public-students-invalid");
+  try { localStorage.setItem(PUBLIC_CACHE_KEY, JSON.stringify({ at: Date.now(), list })); } catch (e) {}
   return list;
 }
 
-/* নেটওয়ার্ক না থাকলে শুধু নাম-তালিকা দেখানোর জন্য (বেতনের তথ্য নয়) */
+/* নেটওয়ার্ক না থাকলে শুধু পাবলিক নাম-তালিকা দেখানোর জন্য */
 export function cachedStudents() {
+  purgeLegacyPrivateCache();
   try {
-    const c = JSON.parse(localStorage.getItem("ahnm_students_cache_v2") || "null");
-    if (c && Array.isArray(c.list)) return c;
-  } catch (e) {}
-  try {
-    const c = JSON.parse(localStorage.getItem("alHamraMadrasaFirebaseCache_v1") || "null");
-    if (c && c.data) {
-      const list = [];
-      for (const k of Object.keys(c.data)) { if (k.startsWith("student:")) { const s = parseStudentValue(c.data[k], k); if (s) list.push(s); } }
-      list.sort((a, b) => (parseInt(a.roll) || 0) - (parseInt(b.roll) || 0));
-      return { at: c.savedAt || 0, list };
+    const c = JSON.parse(localStorage.getItem(PUBLIC_CACHE_KEY) || "null");
+    if (c && Array.isArray(c.list)) {
+      return { at: Number(c.at) || 0, list: sortPublicStudents(c.list.map(sanitizePublicStudent).filter(Boolean)) };
     }
   } catch (e) {}
   return null;
@@ -153,11 +191,14 @@ export function identityStudent() {
   return { name: r.studentName, className: r.className, roll: r.studentRoll, code: CODE_BY_NAME[r.className] || "" };
 }
 
-/* ---------- বেতন খাতা দেখার যাচাই (এই ডিভাইসে ১ মাস) ----------
-   একবার নাম+মোবাইল মিললে এই ব্রাউজারে (localStorage) ৩০ দিন মনে থাকে —
-   ট্যাব/ব্রাউজার বন্ধ করলেও আবার যাচাই লাগে না। একাধিক শিক্ষার্থী
-   (ভাই-বোন) যাচাই করা থাকলে সবার তথ্য আলাদা আলাদা থাকে। */
+/* ---------- বেতন খাতা দেখার যাচাই ----------
+   নাম+মোবাইল সার্ভারে মিললে এই ব্রাউজারে (localStorage) ৩০ দিন মনে থাকে
+   যে শিক্ষার্থীটি যাচাই করা হয়েছিল। তবে বেতনের তথ্য পেতে সার্ভারের
+   স্বল্পমেয়াদি টোকেনও লাগে (নিচে) — টোকেন না থাকলে/মেয়াদ শেষ হলে
+   আবার মোবাইল নম্বর দিয়ে যাচাই করতে হয়। একাধিক শিক্ষার্থী (ভাই-বোন)
+   যাচাই করা থাকলে সবার তথ্য আলাদা আলাদা থাকে। */
 const VKEY = "ahnm_fee_verified_v1";
+const OFFLINE_DUE_PREFIX = "ahnm_offline_due_v1:";
 export const VERIFY_MS = 30 * 24 * 60 * 60 * 1000; /* ১ মাস = ৩০ দিন */
 function readVerifiedMap() {
   let map = {};
@@ -172,7 +213,10 @@ function readVerifiedMap() {
   const now = Date.now();
   let changed = false;
   for (const k of Object.keys(map)) {
-    if (!map[k] || now - map[k] >= VERIFY_MS) { delete map[k]; changed = true; }
+    if (!map[k] || now - map[k] >= VERIFY_MS) {
+      delete map[k]; changed = true;
+      try { localStorage.removeItem(OFFLINE_DUE_PREFIX + k); } catch (e) {}
+    }
   }
   if (changed) writeVerifiedMap(map);
   return map;
@@ -193,35 +237,211 @@ export function isVerified(code, roll) {
 }
 export function clearVerified() {
   try { localStorage.removeItem(VKEY); sessionStorage.removeItem(VKEY); } catch (e) {}
+  clearAllFeeTokens();
+  clearAllOfflineDue();
 }
 
-/* ---------- বেতন (fee:<শ্রেণি>:<রোল>) ---------- */
-/* B1: নেটওয়ার্ক ব্যর্থ হলে ফাঁকা তালিকা নয় — ত্রুটি ছুড়ে দেয়, যাতে সব মাস বকেয়া দেখানো না হয়। */
-export async function fetchFees(s) {
-  const code = studentCode(s);
-  if (!code) throw new Error("class-unknown");
-  const snap = await withTimeout(get(ref(db, `madrasaData/fee:${code}:${s.roll}`)), 15000);
-  let fees = [];
-  if (snap.exists()) {
-    const v = snap.val();
-    if (typeof v === "string") { const p = JSON.parse(v); fees = Array.isArray(p) ? p : []; }
-    else if (Array.isArray(v)) fees = v;
-    else if (v && typeof v === "object") fees = Object.values(v);
-  }
-  return fees;
+/* ---------- সার্ভারের যাচাই-টোকেন (এই ডিভাইসের localStorage-এ) ----------
+   সার্ভারের টোকেন ৩০ দিনের (মালিকের সিদ্ধান্ত ২০২৬-১২-১৫: অভিভাবকরা
+   অভ্যস্ত হলে পরে কমানো হবে); মেয়াদ শেষের ঠিক আগের মুহূর্ত এড়াতে
+   এখানে ২৯ দিন ধরা হয়। */
+const FEE_TOKEN_PREFIX = "ahnm_fee_token_v1:";
+const FEE_TOKEN_MS = 29 * 24 * 60 * 60 * 1000; /* ৩০ দিনের টোকেন, শেষ মুহূর্ত এড়াতে ২৯ দিন */
+function feeTokenKey(code, roll) { return FEE_TOKEN_PREFIX + "student:" + code + ":" + String(roll ?? ""); }
+function saveFeeToken(code, roll, token) {
+  if (!code || roll === undefined || roll === null || !token) return;
+  try { localStorage.setItem(feeTokenKey(code, roll), JSON.stringify({ token: String(token), exp: Date.now() + FEE_TOKEN_MS })); } catch (e) {}
 }
-
-/* B10: শেষ সফলভাবে আনা বেতনের তথ্য — শুধু ইন্টারনেট না থাকলে, সময় দেখিয়ে */
-const FCACHE = "ahnm_fee_cache_v1:";
-export function saveFeeCache(s, fees) {
-  try { localStorage.setItem(FCACHE + studentKey(s), JSON.stringify({ at: Date.now(), fees })); } catch (e) {}
-}
-export function loadFeeCache(s) {
+function readFeeToken(code, roll) {
   try {
-    const c = JSON.parse(localStorage.getItem(FCACHE + studentKey(s)) || "null");
-    return c && Array.isArray(c.fees) ? c : null;
-  } catch (e) { return null; }
+    const v = JSON.parse(localStorage.getItem(feeTokenKey(code, roll)) || "null");
+    if (v && v.token) {
+      if (v.exp && Date.now() >= Number(v.exp)) { localStorage.removeItem(feeTokenKey(code, roll)); return ""; }
+      return String(v.token);
+    }
+  } catch (e) {}
+  return "";
 }
+export function hasFeeToken(code, roll) { return !!readFeeToken(code, roll); }
+export function clearFeeToken(code, roll) {
+  try { localStorage.removeItem(feeTokenKey(code, roll)); } catch (e) {}
+  try { sessionStorage.removeItem(feeTokenKey(code, roll)); } catch (e) {}
+}
+function clearAllFeeTokens() {
+  for (const store of [localStorage, sessionStorage]) {
+    try {
+      for (let i = store.length - 1; i >= 0; i--) {
+        const k = store.key(i);
+        if (k && k.startsWith(FEE_TOKEN_PREFIX)) store.removeItem(k);
+      }
+    } catch (e) {}
+  }
+}
+
+/* ---------- অফলাইনে শুধু বকেয়া (মালিকের সিদ্ধান্ত ২০২৬-১২-১৫) ----------
+   গ্রামের অভিভাবকদের সুবিধার জন্য যাচাই সফল হলে শুধু বকেয়ার অঙ্ক আর
+   হালনাগাদের তারিখ-সময় এই ডিভাইসে থাকে — মোবাইল নম্বর, পিতার নাম,
+   ঠিকানা বা মাসভিত্তিক হিসাব নয়। যাচাইয়ের ৩০ দিনের মেয়াদ শেষ হলে
+   বা পরিচয় মুছলে এটাও মুছে যায়। */
+function offlineDueKey(code, roll) { return OFFLINE_DUE_PREFIX + "student:" + code + ":" + String(roll ?? ""); }
+export function saveOfflineDue(code, roll, due) {
+  if (!code || roll === undefined || roll === null || typeof due !== "number" || !isFinite(due)) return;
+  try {
+    localStorage.setItem(offlineDueKey(code, roll),
+      JSON.stringify({ due: Math.max(0, Math.round(due)), at: Date.now() }));
+  } catch (e) {}
+}
+export function getOfflineDue(code, roll) {
+  if (!code || roll === undefined || roll === null) return null;
+  if (!isVerified(code, roll)) {
+    try { localStorage.removeItem(offlineDueKey(code, roll)); } catch (e) {}
+    return null;
+  }
+  try {
+    const v = JSON.parse(localStorage.getItem(offlineDueKey(code, roll)) || "null");
+    if (v && typeof v.due === "number" && isFinite(v.due) && v.at) {
+      return { due: Math.max(0, v.due), at: Number(v.at) };
+    }
+  } catch (e) {}
+  return null;
+}
+export function clearOfflineDue(code, roll) {
+  try { localStorage.removeItem(offlineDueKey(code, roll)); } catch (e) {}
+}
+function clearAllOfflineDue() {
+  try {
+    for (let i = localStorage.length - 1; i >= 0; i--) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith(OFFLINE_DUE_PREFIX)) localStorage.removeItem(k);
+    }
+  } catch (e) {}
+}
+/* অফলাইনে দেখানোর সহজ বাংলা বার্তা (সব পেজে একই) */
+export function offlineDueHtml(code, roll) {
+  const o = getOfflineDue(code, roll);
+  if (!o) return "";
+  return `<div class="msg warn" role="alert">📡 ইন্টারনেট নেই — আগের তথ্য দেখানো হচ্ছে।<br>` +
+    `<b>বকেয়া: ${esc(money(o.due))}</b> (সর্বশেষ হালনাগাদ: ${esc(fmtDateTime(o.at))})<br>` +
+    `পুরো খাতা দেখতে ইন্টারনেট চালু করুন।</div>`;
+}
+
+/* ---------- মোবাইল নম্বরের ইঙ্গিত (যাচাই পেজের জন্য) ----------
+   অনেক অভিভাবক মনে রাখতে পারেন না কোন নম্বর দিয়ে ভর্তি করেছিলেন।
+   সার্ভার শুধু ইঙ্গিত দেয়: 017**********96 (প্রথম ৩ + শেষ ২ ডিজিট)।
+   পুরো নম্বর কখনো আসে না। hint না এলে খালি "" — যাচাই আগের মতোই চলবে। */
+export async function fetchMobileHint(code, roll) {
+  try {
+    if (!code || roll === undefined || roll === null || String(roll) === "") return "";
+    const { res, data } = await fetchJson(
+      WORKER_BASE + "/mobile-hint?class=" + encodeURIComponent(code) +
+      "&roll=" + encodeURIComponent(String(roll)),
+      { headers: { Accept: "application/json" } }, 8000);
+    if (!res.ok || !data) return "";
+    const hint = String(data.hint || "");
+    return /^01\d\*{10}\d{2}$/.test(hint) ? hint : "";
+  } catch (e) { return ""; }
+}
+/* ইঙ্গিতের সহজ বাংলা লেখা (সব পেজে একই); hint না থাকলে খালি */
+export function mobileHintHtml(hint) {
+  if (!hint) return "";
+  return `<div class="msg info" style="margin:0 0 12px">📱 ভর্তির সময় দেওয়া নম্বর: <b dir="ltr">${esc(hint)}</b> — এই নম্বরটাই পুরো লিখুন।</div>`;
+}
+
+/* ---------- বেতন (সার্ভারে যাচাইয়ের পরই পাওয়া যায়) ---------- */
+/* যাচাই সফল হলে সার্ভার যে শিক্ষার্থী-তথ্য দেয়, শুধু সেই ফিল্ডগুলোই রাখা হয় */
+function sanitizeVerifiedStudent(x) {
+  if (!x || typeof x !== "object") return null;
+  return {
+    name: String(x.name || ""),
+    className: String(x.className || ""),
+    roll: (typeof x.roll === "string" || typeof x.roll === "number") ? x.roll : String(x.roll ?? ""),
+    father: String(x.father || ""),
+    monthlyFee: x.monthlyFee,
+    admissionDate: x.admissionDate || "",
+    photo: String(x.photo || ""),
+    studentUid: x.studentUid || ""
+  };
+}
+function normalizeVerifyResponse(data, code, roll) {
+  if (!data || typeof data !== "object" || data.ok === false) {
+    throw Object.assign(new Error("verify-failed"), { status: 403, code: "verify-failed" });
+  }
+  const student = sanitizeVerifiedStudent(data.student);
+  if (!student || !student.name) throw new Error("verify-invalid");
+  const fees = Array.isArray(data.fees) ? data.fees.filter(f => f && typeof f === "object") : [];
+  const rows = Array.isArray(data.rows) ? data.rows.filter(r => r && typeof r === "object") : [];
+  const vCode = studentCode(student) || code || "";
+  const vRoll = (student.roll === "" || student.roll === undefined) ? roll : student.roll;
+  if (data.token) {
+    saveFeeToken(vCode, vRoll, data.token);
+    if (code && roll !== undefined && roll !== null && (code !== vCode || String(roll) !== String(vRoll))) {
+      saveFeeToken(code, roll, data.token);
+    }
+  }
+  markVerified(student);
+  const dueNum = (typeof data.totalDue === "number" && isFinite(data.totalDue))
+    ? data.totalDue : computeLedger(student, fees).totalDue;
+  saveOfflineDue(vCode, vRoll, dueNum);
+  if (code && roll !== undefined && roll !== null && (code !== vCode || String(roll) !== String(vRoll))) {
+    saveOfflineDue(code, roll, dueNum);
+  }
+  return {
+    ok: true, student, fees,
+    monthlyFee: data.monthlyFee, totalExpected: data.totalExpected,
+    totalPaid: data.totalPaid, totalDue: data.totalDue, rows,
+    ledger: { monthlyFee: data.monthlyFee, totalExpected: data.totalExpected, totalPaid: data.totalPaid, totalDue: data.totalDue, rows },
+    token: data.token || readFeeToken(vCode, vRoll)
+  };
+}
+async function postVerify(payload) {
+  const { res, data } = await fetchJson(WORKER_BASE + "/verify-fee", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify(payload)
+  }, 15000);
+  if (!res.ok) throw Object.assign(new Error("verify-" + res.status), { status: res.status });
+  return data;
+}
+
+/* নাম+রোল+শ্রেণি+মোবাইল (অথবা পিতার নাম) সার্ভারে যাচাই করে।
+   সফল হলে টোকেন এই ডিভাইসে থাকে ও {student, fees, ledger…} ফেরত আসে।
+   তথ্য না মিললে status 401/403-সহ ত্রুটি ছোড়ে। */
+export async function verifyFee(student, mobile, father) {
+  const st = student || {};
+  const payload = { className: String(st.className || ""), studentName: String(st.name || ""), roll: st.roll };
+  const mob = norm(mobile);
+  if (mob) payload.mobile = mob;
+  const fa = String(father || "").trim();
+  if (fa) payload.father = fa;
+  const data = await postVerify(payload);
+  return normalizeVerifyResponse(data, studentCode(st), st.roll);
+}
+
+/* সংরক্ষিত টোকেন দিয়ে যাচাইকৃত শিক্ষার্থী ও বেতন তথ্য আনে।
+   টোকেন না থাকলে বা মেয়াদ শেষ হলে status 403-সহ ত্রুটি ছোড়ে। */
+export async function fetchVerifiedLedger(code, roll) {
+  const token = readFeeToken(code, roll);
+  if (!token) throw Object.assign(new Error("no-token"), { status: 403, code: "no-token" });
+  try {
+    const data = await postVerify({ token });
+    return normalizeVerifyResponse(data, code, roll);
+  } catch (e) {
+    if (e && (e.status === 401 || e.status === 403)) clearFeeToken(code, roll);
+    throw e;
+  }
+}
+
+/* আগের নামের সামঞ্জস্য: এখন টোকেন দিয়েই বেতন আসে, সরাসরি নয় */
+export async function fetchFees(s) {
+  const r = await fetchVerifiedLedger(studentCode(s), s && s.roll);
+  return r.fees;
+}
+
+/* পুরো বেতন খাতা এই ডিভাইসে সংরক্ষণ করা হয় না (শুধু বকেয়ার অঙ্ক ও
+   তারিখ, উপরে দেখুন)। আগের পেজের import যাতে না ভাঙে সেজন্য এই দুটি
+   no-op হিসেবে থাকে। */
+export function saveFeeCache() { purgeLegacyPrivateCache(); }
+export function loadFeeCache() { purgeLegacyPrivateCache(); return null; }
 
 export function paidFor(fees, month, year) {
   return fees
@@ -259,7 +479,7 @@ export function computeLedger(s, fees, now = new Date()) {
   return { year, endMonth, monthlyFee, rows, totalPaid, totalDue, totalExpected: monthlyFee * monthCount };
 }
 
-/* অতীত পেমেন্ট ইতিহাস (fee: রেকর্ডের এন্ট্রি) */
+/* অতীত পেমেন্ট ইতিহাস (যাচাইকৃত বেতন রেকর্ডের এন্ট্রি) */
 export function feeHistory(fees) {
   const mi = m => MONTHS.indexOf(String(m));
   return fees.slice().filter(f => Number(f.amount) > 0).sort((a, b) =>
@@ -327,7 +547,8 @@ export function opStatusText(st) {
   return st || "";
 }
 
-/* আবেদন জমা — আগের মতোই একই পাথ (onlinePayments) ও একই ফিল্ড */
+/* আবেদন জমা — আগের মতোই একই পাথ (onlinePayments) ও একই ফিল্ড।
+   s হতে হবে যাচাইকৃত শিক্ষার্থী, যাতে fatherName সার্ভার-যাচাইকৃত তথ্য থেকে আসে। */
 export async function submitPaymentRequest(s, amount, last2, due) {
   const code = studentCode(s) || "legacy";
   const newRef = push(ref(db, "onlinePayments"));
