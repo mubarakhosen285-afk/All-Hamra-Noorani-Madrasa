@@ -7,7 +7,7 @@ import {
   bn, esc, norm, normName, $, qs, wireBack, studentAvatarHtml, NAME_BY_CODE,
   loadStudents, cachedStudents, markVerified, isVerified, verifyFee, hasFeeToken,
   fetchMobileHint, mobileHintHtml
-} from "./app-core.js?v=20261215a";
+} from "./app-core.js?v=20261215b";
 
 window.__ahnmBooted = true; /* মডিউল গ্রাফ সফলভাবে লোড হয়েছে */
 
@@ -39,9 +39,16 @@ async function load() {
     }
   }
   try {
-    const all = await loadStudents();
+    const all = await loadStudents(fresh => {
+      /* পেছনে নতুন তালিকা এলে পেজ নিজে থেকে হালনাগাদ হবে */
+      students = fresh.filter(s => String(s.className || "").trim() === CLASS_NAME);
+      usingCache = false;
+      $("studentCount").textContent = bn(students.length);
+      $("cacheNote").hidden = true;
+      render();
+    });
     students = all.filter(s => String(s.className || "").trim() === CLASS_NAME);
-    usingCache = false;
+    usingCache = !!(c0 && c0.list.length); /* ক্যাশ থেকে এলে পেছনের হালনাগাদ না আসা পর্যন্ত নোট থাকবে */
   } catch (e) {
     console.error("Student list loading error:", e);
     if (students.length) {

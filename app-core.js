@@ -119,22 +119,42 @@ async function fetchJson(url, options = {}, ms = 10000) {
   } finally { if (timer) clearTimeout(timer); }
 }
 
-/* পাবলিক শিক্ষার্থী তালিকা Worker থেকে; ক্যাশেও শুধু পাবলিক ফিল্ডই থাকে */
-export async function loadStudents() {
-  purgeLegacyPrivateCache();
-  if (navigator.onLine === false) {   // নেট নেই — অপেক্ষা না করে ক্যাশ থাকলে সেটাই, না থাকলে সঙ্গে সঙ্গে ব্যর্থ
-    const c = cachedStudents();
-    if (c && c.list.length) return c.list;
-    throw new Error("offline");
+/* পাবলিক শিক্ষার্থী তালিকা Worker থেকে; ক্যাশেও শুধু পাবলিক ফিল্ডই থাকে।
+   গতি: ক্যাশ-প্রথম (stale-while-revalidate) — ক্যাশে তালিকা থাকলে
+   নেটওয়ার্কের অপেক্ষা না করে সঙ্গে সঙ্গে সেটাই ফেরত যায়, পেছনে নতুনটা
+   এনে ক্যাশ হালনাগাদ হয়; onUpdate দেওয়া থাকলে নতুন তালিকা পেজে
+   দেখানোর সুযোগ পায়। ক্যাশ না থাকলেই শুধু নেটওয়ার্কের জন্য অপেক্ষা। */
+let studentsRefreshInFlight = null;
+function refreshStudentsInBackground(onUpdate) {
+  if (studentsRefreshInFlight) {
+    if (typeof onUpdate === "function") studentsRefreshInFlight.then(onUpdate).catch(() => {});
+    return studentsRefreshInFlight;
   }
-  const { res, data } = await fetchJson(WORKER_BASE + "/public-students?class=all",
-    { headers: { Accept: "application/json" } }, 10000);
-  if (!res.ok) throw Object.assign(new Error("public-students-" + res.status), { status: res.status });
-  if (!Array.isArray(data)) throw new Error("public-students-invalid");
-  const list = sortPublicStudents(data.map(sanitizePublicStudent).filter(Boolean));
-  if (data.length && !list.length) throw new Error("public-students-invalid");
-  try { localStorage.setItem(PUBLIC_CACHE_KEY, JSON.stringify({ at: Date.now(), list })); } catch (e) {}
-  return list;
+  studentsRefreshInFlight = (async () => {
+    const { res, data } = await fetchJson(WORKER_BASE + "/public-students?class=all",
+      { headers: { Accept: "application/json" }, cache: "default" }, 10000);
+    if (!res.ok) throw Object.assign(new Error("public-students-" + res.status), { status: res.status });
+    if (!Array.isArray(data)) throw new Error("public-students-invalid");
+    const list = sortPublicStudents(data.map(sanitizePublicStudent).filter(Boolean));
+    if (data.length && !list.length) throw new Error("public-students-invalid");
+    try { localStorage.setItem(PUBLIC_CACHE_KEY, JSON.stringify({ at: Date.now(), list })); } catch (e) {}
+    return list;
+  })();
+  studentsRefreshInFlight
+    .then(list => { if (typeof onUpdate === "function") onUpdate(list); })
+    .catch(() => {})
+    .finally(() => { studentsRefreshInFlight = null; });
+  return studentsRefreshInFlight;
+}
+export async function loadStudents(onUpdate) {
+  purgeLegacyPrivateCache();
+  const c = cachedStudents();
+  if (c && c.list.length) {
+    if (navigator.onLine !== false) refreshStudentsInBackground(onUpdate);
+    return c.list;
+  }
+  if (navigator.onLine === false) throw new Error("offline");
+  return refreshStudentsInBackground(onUpdate);
 }
 
 /* নেটওয়ার্ক না থাকলে শুধু পাবলিক নাম-তালিকা দেখানোর জন্য */
@@ -335,7 +355,7 @@ export async function fetchMobileHint(code, roll) {
     const { res, data } = await fetchJson(
       WORKER_BASE + "/mobile-hint?class=" + encodeURIComponent(code) +
       "&roll=" + encodeURIComponent(String(roll)),
-      { headers: { Accept: "application/json" } }, 8000);
+      { headers: { Accept: "application/json" }, cache: "default" }, 8000);
     if (!res.ok || !data) return "";
     const hint = String(data.hint || "");
     return /^01\d\*{10}\d{2}$/.test(hint) ? hint : "";
