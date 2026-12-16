@@ -22,7 +22,7 @@
     <meta property="og:site_name" content="আল হামরা নূরানী মাদ্রাসা">
     <meta property="og:title" content="আল হামরা নূরানী মাদ্রাসা, ধানুয়াখালী">
     <meta property="og:description" content="শিক্ষা, আদব ও কুরআনের আলোয় সুন্দর ভবিষ্যৎ — শিক্ষার্থী তথ্য, ফলাফল, পরীক্ষার রুটিন ও বেতন খাতা।">
-    <meta property="og:image" content="madrasa.jpeg">
+    <meta property="og:image" content="https://mubarakhosen285-afk.github.io/All-Hamra-Noorani-Madrasa/madrasa.jpeg">
     <meta name="twitter:card" content="summary">
     <script type="application/ld+json">
     {
@@ -31,7 +31,7 @@
       "name": "আল হামরা নূরানী মাদ্রাসা",
       "alternateName": "আল হামরা নূরানী মাদ্রাসা, ধানুয়াখালী",
       "description": "শিক্ষা, আদব ও কুরআনের আলোয় সুন্দর ভবিষ্যৎ",
-      "logo": "madrasa.jpeg",
+      "logo": "https://mubarakhosen285-afk.github.io/All-Hamra-Noorani-Madrasa/madrasa.jpeg",
       "telephone": "+8801883109096",
       "address": {
         "@type": "PostalAddress",
@@ -2510,6 +2510,10 @@ section{
                     <span class="mi">🪪</span>
                     <span>আপনার পরিচয়</span>
                 </a>
+<a href="#" id="shareMenuLink" data-nospy role="button">
+                    <span class="mi">📤</span>
+                    <span>শেয়ার করুন</span>
+                </a>
 <a href="#" id="opHistoryMenuLink" style="display:none" onclick="openPaymentHistory(); return false;">
 <span class="mi">🧾</span>
 <span>পেমেন্ট ইতিহাস</span>
@@ -3021,9 +3025,9 @@ section{
     <!-- QUICK SERVICE POPUP -->
     <div class="servicePopupOverlay" id="servicePopup" role="dialog" aria-modal="true" aria-labelledby="servicePopupTitle">
         <div class="servicePopupBox">
-            <div class="servicePopupIcon">🚧</div>
-            <h3 id="servicePopupTitle">ওয়েবসাইটের কাজ চলছে</h3>
-            <p>খুব তাড়াতাড়ি এই বিষয়ে তথ্য দেওয়া হবে।<br>সাথে থাকার জন্য ধন্যবাদ।</p>
+            <div class="servicePopupIcon"></div>
+            <h3 id="servicePopupTitle">২০২৬ সালের পরীক্ষা প্রায় শেষ!</h3>
+            <p>জানুয়ারি মাসে নতুন বই আসলে সেই বই অনুসারে সিলেবাস দেওয়া হবে।<br>সাথে থাকার জন্য ধন্যবাদ।</p>
             <button type="button" onclick="closeServicePopup()">ঠিক আছে</button>
         </div>
     </div>
@@ -3192,7 +3196,7 @@ section{
             });
 
             // স্ক্রল করার সময় বর্তমান সেকশনের লিংক হাইলাইট
-            var links = Array.prototype.slice.call(menu.querySelectorAll("a"));
+            var links = Array.prototype.slice.call(menu.querySelectorAll("a")).filter(function (a) { return !a.hasAttribute("data-nospy"); });
             var sections = links
                 .map(function (a) {
                     var href = a.getAttribute("href") || "";
@@ -3226,6 +3230,70 @@ section{
 
         })();
 
+    </script>
+
+    <!-- শেয়ার বাটন: ফোনে শেয়ার-মেনু খোলে; না থাকলে লিংক কপি হয় -->
+    <script>
+    (function () {
+        var link = document.getElementById("shareMenuLink");
+        if (!link) return;
+
+        function toast(msg) {
+            var t = document.getElementById("shareToast");
+            if (!t) {
+                t = document.createElement("div");
+                t.id = "shareToast";
+                t.setAttribute("role", "status");
+                t.style.cssText = "position:fixed;left:50%;bottom:90px;transform:translateX(-50%);max-width:90vw;padding:12px 18px;border-radius:14px;background:#0f3d2e;color:#fff;border:2px solid #c9a227;font-size:16px;line-height:1.5;text-align:center;z-index:13000;box-shadow:0 8px 24px #0004;opacity:0;transition:opacity .25s;pointer-events:none";
+                document.body.appendChild(t);
+            }
+            t.textContent = msg;
+            t.style.opacity = "1";
+            clearTimeout(t._h);
+            t._h = setTimeout(function () { t.style.opacity = "0"; }, 2800);
+        }
+
+        function copyText(text) {
+            if (navigator.clipboard && window.isSecureContext) {
+                return navigator.clipboard.writeText(text);
+            }
+            return new Promise(function (resolve, reject) {
+                try {
+                    var ta = document.createElement("textarea");
+                    ta.value = text;
+                    ta.setAttribute("readonly", "");
+                    ta.style.cssText = "position:fixed;top:0;left:0;opacity:0;font-size:16px";
+                    document.body.appendChild(ta);
+                    ta.select();
+                    ta.setSelectionRange(0, text.length);
+                    var ok = document.execCommand("copy");
+                    document.body.removeChild(ta);
+                    ok ? resolve() : reject(new Error("copy"));
+                } catch (e) { reject(e); }
+            });
+        }
+
+        link.addEventListener("click", function (e) {
+            e.preventDefault();
+            var url = location.href.split("#")[0].split("?")[0];
+            var title = "আল হামরা নূরানী মাদ্রাসা, ধানুয়াখালী";
+            var text = "আল হামরা নূরানী মাদ্রাসা, ধানুয়াখালী — শিক্ষার্থী তথ্য, বেতন খাতা, পরীক্ষার ফলাফল ও হাজিরা দেখুন।";
+
+            if (navigator.share) {
+                navigator.share({ title: title, text: text, url: url }).catch(function (err) {
+                    if (err && err.name === "AbortError") return; /* ব্যবহারকারী নিজে বন্ধ করেছেন */
+                    copyText(text + "\n" + url).then(function () { toast("✅ লিংক কপি হয়েছে — এবার যাকে ইচ্ছা পাঠিয়ে দিন"); },
+                        function () { window.prompt("এই লিংক কপি করে শেয়ার করুন:", url); });
+                });
+                return;
+            }
+            copyText(text + "\n" + url).then(function () {
+                toast("✅ লিংক কপি হয়েছে — এবার যাকে ইচ্ছা পাঠিয়ে দিন");
+            }, function () {
+                window.prompt("এই লিংক কপি করে শেয়ার করুন:", url);
+            });
+        });
+    })();
     </script>
 
 
@@ -4546,7 +4614,7 @@ section{
                     const hint = d && typeof d.hint === "string" ? d.hint : "";
                     if (!/^01\d\*{10}\d{2}$/.test(hint)) return;
                     box.innerHTML =
-                        `<div class="vhNote">📱 ভর্তির সময় দেওয়া নম্বর: <b dir="ltr">${hint}</b> — এই নম্বরটাই পুরো লিখুন।</div>`;
+                        `<div class="vhNote">📱নিবন্ধিত মোবাইল নম্বর: <b dir="ltr">${hint}</b> </div>`;
                     box.hidden = false;
                 })
                 .catch(() => { /* ইঙ্গিত না এলে আগের নির্দেশনাই থাকবে */ });

@@ -364,7 +364,7 @@ export async function fetchMobileHint(code, roll) {
 /* ইঙ্গিতের সহজ বাংলা লেখা (সব পেজে একই); hint না থাকলে খালি */
 export function mobileHintHtml(hint) {
   if (!hint) return "";
-  return `<div class="msg info" style="margin:0 0 12px">📱 ভর্তির সময় দেওয়া নম্বর: <b dir="ltr">${esc(hint)}</b> — এই নম্বরটাই পুরো লিখুন।</div>`;
+  return `<div class="msg info" style="margin:0 0 12px">📱নিবন্ধিত মোবাইল নম্বর: <b dir="ltr">${esc(hint)}</b> </div>`;
 }
 
 /* ---------- বেতন (সার্ভারে যাচাইয়ের পরই পাওয়া যায়) ---------- */
