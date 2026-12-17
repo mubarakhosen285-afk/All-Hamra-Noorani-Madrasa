@@ -143,16 +143,31 @@ const holidayOf = ds => HOL[ds] || null;
 /* শুক্রবার = সাপ্তাহিক ছুটি; এছাড়া HOL-এ থাকা তারিখও ছুটির দিন।
    ছুটির দিনে ভুল করে প্রকাশিত হাজিরা থাকলেও তালিকায় উপস্থিত না দেখিয়ে ছুটি দেখানো হয়। */
 const isFriday = ds => { const p = String(ds).split("-"); return p.length === 3 && new Date(+p[0], +p[1] - 1, +p[2]).getDay() === 5; };
-const isHolidayDay = ds => !!holidayOf(ds) || isFriday(ds);
+/* শ্রেণীভিত্তিক ছুটি: ছুটিতে classes (শ্রেণির কোডের তালিকা, যেমন ["c0"]) থাকলে শুধু
+   ওই শ্রেণিগুলো বন্ধ। classes না থাকলে/খালি হলে বা সব শ্রেণি থাকলে = পুরো মাদ্রাসা বন্ধ। */
+const holidayClasses = ds => {
+  const h = holidayOf(ds), list = h && Array.isArray(h.classes) ? h.classes.filter(c => NAME_BY_CODE[c]) : [];
+  return (list.length && list.length < CLASSES.length) ? list : null;
+};
+const isHolidayFor = (ds, cls) => {
+  if (isFriday(ds)) return true;
+  if (!holidayOf(ds)) return false;
+  const list = holidayClasses(ds);
+  return !list || !cls || list.indexOf(cls) !== -1;
+};
 const holidayLabel = ds => isFriday(ds) ? "সাপ্তাহিক ছুটি" : ((holidayOf(ds) && holidayOf(ds).type) || "ছুটির দিন");
-function holidayBanner(ds) {
-  const h = holidayOf(ds); if (!isHolidayDay(ds)) return "";
-  return warn("🏖️ <b>" + fmtDate(ds) + " — " + esc(holidayLabel(ds)) + "</b>" + (h && h.note ? " (" + esc(h.note) + ")" : "") + "<br>এই দিনে মাদ্রাসা বন্ধ ছিল, হাজিরা নেওয়া হয়নি।");
+const holidayClassNames = ds => { const list = holidayClasses(ds); return list ? list.map(c => NAME_BY_CODE[c]).join(" ও ") : ""; };
+function holidayBanner(ds, cls) {
+  const h = holidayOf(ds); if (!isHolidayFor(ds, cls)) return "";
+  const names = holidayClassNames(ds);
+  return warn("🏖️ <b>" + fmtDate(ds) + " — " + esc(holidayLabel(ds)) + "</b>" + (h && h.note ? " (" + esc(h.note) + ")" : "") +
+    (names ? "<br>এই দিনে শুধু " + esc(names) + " বন্ধ ছিল, এই শ্রেণির হাজিরা নেওয়া হয়নি।"
+           : "<br>এই দিনে মাদ্রাসা বন্ধ ছিল, হাজিরা নেওয়া হয়নি।"));
 }
-function monthHolidaysHtml(ym) {
-  const list = Object.keys(HOL).filter(ds => String(ds).startsWith(ym)).sort();
+function monthHolidaysHtml(ym, cls) {
+  const list = Object.keys(HOL).filter(ds => String(ds).startsWith(ym) && isHolidayFor(ds, cls)).sort();
   if (!list.length) return "";
-  return `<div class="note">🏖️ <b>ছুটির দিন:</b> ${list.map(ds => fmtDate(ds) + (HOL[ds] && HOL[ds].type ? " (" + esc(HOL[ds].type) + ")" : "")).join(" • ")}</div>`;
+  return `<div class="note">🏖️ <b>ছুটির দিন:</b> ${list.map(ds => fmtDate(ds) + (HOL[ds] && HOL[ds].type ? " (" + esc(HOL[ds].type) + ")" : "") + (holidayClassNames(ds) ? " — শুধু " + esc(holidayClassNames(ds)) + " বন্ধ" : "")).join(" • ")}</div>`;
 }
 
 /* ---------- দিনের হাজিরা ---------- */
@@ -178,7 +193,7 @@ async function showDay() {
   if (!cls) { box.innerHTML = warn("শ্রেণি নির্বাচন করুন।"); return; }
   box.innerHTML = info("⏳ হাজিরা লোড হচ্ছে…");
   await loadHolidays();
-  if (isHolidayDay(date)) { box.innerHTML = holidayBanner(date); return; }
+  if (isHolidayFor(date, cls)) { box.innerHTML = holidayBanner(date, cls); return; }
   try {
     const snap = await withTimeout(get(ref(db, "publicAttendance/" + date + "/" + cls)), 15000);
     renderDay(snap.exists() ? snap.val() : null);
@@ -218,11 +233,11 @@ async function showMonth() {
   const days = Object.keys(r.data).sort();
   if (r.failed && !days.length) { box.innerHTML = warn("মাসিক হাজিরা লোড করা যায়নি। ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।") + '<button type="button" class="btn-o block" id="mRetry">🔄 আবার চেষ্টা করুন</button>'; $("mRetry").addEventListener("click", showMonth); return; }
   await loadHolidays();
-  const holHtml = monthHolidaysHtml(ym);
+  const holHtml = monthHolidaysHtml(ym, cls);
   if (!days.length) { box.innerHTML = (holHtml ? holHtml : "") + warn("এই মাসে এই শ্রেণির কোনো প্রকাশিত হাজিরা পাওয়া যায়নি।"); return; }
-  const workDays = days.filter(ds => !isHolidayDay(ds));
+  const workDays = days.filter(ds => !isHolidayFor(ds, cls));
   box.innerHTML = `<div class="rows">${days.map(ds => {
-      if (isHolidayDay(ds)) return `<div class="dayc"><b>${fmtDate(ds)} <small style="font-weight:400;color:var(--muted)">(${weekday(ds)})</small></b><span>🏖️ ${esc(holidayLabel(ds))}</span></div>`;
+      if (isHolidayFor(ds, cls)) return `<div class="dayc"><b>${fmtDate(ds)} <small style="font-weight:400;color:var(--muted)">(${weekday(ds)})</small></b><span>🏖️ ${esc(holidayLabel(ds))}</span></div>`;
       const c = r.data[ds].counts || {};
       return `<div class="dayc"><b>${fmtDate(ds)} <small style="font-weight:400;color:var(--muted)">(${weekday(ds)})</small></b><span>উপস্থিত ${bn(c.present || 0)} • অনুপস্থিত ${bn(c.absent || 0)} • ছুটি ${bn(c.leave || 0)}</span></div>`; }).join("")}</div>
     <div class="note">এই মাসে ${bn(workDays.length)} দিনের হাজিরা প্রকাশিত হয়েছে। যে দিন হাজিরা নেওয়া হয়নি, সে দিন এখানে দেখানো হয় না।</div>` + holHtml +
@@ -250,13 +265,13 @@ async function showChild() {
   const days = Object.keys(r.data).sort();
   if (r.failed && !days.length) { box.innerHTML = warn("হাজিরা লোড করা যায়নি। ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।"); return; }
   await loadHolidays();
-  const holHtmlC = monthHolidaysHtml(ym);
+  const holHtmlC = monthHolidaysHtml(ym, code);
   if (!days.length) { box.innerHTML = (holHtmlC ? holHtmlC : "") + warn("এই মাসে এই শ্রেণির কোনো প্রকাশিত হাজিরা পাওয়া যায়নি।"); return; }
   const id = child.studentUid || child.__key || ("student:" + code + ":" + child.roll);
   let p = 0, a = 0, l = 0, wd = 0;
   const rows = days.map(ds => {
     if (child.admissionDate && ds < String(child.admissionDate).slice(0, 10)) return "";
-    if (isHolidayDay(ds)) return `<div class="rw n"><div class="dt"><b>${fmtDate(ds)}</b><small>${weekday(ds)}</small></div><span class="bd none">🏖️ ${esc(holidayLabel(ds))}</span></div>`;
+    if (isHolidayFor(ds, code)) return `<div class="rw n"><div class="dt"><b>${fmtDate(ds)}</b><small>${weekday(ds)}</small></div><span class="bd none">🏖️ ${esc(holidayLabel(ds))}</span></div>`;
     wd++;
     const rec = (r.data[ds].records || {})[id];
     const st = rec && rec.status ? rec.status : "";
