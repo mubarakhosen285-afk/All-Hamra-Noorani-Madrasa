@@ -169,32 +169,122 @@ export function cachedStudents() {
   return null;
 }
 
-/* ---------- পরিচয় (প্রবেশের সময় দেওয়া তথ্য) — আগের কী ও কাঠামো অপরিবর্তিত ---------- */
+/* ---------- পরিচয় (প্রবেশের সময় দেওয়া তথ্য) ----------
+   একই কী (ahnm_visitor_entry_data) ও আগের কাঠামোই থাকে: উপরের ঘরগুলো
+   (studentName/className/studentRoll/photo) সবসময় বাছাই করা সন্তানের,
+   যাতে পুরনো পেজগুলো আগের মতোই কাজ করে। সাথে children তালিকা ও
+   selectedIndex যোগ হয়েছে (সর্বোচ্চ ৫ জন সন্তান, ২০২৬-১২-১৭)। */
 export const ID_KEY = "ahnm_visitor_entry_data";
 export const ID_DONE = "ahnm_visitor_entry_done";
 export const ID_SKIP = "ahnm_visitor_entry_skipped";
+export const MAX_CHILDREN = 5;
 
+function childFromRecord(r) {
+  if (!r || !r.studentName || !r.className) return null;
+  return {
+    studentName: String(r.studentName), className: String(r.className),
+    studentRoll: r.studentRoll ?? "", photo: r.photo || "",
+    firebaseKey: r.firebaseKey || "", createdAt: r.createdAt || 0,
+    date: r.date || "", editToken: r.editToken || ""
+  };
+}
+function childKeyOf(c) {
+  return String(c.className || "") + "|" + String(c.studentRoll ?? "") + "|" + String(c.studentName || "").trim().toLowerCase();
+}
+/* পুরনো একক পরিচয়কে এক-সন্তানের তালিকায় রূপ দেওয়া; বাছাই করা সন্তানকে উপরে রাখা */
+export function normalizeIdentity(r) {
+  if (!r || typeof r !== "object") return null;
+  let children = [];
+  if (Array.isArray(r.children)) {
+    const seen = new Set();
+    for (const c of r.children) {
+      const child = childFromRecord(c);
+      if (!child || seen.has(childKeyOf(child))) continue;
+      seen.add(childKeyOf(child)); children.push(child);
+      if (children.length >= MAX_CHILDREN) break;
+    }
+  }
+  if (!children.length) {
+    const one = childFromRecord(r);
+    if (one) children = [one];
+  }
+  let idx = Number.isInteger(r.selectedIndex) ? r.selectedIndex : 0;
+  if (idx < 0 || idx >= children.length) idx = 0;
+  const out = { ...r, children, selectedIndex: idx };
+  const sel = children[idx];
+  if (sel) {
+    out.studentName = sel.studentName; out.className = sel.className;
+    out.studentRoll = sel.studentRoll; out.photo = sel.photo || "";
+    if (sel.firebaseKey) out.firebaseKey = sel.firebaseKey;
+  }
+  return out;
+}
+function writeIdentityRecord(rec) {
+  const text = JSON.stringify(rec);
+  localStorage.setItem(ID_KEY, text);
+  localStorage.setItem(ID_DONE, "yes");
+  sessionStorage.setItem(ID_KEY, text);
+  sessionStorage.setItem(ID_DONE, "yes");
+  sessionStorage.removeItem(ID_SKIP);
+}
 export function getIdentity() {
   try {
     const raw = localStorage.getItem(ID_KEY) || sessionStorage.getItem(ID_KEY);
     const r = raw ? JSON.parse(raw) : null;
-    return r && typeof r === "object" ? r : null;
+    if (!r || typeof r !== "object") return null;
+    const rec = normalizeIdentity(r);
+    /* পুরনো রেকর্ড হলে রূপান্তরিত আকারে সংরক্ষণ — যাচাই এতে মুছে না */
+    if (rec && !Array.isArray(r.children)) { try { writeIdentityRecord(rec); } catch (e) {} }
+    return rec;
   } catch (e) { return null; }
 }
 export function saveIdentityLocal(visit) {
-  try {
-    localStorage.setItem(ID_KEY, JSON.stringify(visit));
-    localStorage.setItem(ID_DONE, "yes");
-    sessionStorage.setItem(ID_KEY, JSON.stringify(visit));
-    sessionStorage.setItem(ID_DONE, "yes");
-    sessionStorage.removeItem(ID_SKIP);
-  } catch (e) { console.warn("পরিচয় এই ব্রাউজারে সংরক্ষণ করা যায়নি:", e); }
+  try { writeIdentityRecord(normalizeIdentity(visit) || visit); }
+  catch (e) { console.warn("পরিচয় এই ব্রাউজারে সংরক্ষণ করা যায়নি:", e); }
 }
 export function clearIdentityLocal() {
   try {
     localStorage.removeItem(ID_KEY); localStorage.removeItem(ID_DONE);
     sessionStorage.removeItem(ID_KEY); sessionStorage.removeItem(ID_DONE);
   } catch (e) {}
+}
+export function identityChildren() {
+  const r = getIdentity();
+  return r && Array.isArray(r.children) ? r.children : [];
+}
+/* সন্তান বদলানো — বেতন যাচাই মোছে না */
+export function selectChild(index) {
+  const r = getIdentity();
+  if (!r || !r.children.length) return null;
+  r.selectedIndex = Math.min(Math.max(0, index | 0), r.children.length - 1);
+  const rec = normalizeIdentity(r);
+  try { writeIdentityRecord(rec); } catch (e) {}
+  return rec;
+}
+/* নতুন সন্তান যোগ (visitorEntry আগেই জমা দেওয়া থাকতে হবে); সফল হলে তাকেই বাছাই করা হয় */
+export function addChildToIdentity(childVisit) {
+  const r = getIdentity();
+  if (!r) return { ok: false, reason: "no-identity" };
+  const child = childFromRecord(childVisit);
+  if (!child) return { ok: false, reason: "invalid" };
+  if (r.children.some(c => childKeyOf(c) === childKeyOf(child))) return { ok: false, reason: "duplicate" };
+  if (r.children.length >= MAX_CHILDREN) return { ok: false, reason: "max" };
+  r.children.push(child);
+  r.selectedIndex = r.children.length - 1;
+  const rec = normalizeIdentity(r);
+  try { writeIdentityRecord(rec); } catch (e) { return { ok: false, reason: "save-failed" }; }
+  return { ok: true, record: rec };
+}
+/* সন্তান বাদ দেওয়া — শেষ একজনকে বাদ দেওয়া যায় না (পুরো পরিচয় মুছতে হয়); যাচাই মোছে না */
+export function removeChildFromIdentity(index) {
+  const r = getIdentity();
+  if (!r || r.children.length <= 1 || index < 0 || index >= r.children.length) return null;
+  r.children.splice(index, 1);
+  if (r.selectedIndex >= r.children.length) r.selectedIndex = r.children.length - 1;
+  else if (index < r.selectedIndex) r.selectedIndex -= 1;
+  const rec = normalizeIdentity(r);
+  try { writeIdentityRecord(rec); } catch (e) {}
+  return rec;
 }
 /* Firebase-এ একই কাঠামোয় (visitorEntries) জমা */
 export async function pushVisit(visit) {

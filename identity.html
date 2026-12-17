@@ -41,6 +41,22 @@
   .idEditRow { text-align: right; margin-top: 12px; }
   .idEditBtn { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 8px 18px; border-radius: 999px; border: 1.5px solid var(--gold, #c9a227); background: #fff; color: var(--deep); font: 700 16px 'Kalpurush','Hind Siliguri',sans-serif; cursor: pointer; text-decoration: none; }
   .idEditBtn:active { transform: scale(.98); }
+  /* শিক্ষার্থী তালিকা (নতুন ডিজাইন) */
+  .stuHead { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 6px; }
+  .stuHead h2 { margin: 0; font-size: 19px; color: var(--deep); line-height: 1.4; }
+  .stuCount { flex: 0 0 auto; background: #f4e9c8; color: var(--deep); border: 1.5px solid var(--gold, #c9a227); border-radius: 999px; padding: 2px 13px; font-size: 15px; font-weight: 700; white-space: nowrap; }
+  .stuCard { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; padding: 12px; border: 2px solid var(--line); border-radius: 16px; background: #fff; margin: 0 0 10px; }
+  .stuCard.sel { border-color: var(--ok); background: #f1f8f3; }
+  .stuAv { flex: 0 0 46px; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: var(--deep); color: #f4e9c8; font-weight: 700; font-size: 20px; border: 2px solid var(--gold, #c9a227); }
+  .stuTx { flex: 1; min-width: 0; }
+  .stuTx b { display: block; font-size: 17.5px; color: var(--deep); line-height: 1.4; overflow-wrap: anywhere; }
+  .stuTx small { display: block; color: var(--muted); font-size: 14.5px; line-height: 1.55; }
+  .stuTag { display: inline-block; margin-top: 4px; background: var(--ok); color: #fff; border-radius: 999px; padding: 1px 11px; font-size: 13.5px; font-weight: 700; }
+  .stuAct { flex: 1 0 100%; display: flex; gap: 8px; }
+  .childBtn { flex: 1; min-height: 44px; padding: 6px 14px; border-radius: 12px; border: 1.5px solid var(--gold, #c9a227); background: #fff; color: var(--deep); font: 700 15px 'Kalpurush','Hind Siliguri',sans-serif; cursor: pointer; white-space: nowrap; }
+  .childBtn:active { transform: scale(.98); }
+  .childBtn.del { flex: 0 0 auto; border-color: var(--red); color: var(--red); padding: 6px 14px; }
+  .addStu { margin-top: 4px; }
 </style>
 </head>
 <body class="page">
@@ -67,13 +83,13 @@ function __ahnmWatchdog() {
     if (saved && saved.studentName) {
       var esc2 = function (v) { return String(v || "—").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); };
       var rel2 = saved.relation === "অন্যান্য" ? (saved.relationDetail || saved.relation) : saved.relation;
+      var kids2 = (saved.children && saved.children.length) ? saved.children : [saved];
+      var kidsHtml = kids2.map(function (k) { return '<div class="idRow"><span>শিক্ষার্থীঃ</span><strong>' + esc2(k.studentName) + ' (' + esc2(k.className) + ', রোলঃ ' + esc2(k.studentRoll) + ')</strong></div>'; }).join("");
       el.innerHTML = '<h1 class="page-title">আপনার পরিচয়</h1><p class="page-sub">এই ফোনে আপনার পরিচয় সংরক্ষিত আছে।</p>'
         + '<section class="card gold">'
         + '<div class="idRow"><span>আপনার নামঃ</span><strong>' + esc2(saved.visitorName) + '</strong></div>'
         + '<div class="idRow"><span>শিক্ষার্থীর সঙ্গে সম্পর্কঃ</span><strong>' + esc2(rel2) + '</strong></div>'
-        + '<div class="idRow"><span>শিক্ষার্থীর শ্রেণিঃ</span><strong>' + esc2(saved.className) + '</strong></div>'
-        + '<div class="idRow"><span>শিক্ষার্থীর নামঃ</span><strong>' + esc2(saved.studentName) + '</strong></div>'
-        + '<div class="idRow"><span>রোলঃ</span><strong>' + esc2(saved.studentRoll) + '</strong></div>'
+        + kidsHtml
         + '<div class="idEditRow"><a class="idEditBtn" href="identity.html?new=1">✏️ এডিট করুন</a></div>'
         + '</section>';
       return;
@@ -93,7 +109,7 @@ window.__ahnmBooted = true;
 import {
   CLASSES, NAME_BY_CODE, CODE_BY_NAME, bn, esc, $, qs, wireBack, headerHtml, studentAvatarHtml,
   loadStudents, cachedStudents, getIdentity, saveIdentityLocal, clearIdentityLocal, pushVisit, newToken,
-  ID_SKIP, clearVerified
+  ID_SKIP, clearVerified, MAX_CHILDREN, selectChild, addChildToIdentity, removeChildFromIdentity
 } from "./app-core.js?v=20261215a";
 
 $("hdr").innerHTML = headerHtml("আপনার পরিচয়", "index.html");
@@ -131,16 +147,38 @@ function showSaved(justSaved) {
   if (!r) return showForm();
   const code = CODE_BY_NAME[r.className] || "";
   const rel = r.relation === "অন্যান্য" ? (r.relationDetail || "অন্যান্য") : r.relation;
+  const kids = r.children && r.children.length ? r.children : [{ studentName: r.studentName, className: r.className, studentRoll: r.studentRoll }];
+  const selIdx = Math.min(r.selectedIndex || 0, kids.length - 1);
   main.innerHTML = `
     <h1 class="page-title">আপনার পরিচয়</h1>
     ${justSaved ? '<div class="msg ok">✅ আপনার পরিচয় সংরক্ষণ করা হয়েছে। এখন আর বারবার নাম লিখতে হবে না।</div>' : '<p class="page-sub">এই ফোনে আপনার পরিচয় সংরক্ষিত আছে।</p>'}
     <section class="card gold">
       <div class="idRow"><span>আপনার নামঃ</span><strong>${esc(r.visitorName || "—")}</strong></div>
       <div class="idRow"><span>শিক্ষার্থীর সঙ্গে সম্পর্কঃ</span><strong>${esc(rel || "—")}</strong></div>
-      <div class="idRow"><span>শিক্ষার্থীর শ্রেণিঃ</span><strong>${esc(r.className || "—")}</strong></div>
-      <div class="idRow"><span>শিক্ষার্থীর নামঃ</span><strong>${esc(r.studentName || "—")}</strong></div>
-      <div class="idRow"><span>রোলঃ</span><strong>${esc(bn(r.studentRoll || "—"))}</strong></div>
       <div class="idEditRow"><button type="button" class="idEditBtn" id="editInBox">✏️ এডিট করুন</button></div>
+    </section>
+    <section class="card">
+      <div class="stuHead">
+        <h2>🎓 আপনার সাথে যুক্ত শিক্ষার্থী</h2>
+        <span class="stuCount">${bn(kids.length)} জন</span>
+      </div>
+      <p class="stepHint">যার তথ্য দেখতে চান, তাকে বাছাই করুন। বেতন, হাজিরা ও বিস্তারিত — বাছাই করা শিক্ষার্থীর তথ্যই দেখানো হবে।</p>
+      ${kids.map((k, i) => `
+      <div class="stuCard${i === selIdx ? " sel" : ""}">
+        <span class="stuAv" aria-hidden="true">${esc(String(k.studentName || "?").trim().charAt(0) || "?")}</span>
+        <span class="stuTx">
+          <b>${esc(k.studentName || "—")}</b>
+          <small>${esc(k.className || "")} • রোলঃ ${esc(bn(k.studentRoll || "—"))}</small>
+          ${i === selIdx ? '<span class="stuTag">✓ এখন দেখছেন</span>' : ""}
+        </span>
+        ${kids.length > 1 ? `<span class="stuAct">
+          ${i === selIdx ? "" : `<button type="button" class="childBtn" data-sel="${i}">👁️ এঁর তথ্য দেখুন</button>`}
+          <button type="button" class="childBtn del" data-del="${i}" aria-label="${esc(k.studentName || "")}-কে তালিকা থেকে বাদ দিন">🗑️ বাদ দিন</button>
+        </span>` : ""}
+      </div>`).join("")}
+      ${kids.length < MAX_CHILDREN
+        ? '<button class="btn-o block addStu" type="button" id="addChild">➕ আরেকজন শিক্ষার্থী যোগ করুন</button>'
+        : `<p class="stepHint" style="margin-top:12px">সর্বোচ্চ ${bn(MAX_CHILDREN)} জন শিক্ষার্থী যোগ করা যায়।</p>`}
     </section>
     <div class="actions">
       ${code && r.studentRoll ? `<a class="btn-p block" href="student-details.html">🔎 বিস্তারিত দেখুন — বেতন, ফলাফল, হাজিরা ও পরামর্শ</a>` : ""}
@@ -151,6 +189,20 @@ function showSaved(justSaved) {
       <button class="btn-g block" type="button" id="chg">✏️ পরিচয় পরিবর্তন করুন</button>
       <button class="btn-o block" type="button" id="del" style="border-color:var(--red);color:var(--red)">🗑️ পরিচয় মুছে ফেলুন</button>
     </div>`;
+  main.querySelectorAll("[data-sel]").forEach(b => b.addEventListener("click", () => {
+    selectChild(Number(b.dataset.sel));
+    document.dispatchEvent(new Event("ahnm:identity-saved"));
+    showSaved(false);
+  }));
+  main.querySelectorAll("[data-del]").forEach(b => b.addEventListener("click", () => {
+    const k = kids[Number(b.dataset.del)];
+    if (!confirm(`"${k.studentName}"-কে তালিকা থেকে বাদ দেবেন?`)) return;
+    removeChildFromIdentity(Number(b.dataset.del));
+    document.dispatchEvent(new Event("ahnm:identity-saved"));
+    showSaved(false);
+  }));
+  const addBtn = $("addChild");
+  if (addBtn) addBtn.addEventListener("click", () => showAddChild());
   $("chg").addEventListener("click", () => showForm(true));
   const _editBtn = $("editInBox");
   if (_editBtn) _editBtn.addEventListener("click", () => showForm(true));
@@ -159,6 +211,114 @@ function showSaved(justSaved) {
     clearIdentityLocal(); clearVerified();
     showForm();
   });
+  window.scrollTo(0, 0);
+}
+
+/* ========== আরেকজন শিক্ষার্থী যোগ করা (শুধু শ্রেণি + নাম/রোল) ========== */
+function showAddChild() {
+  const r = getIdentity();
+  if (!r) return showForm();
+  const st = { cls: "", student: null };
+  main.innerHTML = `
+    <h1 class="page-title">আরেকজন শিক্ষার্থী যোগ করুন</h1>
+    <p class="page-sub">${esc(r.visitorName || "")} — আপনার নাম ও সম্পর্ক আগের মতোই থাকবে, শুধু শিক্ষার্থীর শ্রেণি আর নাম বেছে নিন।</p>
+    <section class="card stepCard" id="a1">
+      <div class="stepHead"><span class="n">১</span><h2>শিক্ষার্থীর শ্রেণি বেছে নিন</h2></div>
+      <div class="choices" id="aClsBox">
+        ${CLASSES.map((c, i) => `<button type="button" class="choice" data-v="${esc(c.name)}">${bn(i + 1)}. ${esc(c.name)}</button>`).join("")}
+      </div>
+    </section>
+    <section class="card stepCard locked" id="a2">
+      <div class="stepHead"><span class="n">২</span><h2>শিক্ষার্থীর নাম বেছে নিন</h2></div>
+      <p class="stepHint" id="aHint">আগে শ্রেণি বেছে নিন।</p>
+      <div class="stu-list" id="aStuBox"></div>
+    </section>
+    <div class="msg err" id="aErr" role="alert"></div>
+    <div class="actions">
+      <button class="btn-p block" type="button" id="aSave" disabled>✅ শিক্ষার্থী যোগ করুন</button>
+      <button class="btn-o block" type="button" id="aCancel">বাতিল করুন</button>
+    </div>`;
+  const $s = id => document.getElementById(id);
+  const err = $s("aErr"), save = $s("aSave");
+  const setErr = t => { err.textContent = t || ""; };
+  function refresh() {
+    $s("a1").classList.toggle("done", !!st.cls);
+    $s("a2").classList.toggle("locked", !st.cls);
+    $s("a2").classList.toggle("done", !!st.student);
+    save.disabled = !(st.cls && st.student);
+  }
+  $s("aClsBox").addEventListener("click", async e => {
+    const b = e.target.closest(".choice"); if (!b) return;
+    st.cls = b.dataset.v; st.student = null;
+    $s("aClsBox").querySelectorAll(".choice").forEach(x => x.classList.toggle("on", x === b));
+    setErr(""); refresh();
+    const box = $s("aStuBox"), hint = $s("aHint");
+    hint.textContent = "শিক্ষার্থীর তালিকা লোড হচ্ছে…"; box.innerHTML = "";
+    const list = await ensureStudents();
+    if (!list) {
+      hint.textContent = "";
+      box.innerHTML = '<div class="msg err">শিক্ষার্থীর তালিকা আনা যায়নি। কিছুক্ষণ পর আবার চেষ্টা করুন।</div>';
+      return;
+    }
+    const mine = list.filter(s => String(s.className || "").trim() === st.cls);
+    if (!mine.length) { hint.textContent = ""; box.innerHTML = '<div class="msg warn">এই শ্রেণিতে কোনো শিক্ষার্থীর তথ্য পাওয়া যায়নি। অন্য শ্রেণি বেছে দেখুন।</div>'; return; }
+    hint.textContent = `${st.cls} — আপনার শিক্ষার্থীর নামে চাপ দিন।`;
+    box.innerHTML = mine.map((s, i) => `<button type="button" class="stu" data-i="${i}">${studentAvatarHtml(s)}<span class="tx"><b>${esc(s.name)}</b><small>রোল: ${esc(bn(s.roll || "—"))}</small></span></button>`).join("");
+    box.querySelectorAll(".stu").forEach(btn => btn.addEventListener("click", () => {
+      st.student = mine[Number(btn.dataset.i)];
+      box.querySelectorAll(".stu").forEach(x => x.classList.toggle("on", x === btn));
+      setErr(""); refresh();
+      save.scrollIntoView({ block: "center", behavior: "smooth" });
+    }));
+  });
+  save.addEventListener("click", async () => {
+    if (save.disabled) return;
+    save.disabled = true; save.textContent = "সংরক্ষণ হচ্ছে…"; setErr("");
+    const visit = {
+      visitorName: r.visitorName || "",
+      relation: r.relation || "",
+      relationDetail: r.relationDetail || "",
+      className: st.cls,
+      studentName: st.student.name || "",
+      studentRoll: st.student.roll || "",
+      photo: st.student.photo || "",
+      createdAt: Date.now(),
+      date: new Date().toISOString(),
+      editToken: newToken()
+    };
+    /* জমা দেওয়ার আগেই যাচাই — একই সন্তান/সীমা পার হলে অপ্রয়োজনীয় এন্ট্রি জমবে না */
+    const _kids = (r.children && r.children.length) ? r.children : [r];
+    if (_kids.length >= MAX_CHILDREN) {
+      setErr(`সর্বোচ্চ ${bn(MAX_CHILDREN)} জন শিক্ষার্থী যোগ করা যায়।`);
+      save.disabled = false; save.textContent = "✅ শিক্ষার্থী যোগ করুন";
+      return;
+    }
+    if (_kids.some(k => k.className === visit.className && String(k.studentRoll ?? "") === String(visit.studentRoll ?? "") && String(k.studentName || "").trim().toLowerCase() === String(visit.studentName || "").trim().toLowerCase())) {
+      setErr("এই শিক্ষার্থী ইতিমধ্যে আপনার তালিকায় আছে।");
+      save.disabled = false; save.textContent = "✅ শিক্ষার্থী যোগ করুন";
+      return;
+    }
+    try {
+      visit.firebaseKey = await pushVisit(visit);
+    } catch (e) {
+      console.error("Visitor entry Firebase save failed:", e);
+      setErr("তথ্য জমা হয়নি। ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।");
+      save.disabled = false; save.textContent = "✅ শিক্ষার্থী যোগ করুন";
+      return;
+    }
+    const res = addChildToIdentity(visit);
+    if (!res.ok) {
+      setErr(res.reason === "duplicate" ? "এই শিক্ষার্থী ইতিমধ্যে আপনার তালিকায় আছে।"
+        : res.reason === "max" ? `সর্বোচ্চ ${bn(MAX_CHILDREN)} জন শিক্ষার্থী যোগ করা যায়।`
+        : "শিক্ষার্থী যোগ করা যায়নি। আবার চেষ্টা করুন।");
+      save.disabled = false; save.textContent = "✅ শিক্ষার্থী যোগ করুন";
+      return;
+    }
+    document.dispatchEvent(new Event("ahnm:identity-saved"));
+    showSaved(true);
+  });
+  $s("aCancel").addEventListener("click", () => showSaved(false));
+  refresh();
   window.scrollTo(0, 0);
 }
 
@@ -301,8 +461,15 @@ function showForm(isChange) {
       save.disabled = false; save.textContent = "✅ পরিচয় সংরক্ষণ করুন";
       return;
     }
+    const _old = getIdentity();
+    if (_old && _old.children && _old.children.length && (isChange || _old.visitorName === visit.visitorName)) {
+      /* পরিচয় পরিবর্তনে বাকি সন্তানরা থাকবে; বাছাই করা সন্তানের জায়গায় নতুন তথ্য বসবে */
+      const kids = _old.children.slice();
+      const idx = Math.min(_old.selectedIndex || 0, kids.length - 1);
+      kids[idx] = { studentName: visit.studentName, className: visit.className, studentRoll: visit.studentRoll, photo: visit.photo, firebaseKey: visit.firebaseKey, createdAt: visit.createdAt, date: visit.date, editToken: visit.editToken };
+      visit.children = kids; visit.selectedIndex = idx;
+    }
     saveIdentityLocal(visit);
-    clearVerified();
     document.dispatchEvent(new Event("ahnm:identity-saved"));
     if (backPage) { location.href = backPage; return; }
     showSaved(true);

@@ -362,7 +362,14 @@ function myIdentity(){
   try{
     var raw=localStorage.getItem("ahnm_visitor_entry_data")||sessionStorage.getItem("ahnm_visitor_entry_data");
     var r=raw?JSON.parse(raw):null;
-    if(r&&r.studentName&&r.className)return{studentName:String(r.studentName),className:String(r.className),studentRoll:String(r.studentRoll==null?"":r.studentRoll)};
+    if(r&&r.studentName&&r.className){
+      /* একাধিক সন্তান থাকলে বাছাই করা সন্তানের প্রসঙ্গই যাবে (উপরের ঘরগুলো তারই) */
+      var kids=(r.children&&r.children.length)?r.children:[r];
+      var idx=(typeof r.selectedIndex==="number"&&kids[r.selectedIndex])?r.selectedIndex:0;
+      var sel=kids[idx]||r;
+      return{studentName:String(sel.studentName),className:String(sel.className),studentRoll:String(sel.studentRoll==null?"":sel.studentRoll),
+        children:kids.map(function(k){return{studentName:String(k.studentName),className:String(k.className),studentRoll:String(k.studentRoll==null?"":k.studentRoll)}})};
+    }
   }catch(e){}
   return null;
 }
@@ -420,7 +427,7 @@ async function send(text){
   var typing=addTyping();
   try{
     var body={message:text,history:chatHistory.slice(-10)};
-    var idn=myIdentity();if(idn)body.identity=idn;
+    var idn=myIdentity();if(idn)body.identity={studentName:idn.studentName,className:idn.className,studentRoll:idn.studentRoll};
     if(feeToken)body.token=feeToken;
     var r=await post("/",body);
     typing.remove();

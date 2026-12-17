@@ -309,6 +309,9 @@ a{
             align-items: center;
         }
 
+/* গ্রিডের ভেতরের কলাম যেন লম্বা টিকার লেখার কারণে চওড়া হয়ে না যায় */
+.heroGrid > *{ min-width: 0; }
+
 .badge{
             display: inline-block;
             background: #f4e9c8;
@@ -1400,7 +1403,7 @@ footer p,
         ========================================================= */
 .scrollingNoticeWrap{
             width: 100%;
-            margin: -30px 0 14px -10px;
+            margin: 0 0 14px;
             overflow: hidden;
             background: #fff;
             border: 1px solid var(--line);
@@ -1408,9 +1411,8 @@ footer p,
             box-shadow: 0 5px 18px rgba(15, 61, 46, 0.08);
             display: flex;
             align-items: center;
-            position: fixed;
-            z-index: 1000;
-            top: 97px;
+            position: relative;   /* আগে fixed ছিল — লেখার উপর উঠে যেত */
+            z-index: 1;
         }
 
 .scrollingNoticeLabel{
@@ -1447,9 +1449,9 @@ footer p,
 
 .publicNoticeBox{
             width: min(1180px, calc(100% - 28px));
-            margin: -22px auto 0;
+            margin: 18px auto 0;   /* আগে -22px ছিল — উপরের কার্ডের ওপর উঠে যেত */
             position: relative;
-            z-index: 10;
+            z-index: 1;
         }
 
 .publicNoticeInner{
@@ -1508,7 +1510,8 @@ footer p,
             }
 
 .publicNoticeBox{
-                width: calc(100% - 18px);
+                width: calc(100% - 24px);
+                margin-top: 16px;
             }
 
 .publicNoticeInner{ padding:14px 12px; }
@@ -2634,6 +2637,7 @@ section{
                         </span>
                         <span class="vsc-action">বিস্তারিত দেখুন ›</span>
                     </button>
+                    <div id="visitorChildSwitch" style="display:none;flex-wrap:wrap;gap:8px;margin-top:8px"></div>
 
                 </div>
 
@@ -3026,7 +3030,7 @@ section{
     <div class="servicePopupOverlay" id="servicePopup" role="dialog" aria-modal="true" aria-labelledby="servicePopupTitle">
         <div class="servicePopupBox">
             <div class="servicePopupIcon"></div>
-            <h3 id="servicePopupTitle">২০২৬ সালের পরীক্ষা প্রায় শেষ!</h3>
+            <h3 id="servicePopupTitle">২০২৬ সালের পরীক্ষা শেষ!</h3>
             <p>জানুয়ারি মাসে নতুন বই আসলে সেই বই অনুসারে সিলেবাস দেওয়া হবে।<br>সাথে থাকার জন্য ধন্যবাদ।</p>
             <button type="button" onclick="closeServicePopup()">ঠিক আছে</button>
         </div>
@@ -5423,8 +5427,38 @@ section{
             if (!link || !modal || !content) return;
 
             const getRecord = () => {
-                try { return JSON.parse(localStorage.getItem("ahnm_visitor_entry_data") || sessionStorage.getItem("ahnm_visitor_entry_data") || "null"); }
+                try {
+                    const r = JSON.parse(localStorage.getItem("ahnm_visitor_entry_data") || sessionStorage.getItem("ahnm_visitor_entry_data") || "null");
+                    if (!r || typeof r !== "object") return null;
+                    /* একাধিক সন্তান: children তালিকা; পুরনো একক পরিচয় এক-সন্তানের তালিকা */
+                    let kids = Array.isArray(r.children) ? r.children.filter(k => k && k.studentName && k.className) : [];
+                    if (!kids.length && r.studentName && r.className) kids = [{ studentName: r.studentName, className: r.className, studentRoll: r.studentRoll, photo: r.photo || "" }];
+                    r.children = kids.slice(0, 5);
+                    let idx = Number.isInteger(r.selectedIndex) ? r.selectedIndex : 0;
+                    if (idx < 0 || idx >= r.children.length) idx = 0;
+                    r.selectedIndex = idx;
+                    const sel = r.children[idx];
+                    if (sel) { r.studentName = sel.studentName; r.className = sel.className; r.studentRoll = sel.studentRoll; r.photo = sel.photo || ""; }
+                    return r;
+                }
                 catch (_) { return null; }
+            };
+            const saveRecord = (rec) => {
+                try {
+                    const text = JSON.stringify(rec);
+                    localStorage.setItem("ahnm_visitor_entry_data", text);
+                    sessionStorage.setItem("ahnm_visitor_entry_data", text);
+                } catch (_) {}
+            };
+            const switchChild = (i) => {
+                const rec = getRecord(); if (!rec || !rec.children[i]) return;
+                rec.selectedIndex = i;
+                const sel = rec.children[i];
+                rec.studentName = sel.studentName; rec.className = sel.className;
+                rec.studentRoll = sel.studentRoll; rec.photo = sel.photo || "";
+                saveRecord(rec);
+                updateStudentCard();
+                if (typeof window.refreshHomeOpStatus === "function") window.refreshHomeOpStatus();
             };
             const safeValue = (v, fallback = "তথ্য দেওয়া হয়নি") => String(v ?? "").trim() || fallback;
             const addRow = (label, value) => {
@@ -5479,6 +5513,8 @@ section{
                     if (guestAction) guestAction.textContent = "পরিচয় দিন ›";
                     studentCard.dataset.guest = "yes";
                     studentCard.style.display = "block";
+                    const swG = document.getElementById("visitorChildSwitch");
+                    if (swG) { swG.replaceChildren(); swG.style.display = "none"; }
                     return;
                 }
                 studentCard.dataset.guest = "";
@@ -5487,6 +5523,31 @@ section{
                 document.getElementById("visitorStudentCardName").textContent = safeValue(record.studentName);
                 document.getElementById("visitorStudentCardMeta").textContent = "শ্রেণি: " + safeValue(record.className) + "  •  রোল: " + safeValue(record.studentRoll);
                 studentCard.style.display = "block";
+                const sw = document.getElementById("visitorChildSwitch");
+                if (sw) {
+                    sw.replaceChildren();
+                    if (record.children && record.children.length > 1) {
+                        sw.style.display = "flex";
+                        record.children.forEach((k, i) => {
+                            const b = document.createElement("button");
+                            b.type = "button";
+                            b.textContent = (i === record.selectedIndex ? "✓ " : "") + k.studentName;
+                            b.style.cssText = "min-height:44px;padding:6px 14px;border-radius:999px;cursor:pointer;font:700 15px 'Hind Siliguri',sans-serif;"
+                                + (i === record.selectedIndex
+                                    ? "border:1.5px solid #0f3d2e;background:#0f3d2e;color:#fff"
+                                    : "border:1.5px solid #c9a227;background:#fff;color:#0f3d2e");
+                            b.addEventListener("click", () => switchChild(i));
+                            sw.appendChild(b);
+                        });
+                        const add = document.createElement("a");
+                        add.href = "identity.html?back=index.html";
+                        add.textContent = "➕ শিক্ষার্থী যোগ করুন";
+                        add.style.cssText = "display:inline-flex;align-items:center;min-height:44px;padding:6px 14px;border-radius:999px;border:1.5px dashed #c9a227;background:#fff;color:#0f3d2e;font:700 15px 'Hind Siliguri',sans-serif;text-decoration:none";
+                        sw.appendChild(add);
+                    } else {
+                        sw.style.display = "none";
+                    }
+                }
             }
             function openIdentity() {
                 content.replaceChildren();
@@ -5502,9 +5563,17 @@ section{
                 } else {
                     addRow("আপনার নাম", safeValue(record.visitorName));
                     addRow("শিক্ষার্থীর সঙ্গে সম্পর্ক", record.relation === "অন্যান্য" ? "" + safeValue(record.relationDetail) : safeValue(record.relation));
-                    addRow("শিক্ষার্থীর শ্রেণি", safeValue(record.className));
-                    addRow("শিক্ষার্থীর নাম", safeValue(record.studentName));
-                    addRow("শিক্ষার্থীর রোল", safeValue(record.studentRoll));
+                    (record.children && record.children.length ? record.children : [record]).forEach((k, i) => {
+                        addRow("শিক্ষার্থী " + (i + 1) + (i === record.selectedIndex ? " (বাছাই করা)" : ""),
+                            safeValue(k.studentName) + " — " + safeValue(k.className) + ", রোল: " + safeValue(k.studentRoll));
+                        if (record.children && record.children.length > 1 && i !== record.selectedIndex) {
+                            const sb = document.createElement("button");
+                            sb.type = "button"; sb.className = "identity-action secondary";
+                            sb.textContent = "⇄ " + safeValue(k.studentName) + "-কে বাছাই করুন";
+                            sb.addEventListener("click", () => { switchChild(i); openIdentity(); });
+                            content.appendChild(sb);
+                        }
+                    });
 
                     const detailsLink = document.createElement("a");
                     detailsLink.className = "identity-action";

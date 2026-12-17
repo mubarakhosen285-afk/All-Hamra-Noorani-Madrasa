@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>বিস্তারিত বিবরণ — আল হামরা নূরানী মাদ্রাসা</title>
-<meta name="description" content="আল হামরা নূরানী মাদ্রাসা, ধানুয়াখালী — আপনার সন্তানের বেতন খাতা, ফলাফল, হাজিরা ও পরামর্শ এক পেজে।">
+<meta name="description" content="আল হামরা নূরানী মাদ্রাসা, ধানুয়াখালী — শিক্ষার্থীর বেতন খাতা, ফলাফল, হাজিরা ও পরামর্শ এক পেজে।">
 <meta name="theme-color" content="#0f3d2e">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -17,6 +17,20 @@
 <script src="pwa-config.js?v=20261211a" defer></script>
 <script src="pwa.js?v=20261211a" defer></script>
 <style>
+  .sw{background:#fff;border:1px solid var(--line);border-radius:18px;padding:12px 12px 10px;margin:0 0 14px;box-shadow:0 4px 14px rgba(15,61,46,.06)}
+  .swHead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px;color:var(--deep);font-size:17px}
+  .swHead span{background:#f4e9c8;border:1.5px solid var(--gold);border-radius:999px;padding:1px 11px;font-size:14px;font-weight:700}
+  .swRow{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 6px;margin:0 -2px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
+  .swBtn{flex:0 0 auto;min-width:168px;max-width:78%;display:flex;align-items:center;gap:10px;text-align:left;padding:9px 12px;border:2px solid var(--line);border-radius:14px;background:#fafaf6;color:var(--deep);font-family:inherit;cursor:pointer;scroll-snap-align:start;min-height:56px}
+  .swBtn .swAv{flex:0 0 36px;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--soft,#eaf3ed);color:var(--deep);border:2px solid var(--gold);font-weight:700;font-size:17px}
+  .swBtn .swTx{min-width:0;flex:1}
+  .swBtn .swTx b{display:block;font-size:16.5px;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .swBtn .swTx small{display:block;font-size:14px;color:var(--muted);line-height:1.4;white-space:nowrap}
+  .swBtn.on{background:linear-gradient(135deg,var(--deep),var(--green,#1b6848));border-color:var(--gold);color:#fff;cursor:default}
+  .swBtn.on .swAv{background:var(--gold);color:var(--deep);border-color:#fff}
+  .swBtn.on .swTx small{color:#e6efe8}
+  .swBtn .swTick{flex:0 0 auto;color:#f4e9c8;font-weight:700;font-size:18px}
+  .swBtn:not(.on):active{transform:scale(.98)}
   .who{display:flex;gap:12px;align-items:center}
   .who .pav{flex:0 0 72px;width:72px;height:72px;border-radius:16px;object-fit:cover;background:var(--soft);display:grid;place-items:center;font-size:30px;font-weight:700;color:var(--deep);border:2px solid var(--gold);overflow:hidden}
   .who .tx{min-width:0;flex:1}
@@ -101,7 +115,7 @@ import {
   NAME_BY_CODE, CODE_BY_NAME, MONTHS, bn, esc, money, norm, normName, $, wireBack, headerHtml, studentAvatarHtml, fmtDateTime,
   loadStudents, cachedStudents, verifyFee, fetchVerifiedLedger, hasFeeToken, computeLedger, offlineDueHtml,
   fetchMobileHint, mobileHintHtml,
-  isVerified, markVerified, identityStudent, studentCode, db, ref, get, withTimeout
+  isVerified, markVerified, identityStudent, identityChildren, selectChild, studentCode, db, ref, get, withTimeout
 } from "./app-core.js?v=20261215a";
 
 $("hdr").innerHTML = headerHtml("বিস্তারিত বিবরণ", "index.html");
@@ -112,6 +126,32 @@ const main = $("main");
 const idn = identityStudent();
 if (!idn || !idn.code || !idn.roll) {
   location.replace("identity.html?back=student-details.html");
+}
+
+/* একাধিক শিক্ষার্থী থাকলে এখান থেকেও বদলানো যায় (প্রোফাইল কার্ডের নিচে দেখানো হয়) */
+function switcherHtml() {
+  const kids = identityChildren();
+  if (kids.length < 2) return "";
+  const cards = kids.map((k, i) => {
+    const sel = idn && k.studentName === idn.name && String(k.studentRoll) === String(idn.roll) && k.className === idn.className;
+    const ch = esc(String(k.studentName || "?").trim().charAt(0) || "?");
+    return `<button type="button" class="swBtn${sel ? " on" : ""}" data-sw="${i}" ${sel ? 'aria-current="true"' : ""}>
+      <span class="swAv" aria-hidden="true">${ch}</span>
+      <span class="swTx"><b>${esc(k.studentName || "—")}</b><small>${esc(k.className || "")} • রোল ${esc(bn(k.studentRoll || "—"))}</small></span>
+      ${sel ? '<span class="swTick" aria-hidden="true">✓</span>' : ""}
+    </button>`;
+  }).join("");
+  return `<section class="sw" aria-label="শিক্ষার্থী বদলান">
+    <div class="swHead"><b>🔁 অন্য শিক্ষার্থী দেখুন</b><span>${esc(bn(kids.length))} জন</span></div>
+    <div class="swRow">${cards}</div>
+  </section>`;
+}
+function wireSwitcher() {
+  main.querySelectorAll("[data-sw]").forEach(b => b.addEventListener("click", () => {
+    if (b.classList.contains("on")) return;
+    selectChild(Number(b.dataset.sw));
+    location.reload();
+  }));
 }
 
 let student = null;
@@ -199,8 +239,8 @@ function lockHtml(title, text) {
 }
 
 function lockSections() {
-  $("feeBody").innerHTML = lockHtml("বেতন খাতা দেখতে যাচাই করুন", "আপনার সন্তানের ব্যক্তিগত বেতন হিসাব দেখতে নিবন্ধিত মোবাইল নম্বর দিয়ে যাচাই করুন। নিরাপত্তার জন্য কিছুক্ষণ পর আবার যাচাই করতে হতে পারে।");
-  $("hajBody").innerHTML = lockHtml("হাজিরা দেখতে যাচাই করুন", "আপনার সন্তানের নিজের হাজিরা দেখতে মোবাইল নম্বর যাচাই করুন। যাচাই হয়ে গেলে বেতন ও হাজিরা দুটোই এখানে দেখা যাবে।");
+  $("feeBody").innerHTML = lockHtml("বেতন খাতা দেখতে যাচাই করুন", "এই শিক্ষার্থীর ব্যক্তিগত বেতন হিসাব দেখতে নিবন্ধিত মোবাইল নম্বর দিয়ে যাচাই করুন। নিরাপত্তার জন্য কিছুক্ষণ পর আবার যাচাই করতে হতে পারে।");
+  $("hajBody").innerHTML = lockHtml("হাজিরা দেখতে যাচাই করুন", "এই শিক্ষার্থীর নিজের হাজিরা দেখতে মোবাইল নম্বর যাচাই করুন। যাচাই হয়ে গেলে বেতন ও হাজিরা দুটোই এখানে দেখা যাবে।");
   document.querySelectorAll("#goVerify").forEach(b => b.addEventListener("click", () => {
     const v = $("verifyCard"); if (v) v.scrollIntoView({ behavior: "smooth", block: "center" });
     const inp = $("vMob"); if (inp) setTimeout(() => inp.focus({ preventScroll: true }), 450);
@@ -219,6 +259,8 @@ function draw() {
         <p>${esc(student.className || NAME_BY_CODE[code] || "")} • রোল: <b>${esc(bn(student.roll))}</b></p>
       </div>
     </section>
+
+    ${switcherHtml()}
 
     <nav class="quick" aria-label="এই পেজের অংশসমূহ">
       <a href="#secFee">💳 বেতন খাতা</a>
@@ -243,7 +285,7 @@ function draw() {
 
     <section class="sec" id="secHaj" aria-label="হাজিরা">
       <h2>📝 হাজিরা খাতা</h2>
-      <p class="sub">মাস বেছে নিলে সেই মাসে আপনার সন্তানের উপস্থিতির হিসাব দেখা যাবে।</p>
+      <p class="sub">মাস বেছে নিলে সেই মাসে এই শিক্ষার্থীর উপস্থিতির হিসাব দেখা যাবে।</p>
       <div id="hajBody">${info("⏳ হাজিরার তথ্য লোড হচ্ছে…")}</div>
     </section>
 
@@ -256,6 +298,7 @@ function draw() {
     <a class="btn-o block" style="margin-top:10px" href="class-${esc(code)}.html">🎓 শ্রেণির তালিকায় ফিরুন</a>
     <p class="upd">পরিচয় পরিবর্তন করতে <a href="identity.html?back=student-details.html">আপনার পরিচয়</a> পেজে যান।</p>`;
 
+  wireSwitcher();
   if (!verified) lockSections();
 }
 

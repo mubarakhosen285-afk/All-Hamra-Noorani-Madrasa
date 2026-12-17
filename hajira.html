@@ -115,7 +115,7 @@ setTimeout(function () {
 window.__ahnmBooted = true;
 import {
   CLASSES, CODE_BY_NAME, NAME_BY_CODE, bn, esc, norm, normName, $, wireBack, headerHtml, MONTHS,
-  db, ref, get, loadStudents, cachedStudents, getIdentity, isVerified, markVerified, studentCode, withTimeout,
+  db, ref, get, loadStudents, cachedStudents, getIdentity, identityChildren, selectChild, isVerified, markVerified, studentCode, withTimeout,
   verifyFee, fetchVerifiedLedger, hasFeeToken, fetchMobileHint, mobileHintHtml
 } from "./app-core.js?v=20261215a";
 
@@ -299,10 +299,28 @@ function startChildView(s) {
   showChild();
 }
 
+/* একাধিক সন্তান থাকলে হাজিরা পেজ থেকেও বদলানো যায় */
+function childSwitchHtml(idn) {
+  const kids = identityChildren();
+  if (kids.length <= 1) return "";
+  return '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">' + kids.map((k, i) => {
+    const sel = k.studentName === idn.studentName && String(k.studentRoll) === String(idn.studentRoll) && k.className === idn.className;
+    return `<button type="button" data-child="${i}" style="min-height:44px;padding:6px 14px;border-radius:999px;cursor:pointer;font:700 15px 'Kalpurush','Hind Siliguri',sans-serif;${sel ? "border:1.5px solid var(--deep);background:var(--deep);color:#fff" : "border:1.5px solid var(--gold,#c9a227);background:#fff;color:var(--deep)"}">${sel ? "✓ " : ""}${esc(k.studentName)}</button>`;
+  }).join("") + "</div>";
+}
+function wireChildSwitch() {
+  cTop.querySelectorAll("[data-child]").forEach(b => b.addEventListener("click", () => {
+    selectChild(Number(b.dataset.child));
+    location.reload();
+  }));
+}
+
 /* পরিচয় সংরক্ষিত থাকলে: শিক্ষার্থী আগে থেকেই ঠিক করা; শুধু মোবাইল নম্বর যাচাই (সার্ভারে) */
 async function initIdentityMode(idn) {
   const code = CODE_BY_NAME[idn.className] || "";
-  cTop.innerHTML = `<div class="who"><span class="ic">${esc((idn.studentName || "ছ").trim()[0] || "ছ")}</span><div><b>${esc(idn.studentName || "")}</b><span>${esc(idn.className || "")} • রোল ${esc(bn(idn.studentRoll || ""))}</span></div></div>`;
+  cTop.innerHTML = `<div class="who"><span class="ic">${esc((idn.studentName || "ছ").trim()[0] || "ছ")}</span><div><b>${esc(idn.studentName || "")}</b><span>${esc(idn.className || "")} • রোল ${esc(bn(idn.studentRoll || ""))}</span></div></div>`
+    + childSwitchHtml(idn);
+  wireChildSwitch();
   cBody.innerHTML = info("⏳ শিক্ষার্থীর তথ্য লোড হচ্ছে…");
   let list = null;
   { const c0 = cachedStudents(); if (c0 && c0.list.length) list = c0.list; } /* ক্যাশ থাকলে যাচাইয়ের ফরম তাৎক্ষণিক */
