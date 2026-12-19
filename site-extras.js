@@ -28,6 +28,39 @@
   const paras = (txt) => String(txt || "").split(/\n+/).map((s) => s.trim()).filter(Boolean);
   const initial = (n) => (String(n || "").trim()[0] || "•");
 
+  /* ---- লেখার ভেতরের লিংক/মোটা লেখা (নোটিসের মতোই) ----
+     [লেখা](https://...) = সবুজ বাটন-লিংক, **লেখা** = মোটা, খালি https:// ঠিকানাও লিংক।
+     শুধু http/https/tel: চলবে (javascript: চলবে না)। innerHTML ব্যবহার হয় না —
+     সবকিছু textContent/DOM দিয়ে বসে, তাই HTML/স্ক্রিপ্ট ঢুকতে পারে না। */
+  const OK_URL = /^(https?:\/\/[^\s<>"']+|tel:\+?[0-9][0-9-]{4,})$/i;
+  function rich(parent, text) {
+    const s = String(text == null ? "" : text).replace(/\r\n?/g, "\n")
+      .replace(/［/g, "[").replace(/］/g, "]").replace(/（/g, "(").replace(/）/g, ")").replace(/\]\s+\(/g, "](");
+    const re = /\[([^\]\n]{1,120})\]\(([^)\s]+)\)|(https?:\/\/[^\s<>"']+)|\*\*([^*\n]+)\*\*|\n/g;
+    const add = (t) => { if (t) parent.appendChild(document.createTextNode(t)); };
+    const link = (label, url) => {
+      const a = document.createElement("a");
+      a.className = "richLink"; a.href = url; a.target = "_blank"; a.rel = "noopener noreferrer";
+      a.textContent = label; parent.appendChild(a);
+    };
+    let last = 0, m;
+    while ((m = re.exec(s))) {
+      add(s.slice(last, m.index)); last = re.lastIndex;
+      if (m[1] !== undefined) {
+        if (OK_URL.test(m[2])) link(m[1].replace(/\*\*/g, "").trim() || m[2], m[2]); else add(m[0]);
+      } else if (m[3] !== undefined) {
+        let url = m[3], tail = "";
+        while (/[.,;:!?।)\]]$/.test(url)) { tail = url.slice(-1) + tail; url = url.slice(0, -1); }
+        if (OK_URL.test(url)) { link(url, url); add(tail); } else add(m[0]);
+      } else if (m[4] !== undefined) {
+        const b = document.createElement("b"); b.textContent = m[4]; parent.appendChild(b);
+      } else parent.appendChild(document.createElement("br"));
+    }
+    add(s.slice(last));
+    return parent;
+  }
+  const richEl = (tag, cls, text) => rich(el(tag, cls), text);
+
   /* অ্যাডমিন যেসব আইটেম "লুকানো" করেছে সেগুলো বাদ */
   const vis = (list) => (Array.isArray(list) ? list : []).filter((x) => x && !x.hidden);
 
@@ -43,7 +76,7 @@
     if (!text.length && !stats.length && !addr && !map) return show("about", false);
 
     const t = $("aboutText"); t.textContent = "";
-    text.forEach((p) => t.appendChild(el("p", null, p)));
+    text.forEach((p) => t.appendChild(richEl("p", null, p)));
     if (!text.length) t.hidden = true; else t.hidden = false;
     const oldBtn = t.parentNode ? t.parentNode.querySelector(".aboutMoreBtn") : null;
     if (oldBtn) oldBtn.remove();
@@ -160,11 +193,11 @@
     const dl = $("admDocs"); dl.textContent = "";
     if (docs.length) {
       dl.appendChild(el("h3", null, "📄 প্রয়োজনীয় কাগজপত্র(মাদ্রাসায় আসার পর প্রয়োজন)"));
-      const ul = el("ul"); docs.forEach((d) => ul.appendChild(el("li", null, d))); dl.appendChild(ul);
+      const ul = el("ul"); docs.forEach((d) => ul.appendChild(richEl("li", null, d))); dl.appendChild(ul);
     }
     dl.hidden = !docs.length;
 
-    const n = $("admNote"); n.textContent = note; n.hidden = !note;
+    const n = $("admNote"); n.textContent = ""; rich(n, note); n.hidden = !note;
 
     /* যোগাযোগের বাটন — আগের যোগাযোগ সেকশনের নম্বর থেকেই নেওয়া হয় */
     const call = document.querySelector(".contactItem.phone");
@@ -231,7 +264,7 @@
     list.forEach((f) => {
       const d = el("details", "faqItem");
       d.appendChild(el("summary", null, f.q));
-      d.appendChild(el("p", null, f.a || ""));
+      d.appendChild(richEl("p", null, f.a || ""));
       g.appendChild(d);
     });
     show("faq", true);
@@ -242,7 +275,7 @@
     const box = $("specialNotice"), txt = $("specialNoticeText");
     if (!box || !txt) return;
     if (!n || !n.on || !String(n.text || "").trim()) { box.hidden = true; txt.textContent = ""; return; }
-    txt.textContent = String(n.text).trim();
+    txt.textContent = ""; rich(txt, String(n.text).trim());
     box.hidden = false;
   }
 

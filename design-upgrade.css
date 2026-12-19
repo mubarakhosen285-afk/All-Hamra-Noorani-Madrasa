@@ -649,3 +649,9 @@ body.rtPrinting .rtFoot{ -webkit-print-color-adjust:exact; print-color-adjust:ex
   background:#c9a227; display:grid; place-items:center; font-size:1.05rem;
 }
 .specialNotice .sn-text{ flex:1; min-width:0; font-weight:700; font-size:1rem; line-height:1.6; white-space:pre-line; overflow-wrap:break-word; }
+
+/* লেখার ভেতরের লিংক — সবুজ বাটন (বিশেষ কথা, পরিচিতি, ভর্তি নোট/কাগজপত্র, FAQ) */
+a.richLink{ display:inline-block; color:#fff; background:linear-gradient(180deg,#1f9a63,#0f6b44); border:1px solid #0b5a3c; border-radius:10px; padding:6px 18px; margin:4px 2px; font-weight:800; line-height:1.5; text-decoration:none; text-align:center; box-shadow:0 3px 8px rgba(15,107,68,.28); overflow-wrap:anywhere; }
+a.richLink:visited{ color:#fff; }
+a.richLink:hover,a.richLink:focus{ background:linear-gradient(180deg,#27ad72,#0b5a3c); color:#fff; text-decoration:none; box-shadow:0 4px 12px rgba(15,107,68,.38); }
+a.richLink:active{ transform:translateY(1px); }

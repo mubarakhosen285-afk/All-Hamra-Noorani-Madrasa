@@ -1499,17 +1499,21 @@ footer p,
 .publicNoticeBody p:last-child{ margin-bottom:0; }
 .publicNoticeBody a{
             display:inline-block;
-            color:#0b5a3c;
-            background:#e7f4ec;
-            border:1px solid #9fd3b4;
-            border-radius:999px;
-            padding:1px 11px;
-            margin:1px 2px;
+            color:#fff;
+            background:linear-gradient(180deg,#1f9a63,#0f6b44);
+            border:1px solid #0b5a3c;
+            border-radius:10px;
+            padding:6px 18px;
+            margin:4px 2px;
             font-weight:800;
+            line-height:1.5;
             text-decoration:none;
+            box-shadow:0 3px 8px rgba(15,107,68,.28);
             overflow-wrap:anywhere;
         }
-.publicNoticeBody a:hover,.publicNoticeBody a:focus{ background:#d3ecdd; text-decoration:underline; }
+.publicNoticeBody a:visited{ color:#fff; }
+.publicNoticeBody a:hover,.publicNoticeBody a:focus{ background:linear-gradient(180deg,#27ad72,#0b5a3c); color:#fff; text-decoration:none; box-shadow:0 4px 12px rgba(15,107,68,.38); }
+.publicNoticeBody a:active{ transform:translateY(1px); }
 
 .publicNoticeEmpty{ color:var(--muted); font-size:.95rem; }
 
@@ -4131,6 +4135,7 @@ section{
             const fmtNotice = (t) => {
                 const links = [];
                 let raw = String(t ?? "").replace(/\r\n?/g, "\n").replace(/[\u0000-\u0008\u000b-\u001f]/g, "");
+                raw = raw.replace(/［/g, "[").replace(/］/g, "]").replace(/（/g, "(").replace(/）/g, ")").replace(/\]\s+\(/g, "](");
                 const stash = (label, url) => {
                     links.push('<a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">' +
                         esc(label).replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>") + "</a>");
