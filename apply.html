@@ -34,6 +34,11 @@
   .sumBox b { color: var(--deep); }
   .actions { display: grid; gap: 10px; }
   .two { display: grid; gap: 12px; }
+  .mineItem { padding: 9px 0; border-top: 1px dashed var(--line); }
+  .mineItem:first-of-type { border-top: 0; }
+  .mineActs { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  .mineActs .danger { color: var(--red); border-color: var(--red); }
+  .mineItem.off { opacity: .7; }
   @media (min-width: 560px) { .two { grid-template-columns: 1fr 1fr; } }
 </style>
 </head>
@@ -76,6 +81,8 @@ let photoData = "";   // সংকুচিত JPEG data URL
 let settings = {};
 /* একই ফরম-সেশনে আবার চেষ্টা করলে একই আইডি ব্যবহার হয় — ফলে নেট ধীর থাকলে দুইবার আবেদন/ছবি জমা হয় না */
 let draftKey = "", photoSavedFor = "", photoFailed = false;
+/* সম্পাদনার অবস্থা (শুধু এই ফোনে জমা দেওয়া আবেদনের জন্য) */
+let editingId = "", removeOldPhoto = false, oldHasPhoto = false, flash = "";
 
 start();
 
@@ -141,13 +148,140 @@ function drawClosed() {
     <a class="btn-p block" href="index.html#admission">← ভর্তি তথ্য দেখুন</a>`;
 }
 
+function updateMine(id, patch) {
+  try {
+    const list = loadMine(); const i = list.findIndex(m => m.id === id);
+    if (i < 0) return;
+    Object.assign(list[i], patch);
+    localStorage.setItem(MINE_KEY, JSON.stringify(list));
+  } catch (e) { /* স্টোরেজ বন্ধ থাকলেও কাজ চলবে */ }
+}
+
+/* অ্যাডমিন ইতিমধ্যে আবেদনটি ভর্তি/বাতিল করেছে কি না দেখা। পড়ার অনুমতি না থাকলে "অজানা" ধরে এগোয়
+   (তখন Firebase Rules-ই আসল পাহারা দেয়)। */
+async function currentStatus(id) {
+  try {
+    const s = await withTimeout(get(ref(db, PATH + "/" + id + "/status")), 8000);
+    return { known: true, exists: s.exists(), status: s.exists() ? String(s.val()) : "" };
+  } catch (e) { return { known: false, exists: true, status: "" }; }
+}
+
 function mineHtml() {
   const mine = loadMine();
   if (!mine.length) return "";
   return `<section class="card"><h3>📋 এই ফোন থেকে জমা দেওয়া আবেদন</h3>` +
-    mine.map(m => `<p>• <b>${esc(m.name)}</b> (${esc(m.className)}) — আবেদন নম্বর <b>${esc(m.ref)}</b> • ${esc(m.date)}</p>`).join("") +
-    `<p class="hint" style="font-size:15px;color:var(--muted)">একই শিক্ষার্থীর জন্য আবার আবেদন করার দরকার নেই।</p></section>`;
+    mine.map(m => {
+      const done = m.cancelled ? "❌" : (m.admitted ? "🎓" : "✅");
+      const tag = m.cancelled ? " — <b>বাতিল করা হয়েছে</b>" : (m.admitted ? " — <b>ভর্তি হয়েছে</b>" : "");
+      const acts = (m.id && !m.cancelled && !m.admitted)
+        ? `<div class="mineActs">
+             <button type="button" class="btn-o sm" data-mine="edit" data-id="${esc(m.id)}">✏️ সম্পাদনা</button>
+             <button type="button" class="btn-o sm danger" data-mine="cancel" data-id="${esc(m.id)}">❌ আবেদন বাতিল</button>
+           </div>` : "";
+      return `<div class="mineItem${m.cancelled ? " off" : ""}"><p style="margin:0">${done} <b>${esc(m.name)}</b> (${esc(m.className)}) — আবেদন নম্বর <b>${esc(m.ref)}</b> • ${esc(m.date)}${tag}</p>${acts}</div>`;
+    }).join("") +
+    `<div id="mineMsg" class="msg" role="alert"></div>
+     <p class="hint" style="font-size:15px;color:var(--muted);margin-top:10px">একই শিক্ষার্থীর জন্য আবার আবেদন করার দরকার নেই। ভুল থাকলে "সম্পাদনা" চাপুন, ভর্তি করাতে না চাইলে "আবেদন বাতিল" চাপুন।</p></section>`;
 }
+
+function flashHtml() {
+  const t = flash; flash = "";
+  return t ? `<div class="msg ok" role="status">${esc(t)}</div>` : "";
+}
+
+function mineMsg(t, kind) { const m = $("mineMsg"); if (m) { m.className = "msg " + (kind || "err"); m.textContent = t; } }
+
+function endEdit() { editingId = ""; removeOldPhoto = false; oldHasPhoto = false; photoData = ""; }
+
+function mineAction(act, id, btn) {
+  const rec = loadMine().find(x => x.id === id);
+  if (!rec) return;
+  if (act === "edit") {
+    editingId = id; removeOldPhoto = false; oldHasPhoto = !!rec.hasPhoto; photoData = "";
+    drawForm(); window.scrollTo({ top: 0 });
+  } else if (act === "cancel") {
+    cancelApplication(id, rec, btn);
+  }
+}
+
+/* অ্যাডমিন যা করে ফেলেছে তা এই ফোনের তালিকায় মিলিয়ে দেওয়া; true = আর বদলানো/বাতিল করা যাবে না */
+function syncLocalWithServer(id, st) {
+  if (!st.known) return false;
+  if (!st.exists) { updateMine(id, { cancelled: true }); return true; }
+  if (st.status === "admitted") { updateMine(id, { admitted: true }); return true; }
+  if (st.status === "rejected") { updateMine(id, { cancelled: true }); return true; }
+  return false;
+}
+
+async function cancelApplication(id, rec, btn) {
+  if (!confirm("শিক্ষার্থী \u201c" + rec.name + "\u201d-এর আবেদনটি বাতিল করবেন?\n\nবাতিল করলে মাদ্রাসা আর এটি ভর্তির জন্য ধরবে না।")) return;
+  btn.disabled = true; mineMsg("বাতিল হচ্ছে…", "info");
+  try {
+    const st = await currentStatus(id);
+    if (syncLocalWithServer(id, st)) {
+      flash = st.status === "admitted" ? "এই আবেদনে ভর্তি সম্পন্ন হয়ে গেছে — বাতিল করা যাবে না।" : "আবেদনটি মাদ্রাসার তালিকায় আর সক্রিয় নেই।";
+      drawForm(); return;
+    }
+    const now = Date.now();
+    /* status সবার শেষে — যাতে মাঝপথে থামলেও আবেদনটি আধা-বাতিল অবস্থায় না থাকে */
+    await withTimeout(set(ref(db, PATH + "/" + id + "/rejectedAt"), now), 20000);
+    await withTimeout(set(ref(db, PATH + "/" + id + "/rejectedBy"), "আবেদনকারী"), 20000);
+    await withTimeout(set(ref(db, PATH + "/" + id + "/rejectedReason"), "আবেদনকারী নিজে বাতিল করেছেন"), 20000);
+    await withTimeout(set(ref(db, PATH + "/" + id + "/cancelledByApplicant"), true), 20000);
+    await withTimeout(set(ref(db, PATH + "/" + id + "/status"), "rejected"), 20000);
+    updateMine(id, { cancelled: true });
+    flash = "✅ আবেদনটি বাতিল করা হয়েছে। মাদ্রাসার অ্যাডমিন তালিকায় এটি \u201cবাতিল\u201d দেখাবে।";
+    drawForm(); window.scrollTo({ top: 0 });
+  } catch (err) {
+    console.error("Admission cancel failed:", err);
+    btn.disabled = false;
+    const msg = String((err && (err.code || err.message)) || "");
+    mineMsg(/permission/i.test(msg)
+      ? "বাতিল করা যায়নি (অনুমতি নেই)। মাদ্রাসায় যোগাযোগ করুন।"
+      : "বাতিল করা যায়নি। ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।");
+  }
+}
+
+async function saveEdit(d) {
+  const id = editingId, btn = $("submitBtn");
+  btn.disabled = true; btn.textContent = "সংরক্ষণ হচ্ছে…";
+  try {
+    const st = await currentStatus(id);
+    if (syncLocalWithServer(id, st)) {
+      endEdit();
+      flash = st.status === "admitted" ? "এই আবেদনে ভর্তি সম্পন্ন হয়ে গেছে — আর বদলানো যাবে না।" : "আবেদনটি মাদ্রাসার তালিকায় আর সক্রিয় নেই — বদলানো যাবে না।";
+      drawForm(); window.scrollTo({ top: 0 }); return;
+    }
+    const rec = loadMine().find(x => x.id === id) || {};
+    let hasPhoto = !!rec.hasPhoto, photoWarn = false;
+    if (photoData) {
+      try { await withTimeout(set(ref(db, "admissionPhotos/" + id), photoData), 20000); hasPhoto = true; }
+      catch (pe) { console.warn("Admission photo save failed:", pe); photoWarn = true; }
+    } else if (removeOldPhoto) {
+      try { await withTimeout(set(ref(db, "admissionPhotos/" + id), null), 20000); } catch (pe) { console.warn(pe); }
+      hasPhoto = false;
+    }
+    const fields = {
+      name: d.name.slice(0, 80), father: d.father.slice(0, 80), className: d.className,
+      village: d.village.slice(0, 60), upazila: d.upazila.slice(0, 60), district: d.district.slice(0, 60),
+      guardian: d.guardian.slice(0, 80), mobile: d.mobile, hasPhoto, note: d.note,
+      editedAt: Date.now()
+    };
+    for (const k of Object.keys(fields)) await withTimeout(set(ref(db, PATH + "/" + id + "/" + k), fields[k]), 20000);
+    updateMine(id, Object.assign({}, fields, { sig: [fields.name, fields.className, fields.mobile].join("|") }));
+    endEdit();
+    flash = "✅ আবেদনের নতুন তথ্য সংরক্ষিত হয়েছে। মাদ্রাসার অ্যাডমিন নতুন তথ্যই দেখবেন।" + (photoWarn ? " (ছবিটি জমা হয়নি — আগের ছবিই থাকবে; ভর্তির সময় ছবি সঙ্গে আনবেন।)" : "");
+    drawForm(); window.scrollTo({ top: 0 });
+  } catch (err) {
+    console.error("Admission edit failed:", err);
+    btn.disabled = false; btn.textContent = "💾 পরিবর্তন সংরক্ষণ করুন";
+    const msg = String((err && (err.code || err.message)) || "");
+    showErr(/permission/i.test(msg)
+      ? "পরিবর্তন সংরক্ষণ করা যায়নি (অনুমতি নেই)। হয়তো মাদ্রাসা আবেদনটি প্রক্রিয়া করে ফেলেছে — মাদ্রাসায় যোগাযোগ করুন।"
+      : "পরিবর্তন সংরক্ষণ করা যায়নি। ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।");
+  }
+}
+
 
 function drawForm() {
   const fees = (Array.isArray(settings.classFees) ? settings.classFees : []).filter(f => f && f.cls);
@@ -155,10 +289,11 @@ function drawForm() {
   main.innerHTML = `
     <div class="banner"><h1>অনলাইন ভর্তি আবেদন</h1><p>ফরম পূরণ করে আগেই আবেদন জমা রাখুন</p></div>
     ${lastDate ? `<div class="msg info">📅 ভর্তির সময়: <b>${esc(lastDate)}</b></div>` : ""}
-    <div class="msg warn">ℹ️ এখানে আবেদন জমা দিলে এখনই ভর্তি হয়ে যায় না। মাদ্রাসা আবেদন যাচাই করে ভর্তির দিন ভর্তি সম্পন্ন করবে।</div>
-    ${mineHtml()}
+    <div class="msg warn"> আবেদন করার পর আপনার নাম্বার এ ফোন দিয়ে নিশ্চিত হয়ে ভর্তি সম্পুর্ণ করা হবে।</div>
+    ${flashHtml()}
+    ${editingId ? "" : mineHtml()}
     <form id="applyForm" class="card gold" novalidate autocomplete="on">
-      <h2>ভর্তি আবেদন ফরম</h2>
+      <h2>${editingId ? "✏️ আবেদন সম্পাদনা" : "ভর্তি আবেদন ফরম"}</h2>
       <p class="hint" style="font-size:15px;color:var(--muted)">তারকা (<span class="req">*</span>) চিহ্নিত ঘরগুলো অবশ্যই পূরণ করুন।</p>
 
       <div class="field"><label for="f_name">শিক্ষার্থীর নাম <span class="req">*</span></label>
@@ -204,21 +339,34 @@ function drawForm() {
       <div class="hp" aria-hidden="true"><label>এই ঘর ফাঁকা রাখুন <input id="f_site" type="text" tabindex="-1" autocomplete="off"></label></div>
 
       <div id="formMsg" class="msg" role="alert"></div>
-      <button type="submit" class="btn-p block" id="submitBtn">📨 আবেদন জমা দিন</button>
+      <button type="submit" class="btn-p block" id="submitBtn">${editingId ? "💾 পরিবর্তন সংরক্ষণ করুন" : "📨 আবেদন জমা দিন"}</button>
+      ${editingId ? '<button type="button" class="btn-o block" id="editBack" style="margin-top:10px">← ফিরে যান (কিছু বদলাবে না)</button>' : ""}
     </form>`;
 
   $("f_photo").addEventListener("change", async e => {
     const file = e.target.files && e.target.files[0];
     if (!file) return;
     try {
-      photoData = await compressPhoto(file);
+      photoData = await compressPhoto(file); removeOldPhoto = false;
       $("photoBox").innerHTML = `<img alt="ছবি" src="${photoData}">`;
       $("photoDel").hidden = false;
       $("formMsg").className = "msg"; $("formMsg").textContent = "";
     } catch (err) { clearPhoto(); showErr(err.message || "ছবি নেওয়া যায়নি।"); }
   });
-  $("photoDel").addEventListener("click", clearPhoto);
+  $("photoDel").addEventListener("click", () => { clearPhoto(); if (editingId && oldHasPhoto) removeOldPhoto = true; });
   $("applyForm").addEventListener("submit", submit);
+  main.querySelectorAll("[data-mine]").forEach(b => b.addEventListener("click", () => mineAction(b.dataset.mine, b.dataset.id, b)));
+  if (editingId) {
+    const m = loadMine().find(x => x.id === editingId);
+    if (m) {
+      const set2 = (id, v) => { $(id).value = v || ""; };
+      set2("f_name", m.name); set2("f_father", m.father); set2("f_class", m.className); set2("f_village", m.village);
+      set2("f_upazila", m.upazila); set2("f_district", m.district); set2("f_guardian", m.guardian); set2("f_note", m.note);
+      $("f_mobile").value = m.mobile ? bn(String(m.mobile).replace(/^\+880/, "0")) : "";
+      if (oldHasPhoto) { $("photoBox").textContent = "🖼️"; $("photoDel").hidden = false; }
+    }
+    $("editBack").addEventListener("click", () => { endEdit(); drawForm(); window.scrollTo({ top: 0 }); });
+  }
 }
 
 function clearPhoto() {
@@ -248,11 +396,13 @@ async function submit(e) {
   if (guardian.length < 2) return showErr("অভিভাবকের নাম লিখুন।", "f_guardian");
   if (!mobile) return showErr("সঠিক বাংলাদেশি মোবাইল নম্বর দিন (যেমনঃ ০১৭XXXXXXXX)।", "f_mobile");
 
+  if (editingId) return saveEdit({ name, father, className, village, upazila, district, guardian, mobile, note });
+
   const last = Number(localStorage.getItem(COOLDOWN_KEY) || 0);
   if (Date.now() - last < COOLDOWN_MS) return showErr("একটু অপেক্ষা করে আবার চেষ্টা করুন।");
 
   /* একই ফোন থেকে একই শিক্ষার্থীর (নাম+শ্রেণি+মোবাইল) দ্বিতীয় আবেদন আটকানো */
-  const dup = loadMine().some(m => m.sig === [name, className, mobile].join("|"));
+  const dup = loadMine().some(m => !m.cancelled && m.sig === [name, className, mobile].join("|"));
   if (dup && !confirm("এই শিক্ষার্থীর জন্য এই ফোন থেকে আগেই আবেদন জমা দেওয়া হয়েছে। তবুও আবার জমা দেবেন?")) return;
 
   const btn = $("submitBtn"); btn.disabled = true; btn.textContent = "জমা হচ্ছে…";
@@ -283,7 +433,7 @@ async function submit(e) {
     try { localStorage.setItem(COOLDOWN_KEY, String(now)); } catch (e2) {}
     const refNo = key.slice(-6).toUpperCase();
     const date = new Date(now).toLocaleDateString("bn-BD", { day: "numeric", month: "long", year: "numeric" });
-    saveMine({ ref: refNo, name, className, date, sig: [name, className, mobile].join("|") });
+    saveMine({ ref: refNo, id: key, name, father, className, village, upazila, district, guardian, mobile, note, hasPhoto, date, sig: [name, className, mobile].join("|") });
     draftKey = ""; photoSavedFor = "";
     drawDone(app, refNo);
   } catch (err) {
@@ -304,7 +454,8 @@ function drawDone(app, refNo) {
       <div class="big">✅</div>
       <h2>আবেদন জমা হয়েছে</h2>
       <div class="refNo" aria-label="আবেদন নম্বর">${esc(refNo)}</div>
-      <p class="hint" style="font-size:15px;color:var(--muted)">এই আবেদন নম্বরটি লিখে বা স্ক্রিনশট নিয়ে রাখুন।</p>
+      <p class="hint" style="font-size:15px;color:var(--muted)">এই আবেদন নম্বরটি লিখে বা স্ক্রিনশট নিয়ে রাখুন। </p>
+      <small>(আপনি মাদ্রাসায় না আসতে পারলে সন্তান কে কোড টা লিখে পাঠিয়ে দিন)</small>
       <div class="sumBox">
         <div>শিক্ষার্থী: <b>${esc(app.name)}</b></div>
         <div>পিতা: <b>${esc(app.father)}</b></div>
@@ -315,9 +466,11 @@ function drawDone(app, refNo) {
       <p>মাদ্রাসা আবেদনটি যাচাই করে ভর্তির দিন ভর্তি সম্পন্ন করবে।${custom ? "<br>" + esc(custom) : ""}</p>
       <div class="actions">
         <a class="btn-p block" href="index.html">🏠 হোমে ফিরুন</a>
+        <button type="button" class="btn-o block" id="manage">✏️ আবেদন সম্পাদনা / বাতিল</button>
         <button type="button" class="btn-o block" id="another">➕ আরেকজনের জন্য আবেদন করুন</button>
       </div>
     </section>`;
+  $("manage").addEventListener("click", () => { drawForm(); window.scrollTo({ top: 0 }); });
   $("another").addEventListener("click", () => { photoData = ""; photoFailed = false; draftKey = ""; photoSavedFor = ""; drawForm(); window.scrollTo({ top: 0 }); });
   window.scrollTo({ top: 0 });
 }
