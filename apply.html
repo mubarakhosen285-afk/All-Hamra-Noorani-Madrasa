@@ -36,7 +36,11 @@
   .two { display: grid; gap: 12px; }
   .mineItem { padding: 9px 0; border-top: 1px dashed var(--line); }
   .mineItem:first-of-type { border-top: 0; }
-  .mineActs { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  .mineItem p { font-size: 15.5px; line-height: 1.6; }
+  .mineActs { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+  .mineActs .btn-o.sm { min-height: 34px; padding: 3px 12px; font-size: 14px; border-radius: 10px; }
+  .mineMore { margin-top: 6px; border-top: 1px dashed var(--line); }
+  .mineMore summary { cursor: pointer; padding: 10px 0 4px; font-weight: 700; color: var(--deep); font-size: 15px; }
   .mineActs .danger { color: var(--red); border-color: var(--red); }
   .mineItem.off { opacity: .7; }
   @media (min-width: 560px) { .two { grid-template-columns: 1fr 1fr; } }
@@ -166,22 +170,33 @@ async function currentStatus(id) {
   } catch (e) { return { known: false, exists: true, status: "" }; }
 }
 
+const MINE_SHOW = 2;   // সরাসরি দেখানো আবেদনের সংখ্যা; বাকিগুলো "আরও দেখুন"-এর ভেতরে
+function mineItemHtml(m) {
+  const closed = m.cancelled || m.admitted;
+  const done = m.cancelled ? "❌" : (m.admitted ? "🎓" : "✅");
+  const tag = m.cancelled ? " — <b>বাতিল</b>" : (m.admitted ? " — <b>ভর্তি হয়েছে</b>" : "");
+  const id = esc(m.id || "");
+  let acts = "";
+  if (m.id && !closed) {
+    acts = `<button type="button" class="btn-o sm" data-mine="edit" data-id="${id}">✏️ সম্পাদনা</button>
+            <button type="button" class="btn-o sm danger" data-mine="cancel" data-id="${id}">❌ বাতিল</button>`;
+  } else if (m.id && closed) {
+    acts = `<button type="button" class="btn-o sm" data-mine="remove" data-id="${id}">🗑 তালিকা থেকে সরান</button>`;
+  }
+  return `<div class="mineItem${closed ? " off" : ""}"><p style="margin:0">${done} <b>${esc(m.name)}</b> (${esc(m.className)}) — নম্বর <b>${esc(m.ref)}</b> • ${esc(m.date)}${tag}</p>${acts ? `<div class="mineActs">${acts}</div>` : ""}</div>`;
+}
+
 function mineHtml() {
   const mine = loadMine();
   if (!mine.length) return "";
+  /* চালু আবেদন আগে, বাতিল/ভর্তি হওয়াগুলো পরে — তালিকা লম্বা হলে নিচেরগুলো ভাঁজ করা থাকে */
+  const ordered = mine.filter(m => !m.cancelled && !m.admitted).concat(mine.filter(m => m.cancelled || m.admitted));
+  const shown = ordered.slice(0, MINE_SHOW), more = ordered.slice(MINE_SHOW);
   return `<section class="card"><h3>📋 এই ফোন থেকে জমা দেওয়া আবেদন</h3>` +
-    mine.map(m => {
-      const done = m.cancelled ? "❌" : (m.admitted ? "🎓" : "✅");
-      const tag = m.cancelled ? " — <b>বাতিল করা হয়েছে</b>" : (m.admitted ? " — <b>ভর্তি হয়েছে</b>" : "");
-      const acts = (m.id && !m.cancelled && !m.admitted)
-        ? `<div class="mineActs">
-             <button type="button" class="btn-o sm" data-mine="edit" data-id="${esc(m.id)}">✏️ সম্পাদনা</button>
-             <button type="button" class="btn-o sm danger" data-mine="cancel" data-id="${esc(m.id)}">❌ আবেদন বাতিল</button>
-           </div>` : "";
-      return `<div class="mineItem${m.cancelled ? " off" : ""}"><p style="margin:0">${done} <b>${esc(m.name)}</b> (${esc(m.className)}) — আবেদন নম্বর <b>${esc(m.ref)}</b> • ${esc(m.date)}${tag}</p>${acts}</div>`;
-    }).join("") +
+    shown.map(mineItemHtml).join("") +
+    (more.length ? `<details class="mineMore"><summary>আরও ${bn(more.length)}টি আবেদন দেখুন</summary>${more.map(mineItemHtml).join("")}</details>` : "") +
     `<div id="mineMsg" class="msg" role="alert"></div>
-     <p class="hint" style="font-size:15px;color:var(--muted);margin-top:10px">একই শিক্ষার্থীর জন্য আবার আবেদন করার দরকার নেই। ভুল থাকলে "সম্পাদনা" চাপুন, ভর্তি করাতে না চাইলে "আবেদন বাতিল" চাপুন।</p></section>`;
+     <p class="hint" style="font-size:14px;color:var(--muted);margin:8px 0 0">একই শিক্ষার্থীর জন্য আবার আবেদন করার দরকার নেই। ভুল থাকলে "সম্পাদনা", ভর্তি করাতে না চাইলে "বাতিল" চাপুন।</p></section>`;
 }
 
 function flashHtml() {
@@ -201,6 +216,10 @@ function mineAction(act, id, btn) {
     drawForm(); window.scrollTo({ top: 0 });
   } else if (act === "cancel") {
     cancelApplication(id, rec, btn);
+  } else if (act === "remove") {
+    /* শুধু এই ফোনের তালিকা থেকে সরানো — মাদ্রাসার রেকর্ডে কিছু বদলায় না */
+    try { localStorage.setItem(MINE_KEY, JSON.stringify(loadMine().filter(x => x.id !== id))); } catch (e) {}
+    drawForm();
   }
 }
 
@@ -454,8 +473,7 @@ function drawDone(app, refNo) {
       <div class="big">✅</div>
       <h2>আবেদন জমা হয়েছে</h2>
       <div class="refNo" aria-label="আবেদন নম্বর">${esc(refNo)}</div>
-      <p class="hint" style="font-size:15px;color:var(--muted)">এই আবেদন নম্বরটি লিখে বা স্ক্রিনশট নিয়ে রাখুন। </p>
-      <small>(আপনি মাদ্রাসায় না আসতে পারলে সন্তান কে কোড টা লিখে পাঠিয়ে দিন)</small>
+      <p class="hint" style="font-size:15px;color:var(--muted)">এই আবেদন নম্বরটি লিখে বা স্ক্রিনশট নিয়ে রাখুন।</p>
       <div class="sumBox">
         <div>শিক্ষার্থী: <b>${esc(app.name)}</b></div>
         <div>পিতা: <b>${esc(app.father)}</b></div>
