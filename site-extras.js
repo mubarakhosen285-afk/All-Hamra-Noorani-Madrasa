@@ -117,10 +117,10 @@
     ].filter((r) => r[2]);
     const docs = paras(a.docs);
     const note = String(a.note || "").trim();
-    if (!rows.length && !fees.length && !docs.length && !note && !a.open) return show("admission", false);
+    if (!rows.length && !fees.length && !docs.length && !note && !a.open && !a.applyOpen) return show("admission", false);
 
     const badge = $("admBadge");
-    badge.textContent = a.open ? "✅ ভর্তি চলছে" : "⏸ ভর্তি এখন বন্ধ";
+    badge.textContent = a.open ? "✅ অনলাইন ভর্তি চলছে" : "⏸ ভর্তি এখন বন্ধ";
     badge.className = "admBadge " + (a.open ? "open" : "closed");
 
     const g = $("admRows"); g.textContent = "";
@@ -159,7 +159,7 @@
 
     const dl = $("admDocs"); dl.textContent = "";
     if (docs.length) {
-      dl.appendChild(el("h3", null, "📄 প্রয়োজনীয় কাগজপত্র"));
+      dl.appendChild(el("h3", null, "📄 প্রয়োজনীয় কাগজপত্র(মাদ্রাসায় আসার পর প্রয়োজন)"));
       const ul = el("ul"); docs.forEach((d) => ul.appendChild(el("li", null, d))); dl.appendChild(ul);
     }
     dl.hidden = !docs.length;
@@ -170,9 +170,14 @@
     const call = document.querySelector(".contactItem.phone");
     const wa = document.querySelector(".contactItem.whatsapp");
     const cta = $("admCta"); cta.textContent = "";
-    if (a.open && (wa || call)) {
+    if (a.applyOpen === true) {
+      /* অনলাইন ভর্তি আবেদন ফরম চালু থাকলে সরাসরি ফরমে নেওয়া হয় */
+      const b = el("a", "ctaBtn apply", "আবেদন করুন");
+      b.href = "apply.html";
+      cta.appendChild(b);
+    } else if (a.open && (wa || call)) {
       const src = wa || call;
-      const b = el("a", "ctaBtn apply", "📝 আবেদন করুন");
+      const b = el("a", "ctaBtn apply", "আবেদন করুন");
       b.href = src.href;
       if (wa) { b.target = "_blank"; b.rel = "noopener"; }
       cta.appendChild(b);

@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>অনলাইন ভর্তি আবেদন — আল হামরা নূরানী মাদ্রাসা</title>
+<meta name="description" content="আল হামরা নূরানী মাদ্রাসা, ধানুয়াখালী — অনলাইন ভর্তি আবেদন ফরম।">
+<meta name="theme-color" content="#0f3d2e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="আল হামরা মাদ্রাসা">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="preload" href="fonts/Kalpurush.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="theme.css?v=20261211a">
+<script src="pwa-config.js?v=20261211a" defer></script>
+<script src="pwa.js?v=20261211a" defer></script>
+<style>
+  .banner { text-align: center; background: linear-gradient(135deg, var(--deep), var(--green)); color: #fff; border: 2px solid var(--gold); border-radius: 20px; padding: 18px 14px; margin: 0 0 14px; }
+  .banner h1 { margin: 0; font-size: clamp(24px, 7vw, 30px); line-height: 1.35; color: #fff; }
+  .banner p { margin: 6px 0 0; font-size: 17px; color: #f4e9c8; }
+  .req { color: var(--red); }
+  .photoRow { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .photoBox { width: 96px; height: 96px; border-radius: 14px; border: 2px dashed var(--gold); background: #fff; display: flex; align-items: center; justify-content: center; overflow: hidden; color: var(--muted); font-size: 38px; flex: none; }
+  .photoBox img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .photoBtns { display: grid; gap: 8px; flex: 1; min-width: 150px; }
+  .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+  .okBox { text-align: center; }
+  .okBox .big { font-size: 56px; line-height: 1.1; }
+  .okBox p { font-size: 18px; line-height: 1.9; }
+  .refNo { display: inline-block; margin: 6px 0 10px; padding: 8px 18px; border-radius: 12px; border: 2px dashed var(--gold); background: #fff; font-size: 26px; font-weight: 700; letter-spacing: 2px; color: var(--deep); }
+  .sumBox { text-align: left; display: grid; gap: 2px; font-size: 17px; line-height: 1.8; padding: 12px 14px; border-radius: 14px; background: #eef5ef; border: 1px solid #cfe0d3; margin: 10px 0; }
+  .sumBox b { color: var(--deep); }
+  .actions { display: grid; gap: 10px; }
+  .two { display: grid; gap: 12px; }
+  @media (min-width: 560px) { .two { grid-template-columns: 1fr 1fr; } }
+</style>
+</head>
+<body class="page">
+<div id="hdr"></div>
+<main class="wrap" id="main" aria-live="polite"><div class="msg info">⏳ লোড হচ্ছে…</div></main>
+<footer class="site-foot">© <span id="yr"></span> আল হামরা নূরানী মাদ্রাসা, ধানুয়াখালী</footer>
+
+<script>
+/* বুট ওয়াচডগ: মডিউল (Firebase) আসতে ব্যর্থ/দেরি হলে চিরকাল "লোড হচ্ছে" না রেখে এরর + রিলোড দেখায় */
+window.__ahnmBooted = false;
+setTimeout(function () {
+  if (window.__ahnmBooted) return;
+  var el = document.getElementById("main");
+  if (!el) return;
+  if (location.protocol === "file:") {
+    el.innerHTML = '<div class="msg err" role="alert">❌ সরাসরি HTML ফাইল খুললে এই পেজের কোড চলবে না (ব্রাউজার নিরাপত্তা)।<br><b>start-website.bat</b> ফাইলটি চালিয়ে ব্রাউজারে <b>http://localhost:8000</b> ঠিকানায় খুলুন — অথবা সাইটটি GitHub Pages-এ deploy করুন।</div>';
+    return;
+  }
+  el.innerHTML = '<div class="msg err" role="alert">❌ পেজটি লোড হতে সমস্যা হচ্ছে।<br>ইন্টারনেট সংযোগ পরীক্ষা করে আবার লোড চাপ দিন।</div><button type="button" class="btn-p block" style="margin-top:10px" onclick="location.reload()">🔄 আবার লোড করুন</button>';
+}, 15000);
+</script>
+<script type="module">
+window.__ahnmBooted = true;
+import { db, bn, esc, $, wireBack, headerHtml, withTimeout } from "./app-core.js?v=20261215a";
+import { ref, get, set, push } from "./firebase-bundle.js";
+
+const CLASSES = ["শিশু শ্রেণি", "প্রথম শ্রেণি", "দ্বিতীয় শ্রেণি", "তৃতীয় শ্রেণি"];
+const PATH = "admissionApplications";
+const MINE_KEY = "ahnm_my_admission_applications_v1";   // এই ফোনে জমা দেওয়া আবেদনের সারাংশ (শুধু দেখানোর জন্য)
+const COOLDOWN_KEY = "ahnm_admission_last_submit";
+const COOLDOWN_MS = 20 * 1000;
+
+$("hdr").innerHTML = headerHtml("অনলাইন ভর্তি আবেদন", "index.html#admission");
+$("yr").textContent = bn(new Date().getFullYear());
+wireBack($("stBack"), "index.html");
+const main = $("main");
+
+let photoData = "";   // সংকুচিত JPEG data URL
+let settings = {};
+/* একই ফরম-সেশনে আবার চেষ্টা করলে একই আইডি ব্যবহার হয় — ফলে নেট ধীর থাকলে দুইবার আবেদন/ছবি জমা হয় না */
+let draftKey = "", photoSavedFor = "", photoFailed = false;
+
+start();
+
+/* ---------- মোবাইল নম্বর (অ্যাডমিন প্যানেলের নিয়মের মতোই) ---------- */
+function normalizeMobile(input) {
+  if (!input) return "";
+  let s = String(input).trim().replace(/[০-৯]/g, d => "০১২৩৪৫৬৭৮৯".indexOf(d));
+  s = s.replace(/[\s\-.()]+/g, "").replace(/[^0-9+]/g, "");
+  if (s.startsWith("+880")) return /^\+8801[3-9]\d{8}$/.test(s) ? s : "";
+  if (s.startsWith("880")) { const l = s.substring(3); return /^01[3-9]\d{8}$/.test(l) ? "+880" + l.substring(1) : ""; }
+  return /^01[3-9]\d{8}$/.test(s) ? "+880" + s.substring(1) : "";
+}
+
+function loadMine() { try { return JSON.parse(localStorage.getItem(MINE_KEY) || "[]") || []; } catch (e) { return []; } }
+function saveMine(rec) {
+  try {
+    const list = loadMine(); list.unshift(rec);
+    localStorage.setItem(MINE_KEY, JSON.stringify(list.slice(0, 10)));
+  } catch (e) { /* স্টোরেজ বন্ধ থাকলেও আবেদন জমা হবে */ }
+}
+
+function compressPhoto(file) {
+  return new Promise((resolve, reject) => {
+    if (!file || !String(file.type).startsWith("image/")) return reject(new Error("সঠিক ছবি বেছে নিন (JPG/PNG)।"));
+    if (file.size > 15 * 1024 * 1024) return reject(new Error("ছবিটি অনেক বড় (সর্বোচ্চ ১৫ MB)।"));
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const max = 480;
+        const scale = Math.min(1, max / Math.max(img.width, img.height));
+        const w = Math.max(1, Math.round(img.width * scale)), h = Math.max(1, Math.round(img.height * scale));
+        const c = document.createElement("canvas"); c.width = w; c.height = h;
+        c.getContext("2d").drawImage(img, 0, 0, w, h);
+        resolve(c.toDataURL("image/jpeg", 0.78));
+      };
+      img.onerror = () => reject(new Error("ছবিটি পড়া যায়নি। অন্য ছবি বেছে নিন।"));
+      img.src = reader.result;
+    };
+    reader.onerror = () => reject(new Error("ছবি পড়া যায়নি।"));
+    reader.readAsDataURL(file);
+  });
+}
+
+async function start() {
+  main.innerHTML = '<div class="msg info">⏳ লোড হচ্ছে…</div>';
+  try {
+    const snap = await withTimeout(get(ref(db, "publicSite/admission")), 10000);
+    settings = snap.exists() ? (snap.val() || {}) : {};
+  } catch (e) {
+    console.error(e);
+    main.innerHTML = '<div class="msg err" role="alert">❌ তথ্য আনা যায়নি। ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।</div><button class="btn-p block" type="button" id="retry" style="margin-top:10px">🔄 আবার চেষ্টা করুন</button>';
+    $("retry").addEventListener("click", start);
+    return;
+  }
+  if (settings.applyOpen !== true) return drawClosed();
+  drawForm();
+}
+
+function drawClosed() {
+  main.innerHTML = `<div class="banner"><h1>অনলাইন ভর্তি আবেদন</h1></div>
+    <div class="msg warn">এই মুহূর্তে অনলাইন ভর্তি আবেদন বন্ধ আছে। ভর্তি সংক্রান্ত তথ্যের জন্য মাদ্রাসায় যোগাযোগ করুন।</div>
+    <a class="btn-p block" href="index.html#admission">← ভর্তি তথ্য দেখুন</a>`;
+}
+
+function mineHtml() {
+  const mine = loadMine();
+  if (!mine.length) return "";
+  return `<section class="card"><h3>📋 এই ফোন থেকে জমা দেওয়া আবেদন</h3>` +
+    mine.map(m => `<p>• <b>${esc(m.name)}</b> (${esc(m.className)}) — আবেদন নম্বর <b>${esc(m.ref)}</b> • ${esc(m.date)}</p>`).join("") +
+    `<p class="hint" style="font-size:15px;color:var(--muted)">একই শিক্ষার্থীর জন্য আবার আবেদন করার দরকার নেই।</p></section>`;
+}
+
+function drawForm() {
+  const fees = (Array.isArray(settings.classFees) ? settings.classFees : []).filter(f => f && f.cls);
+  const lastDate = String(settings.lastDate || "").trim();
+  main.innerHTML = `
+    <div class="banner"><h1>অনলাইন ভর্তি আবেদন</h1><p>ফরম পূরণ করে আগেই আবেদন জমা রাখুন</p></div>
+    ${lastDate ? `<div class="msg info">📅 ভর্তির সময়: <b>${esc(lastDate)}</b></div>` : ""}
+    <div class="msg warn">ℹ️ এখানে আবেদন জমা দিলে এখনই ভর্তি হয়ে যায় না। মাদ্রাসা আবেদন যাচাই করে ভর্তির দিন ভর্তি সম্পন্ন করবে।</div>
+    ${mineHtml()}
+    <form id="applyForm" class="card gold" novalidate autocomplete="on">
+      <h2>ভর্তি আবেদন ফরম</h2>
+      <p class="hint" style="font-size:15px;color:var(--muted)">তারকা (<span class="req">*</span>) চিহ্নিত ঘরগুলো অবশ্যই পূরণ করুন।</p>
+
+      <div class="field"><label for="f_name">শিক্ষার্থীর নাম <span class="req">*</span></label>
+        <input id="f_name" type="text" maxlength="80" autocomplete="off" placeholder="যেমনঃ মোঃ ইয়াসিন আরাফাত"></div>
+
+      <div class="field"><label>শিক্ষার্থীর ছবি (ঐচ্ছিক)</label>
+        <div class="photoRow">
+          <div class="photoBox" id="photoBox" aria-hidden="true">👤</div>
+          <div class="photoBtns">
+            <label class="btn-o" for="f_photo" style="cursor:pointer">📷 ছবি বেছে নিন</label>
+            <input id="f_photo" type="file" accept="image/*" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
+            <button type="button" class="btn-o sm" id="photoDel" hidden>ছবি বাদ দিন</button>
+          </div>
+        </div>
+        <p class="hint">ছবি ছোট করে নেওয়া হবে।</p></div>
+
+      <div class="field"><label for="f_father">পিতার নাম <span class="req">*</span></label>
+        <input id="f_father" type="text" maxlength="80" autocomplete="off" placeholder="পিতার পূর্ণ নাম"></div>
+
+      <div class="field"><label for="f_class">যে শ্রেণিতে ভর্তি হতে চান <span class="req">*</span></label>
+        <select id="f_class"><option value="">-- শ্রেণি বাছাই করুন --</option>${CLASSES.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("")}</select>
+        ${fees.length ? `<p class="hint">ফি: ${fees.map(f => esc(f.cls) + (f.admFee ? " — ভর্তি " + esc(f.admFee) : "") + (f.monthlyFee ? ", মাসিক " + esc(f.monthlyFee) : "")).join(" | ")}</p>` : ""}</div>
+
+      <div class="two">
+        <div class="field"><label for="f_village">গ্রাম <span class="req">*</span></label>
+          <input id="f_village" type="text" maxlength="60" autocomplete="off" placeholder="গ্রামের নাম"></div>
+        <div class="field"><label for="f_upazila">উপজেলা <span class="req">*</span></label>
+          <input id="f_upazila" type="text" maxlength="60" autocomplete="off" placeholder="উপজেলার নাম"></div>
+      </div>
+      <div class="field"><label for="f_district">জেলা <span class="req">*</span></label>
+        <input id="f_district" type="text" maxlength="60" autocomplete="off" placeholder="জেলার নাম"></div>
+
+      <div class="field"><label for="f_guardian">অভিভাবকের নাম <span class="req">*</span></label>
+        <input id="f_guardian" type="text" maxlength="80" autocomplete="off" placeholder="অভিভাবকের নাম"></div>
+
+      <div class="field"><label for="f_mobile">অভিভাবকের মোবাইল নম্বর <span class="req">*</span></label>
+        <input id="f_mobile" type="tel" inputmode="tel" maxlength="20" autocomplete="tel" placeholder="যেমনঃ ০১৭XXXXXXXX">
+        <p class="hint">এই নম্বরেই ভর্তি নিশ্চিতকরণ SMS যাবে ও পরে বেতন/হাজিরা দেখার যাচাই হবে — তাই সঠিক নম্বর দিন।</p></div>
+
+      <div class="field"><label for="f_note">কিছু জানাতে চাইলে (ঐচ্ছিক)</label>
+        <textarea id="f_note" rows="2" maxlength="300" placeholder="যেমনঃ আগের মাদ্রাসা/স্কুল, বিশেষ কোনো তথ্য"></textarea></div>
+
+      <div class="hp" aria-hidden="true"><label>এই ঘর ফাঁকা রাখুন <input id="f_site" type="text" tabindex="-1" autocomplete="off"></label></div>
+
+      <div id="formMsg" class="msg" role="alert"></div>
+      <button type="submit" class="btn-p block" id="submitBtn">📨 আবেদন জমা দিন</button>
+    </form>`;
+
+  $("f_photo").addEventListener("change", async e => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    try {
+      photoData = await compressPhoto(file);
+      $("photoBox").innerHTML = `<img alt="ছবি" src="${photoData}">`;
+      $("photoDel").hidden = false;
+      $("formMsg").className = "msg"; $("formMsg").textContent = "";
+    } catch (err) { clearPhoto(); showErr(err.message || "ছবি নেওয়া যায়নি।"); }
+  });
+  $("photoDel").addEventListener("click", clearPhoto);
+  $("applyForm").addEventListener("submit", submit);
+}
+
+function clearPhoto() {
+  photoData = ""; $("f_photo").value = "";
+  $("photoBox").textContent = "👤"; $("photoDel").hidden = true;
+}
+function showErr(t, focusId) {
+  const m = $("formMsg"); m.className = "msg err"; m.textContent = t;
+  if (focusId && $(focusId)) $(focusId).focus();
+  m.scrollIntoView({ block: "center", behavior: "smooth" });
+}
+
+async function submit(e) {
+  e.preventDefault();
+  if ($("f_site").value) return;   // বট ফাঁদ
+  const v = id => $(id).value.trim().replace(/\s+/g, " ");
+  const name = v("f_name"), father = v("f_father"), className = $("f_class").value, village = v("f_village"),
+        upazila = v("f_upazila"), district = v("f_district"), guardian = v("f_guardian"),
+        note = $("f_note").value.trim().slice(0, 300), mobile = normalizeMobile($("f_mobile").value);
+
+  if (name.length < 2) return showErr("শিক্ষার্থীর নাম লিখুন।", "f_name");
+  if (father.length < 2) return showErr("পিতার নাম লিখুন।", "f_father");
+  if (!CLASSES.includes(className)) return showErr("শ্রেণি বাছাই করুন।", "f_class");
+  if (!village) return showErr("গ্রামের নাম লিখুন।", "f_village");
+  if (!upazila) return showErr("উপজেলার নাম লিখুন।", "f_upazila");
+  if (!district) return showErr("জেলার নাম লিখুন।", "f_district");
+  if (guardian.length < 2) return showErr("অভিভাবকের নাম লিখুন।", "f_guardian");
+  if (!mobile) return showErr("সঠিক বাংলাদেশি মোবাইল নম্বর দিন (যেমনঃ ০১৭XXXXXXXX)।", "f_mobile");
+
+  const last = Number(localStorage.getItem(COOLDOWN_KEY) || 0);
+  if (Date.now() - last < COOLDOWN_MS) return showErr("একটু অপেক্ষা করে আবার চেষ্টা করুন।");
+
+  /* একই ফোন থেকে একই শিক্ষার্থীর (নাম+শ্রেণি+মোবাইল) দ্বিতীয় আবেদন আটকানো */
+  const dup = loadMine().some(m => m.sig === [name, className, mobile].join("|"));
+  if (dup && !confirm("এই শিক্ষার্থীর জন্য এই ফোন থেকে আগেই আবেদন জমা দেওয়া হয়েছে। তবুও আবার জমা দেবেন?")) return;
+
+  const btn = $("submitBtn"); btn.disabled = true; btn.textContent = "জমা হচ্ছে…";
+  try {
+    if (!draftKey) { const k = push(ref(db, PATH)).key; if (!k) throw new Error("no key"); draftKey = k; }
+    const key = draftKey;
+    const newRef = ref(db, PATH + "/" + key);
+    const now = Date.now();
+    /* ছবি আলাদা পাথে (admissionPhotos) রাখা হয়, যাতে অ্যাডমিনের তালিকা হালকা থাকে।
+       ছবি জমা না হলেও আবেদন জমা হবে (hasPhoto=false)। */
+    let hasPhoto = false;
+    photoFailed = false;
+    if (photoData) {
+      if (photoSavedFor === key) hasPhoto = true;   // আগের চেষ্টায় ছবি ঠিকঠাক গেছে
+      else {
+        try { await withTimeout(set(ref(db, "admissionPhotos/" + key), photoData), 20000); hasPhoto = true; photoSavedFor = key; }
+        catch (pe) { console.warn("Admission photo save failed:", pe); photoFailed = true; }
+      }
+    }
+    const app = {
+      id: key, status: "pending",
+      name: name.slice(0, 80), father: father.slice(0, 80), className,
+      village: village.slice(0, 60), upazila: upazila.slice(0, 60), district: district.slice(0, 60),
+      guardian: guardian.slice(0, 80), mobile, hasPhoto, note,
+      createdAt: now, createdAtISO: new Date(now).toISOString()
+    };
+    await withTimeout(set(newRef, app), 20000);
+    try { localStorage.setItem(COOLDOWN_KEY, String(now)); } catch (e2) {}
+    const refNo = key.slice(-6).toUpperCase();
+    const date = new Date(now).toLocaleDateString("bn-BD", { day: "numeric", month: "long", year: "numeric" });
+    saveMine({ ref: refNo, name, className, date, sig: [name, className, mobile].join("|") });
+    draftKey = ""; photoSavedFor = "";
+    drawDone(app, refNo);
+  } catch (err) {
+    console.error("Admission apply failed:", err);
+    btn.disabled = false; btn.textContent = "📨 আবেদন জমা দিন";
+    const msg = String((err && (err.code || err.message)) || "");
+    showErr(/permission/i.test(msg)
+      ? "আবেদন জমা নেওয়া যায়নি (অনুমতি নেই)। মাদ্রাসায় যোগাযোগ করুন।"
+      : /timeout/i.test(msg)
+        ? "ইন্টারনেট ধীর — আবেদন জমা হয়েছে কি না নিশ্চিত নয়। কিছুক্ষণ পর আবার চেষ্টা করুন; তার আগে ফরমের তথ্য মুছবেন না।"
+        : "আবেদন জমা দেওয়া যায়নি। ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।");
+  }
+}
+
+function drawDone(app, refNo) {
+  const custom = String(settings.applyMsg || "").trim();
+  main.innerHTML = `<section class="card gold okBox">
+      <div class="big">✅</div>
+      <h2>আবেদন জমা হয়েছে</h2>
+      <div class="refNo" aria-label="আবেদন নম্বর">${esc(refNo)}</div>
+      <p class="hint" style="font-size:15px;color:var(--muted)">এই আবেদন নম্বরটি লিখে বা স্ক্রিনশট নিয়ে রাখুন।</p>
+      <div class="sumBox">
+        <div>শিক্ষার্থী: <b>${esc(app.name)}</b></div>
+        <div>পিতা: <b>${esc(app.father)}</b></div>
+        <div>শ্রেণি: <b>${esc(app.className)}</b></div>
+        <div>অভিভাবকের মোবাইল: <b>${esc(bn(app.mobile))}</b></div>
+      </div>
+      ${photoFailed ? '<div class="msg warn">ℹ️ আবেদন জমা হয়েছে, কিন্তু ছবিটি জমা হয়নি। ভর্তির সময় ছবি সঙ্গে আনবেন।</div>' : ""}
+      <p>মাদ্রাসা আবেদনটি যাচাই করে ভর্তির দিন ভর্তি সম্পন্ন করবে।${custom ? "<br>" + esc(custom) : ""}</p>
+      <div class="actions">
+        <a class="btn-p block" href="index.html">🏠 হোমে ফিরুন</a>
+        <button type="button" class="btn-o block" id="another">➕ আরেকজনের জন্য আবেদন করুন</button>
+      </div>
+    </section>`;
+  $("another").addEventListener("click", () => { photoData = ""; photoFailed = false; draftKey = ""; photoSavedFor = ""; drawForm(); window.scrollTo({ top: 0 }); });
+  window.scrollTo({ top: 0 });
+}
+</script>
+</body>
+</html>
