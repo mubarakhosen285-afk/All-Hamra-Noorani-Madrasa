@@ -100,7 +100,7 @@
     if (autoHideMs) statusTimer = setTimeout(function () { statusEl.style.display = 'none'; }, autoHideMs);
   }
   window.addEventListener('offline', function () {
-    showStatus('off', 'ইন্টারনেট নেই — অফলাইনে আছেন');
+    showStatus('off', 'ইন্টারনেট নেই');
   });
   window.addEventListener('online', function () {
     statusDismissed = false;
@@ -120,7 +120,7 @@
     e.preventDefault();
     deferredPrompt = e;
     if (isStandalone || recentlyDismissed()) return;
-    showBar('pwaInstallBar', '📲 "আল হামরা মাদ্রাসা" অ্যাপটি মোবাইলে ইনস্টল করুন', 'ইনস্টল করুন', function (bar) {
+    showBar('pwaInstallBar', '📲 "মাদ্রাসার" অ্যাপটি মোবাইলে ইনস্টল করুন', 'ইনস্টল করুন', function (bar) {
       if (!deferredPrompt) return;
       deferredPrompt.prompt();
       deferredPrompt.userChoice.then(function () { deferredPrompt = null; bar.remove(); });
