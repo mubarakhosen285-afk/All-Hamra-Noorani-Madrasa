@@ -1,30 +1,117 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="bn">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>সিলেবাস</title>
-    <link rel="stylesheet" href="style.css?v=20261211a">
-    <link rel="stylesheet" href="design-upgrade.css?v=20261211a">
-    <link rel="stylesheet" href="theme.css?v=20261211a">
-
-    <!-- ===== PWA (অ্যাপ হিসেবে ইনস্টল) ===== -->
-    <link rel="manifest" href="manifest.json">
-    <meta name="theme-color" content="#0f3d2e">
-    <meta name="mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-title" content="আল হামরা মাদ্রাসা">
-    <meta name="apple-mobile-web-app-status-bar-style" content="default">
-    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-    <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
-    <script src="pwa-config.js?v=20261211a" defer></script>
-    <script src="pwa.js?v=20261211a" defer></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>সিলেবাস — আল হামরা নূরানী মাদ্রাসা</title>
+<meta name="description" content="আল হামরা নূরানী মাদ্রাসার শ্রেণি অনুযায়ী সিলেবাস">
+<link rel="stylesheet" href="style.css?v=20261211a">
+<link rel="stylesheet" href="design-upgrade.css?v=20261211a">
+<link rel="stylesheet" href="theme.css?v=20261211a">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0f3d2e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="আল হামরা মাদ্রাসা">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<script src="pwa-config.js?v=20261211a" defer></script>
+<script src="pwa.js?v=20261211a" defer></script>
 <script src="nav-restore.js?v=20261211a"></script>
+<style>
+.syl-wrap{max-width:820px;margin:0 auto;padding:18px 14px 90px}
+.syl-head{text-align:center;margin:8px 0 18px}
+.syl-head h1{margin:0;color:#0f3d2e}
+.syl-head p{margin:6px 0 0;color:#5f6b62}
+.syl-tabs{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:14px 0}
+.syl-tab{border:1px solid #cfd8cf;background:#fff;color:#0f3d2e;border-radius:999px;padding:10px 18px;font:inherit;font-weight:700;cursor:pointer}
+.syl-tab.active{background:#0f3d2e;color:#fff;border-color:#0f3d2e}
+.syl-tab.term.active{background:#c9a227;color:#0f3d2e;border-color:#c9a227}
+.syl-card{background:#fff;border:1px solid #e5dfca;border-radius:16px;margin-bottom:12px;box-shadow:0 6px 20px rgba(15,61,46,.06);overflow:hidden}
+.syl-card summary{cursor:pointer;padding:15px 17px;font-weight:800;color:#0f3d2e;font-size:1.05rem}
+.syl-body{padding:0 17px 16px;color:#2c3a31;line-height:1.75}
+.syl-body ul{margin:8px 0;padding-left:22px}
+.syl-book,.syl-note{color:#5f6b62;font-size:.92rem}
+.syl-empty{text-align:center;background:#fffdf3;border:1px dashed #d6c98f;border-radius:16px;padding:28px 18px;color:#5b4e14}
+.syl-actions{text-align:center;margin-top:18px}
+.syl-actions button,.syl-actions a{border:0;border-radius:10px;padding:11px 20px;background:#0f3d2e;color:#fff;font:inherit;font-weight:700;cursor:pointer;text-decoration:none;display:inline-block;margin:4px}
+@media print{.syl-tabs,.syl-actions{display:none}.syl-card{box-shadow:none}}
+</style>
 </head>
 <body>
-    <div class="container-silebas">
-        <h1>Coming soon!</h1>
-        <p>Please live with us.</p>
-    </div>
+<main class="syl-wrap">
+  <div class="syl-head">
+    <h1>📚 সিলেবাস</h1>
+    <p id="sylSub">শ্রেণি বেছে সিলেবাস দেখুন</p>
+  </div>
+  <div class="syl-tabs" id="classTabs"></div>
+  <div class="syl-tabs" id="termTabs"></div>
+  <div id="sylContent"><div class="syl-empty">লোড হচ্ছে...</div></div>
+  <div class="syl-actions">
+    <button type="button" onclick="window.print()">PDF</button>
+    <a href="index.html">← হোমে ফিরুন</a>
+  </div>
+</main>
+<script type="module">
+import { db } from "./app-core.js?v=20261215b";
+import { ref, onValue } from "./firebase-bundle.js";
+const CLASSES=[{code:"c0",name:"শিশু শ্রেণি"},{code:"c1",name:"প্রথম শ্রেণি"},{code:"c2",name:"দ্বিতীয় শ্রেণি"},{code:"c3",name:"তৃতীয় শ্রেণি"}];
+const TERM_ORDER=["term1","term2","annual","year"];
+let data={}, currentClass="c0", currentTerm="";
+try {
+  const raw=localStorage.getItem("ahnm_visitor_entry_data")||sessionStorage.getItem("ahnm_visitor_entry_data");
+  const identity=raw?JSON.parse(raw):null;
+  const found=CLASSES.find(c=>c.name===(identity&&identity.className));
+  if(found) currentClass=found.code;
+} catch(e) {}
+const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;};
+function availableTerms(){
+  const cls=data[currentClass];
+  if(!cls||!cls.published||!cls.terms) return [];
+  return TERM_ORDER.filter(t=>cls.terms[t]&&Array.isArray(cls.terms[t].subjects)&&cls.terms[t].subjects.length);
+}
+function render(){
+  const classTabs=document.getElementById("classTabs"); classTabs.textContent="";
+  for(const cls of CLASSES){
+    const b=el("button","syl-tab"+(cls.code===currentClass?" active":""),cls.name); b.type="button";
+    b.addEventListener("click",()=>{currentClass=cls.code;currentTerm="";render();});
+    classTabs.appendChild(b);
+  }
+  const terms=availableTerms();
+  if(!terms.includes(currentTerm)) currentTerm=terms[0]||"";
+  const termTabs=document.getElementById("termTabs"); termTabs.textContent="";
+  const cls=data[currentClass];
+  for(const t of terms){
+    const b=el("button","syl-tab term"+(t===currentTerm?" active":""),cls.terms[t].label||t); b.type="button";
+    b.addEventListener("click",()=>{currentTerm=t;render();});
+    termTabs.appendChild(b);
+  }
+  const name=(CLASSES.find(c=>c.code===currentClass)||{}).name||"";
+  document.getElementById("sylSub").textContent=name+(cls&&cls.year?" • শিক্ষাবর্ষ: "+cls.year:"");
+  const host=document.getElementById("sylContent"); host.textContent="";
+  if(!currentTerm){
+    host.appendChild(el("div","syl-empty","এই শ্রেণির সিলেবাস শীঘ্রই প্রকাশ করা হবে। প্রয়োজনে মাদ্রাসায় যোগাযোগ করুন।"));
+    return;
+  }
+  for(const s of cls.terms[currentTerm].subjects){
+    const card=el("details","syl-card"); card.open=true;
+    card.appendChild(el("summary",null,s.name||"বিষয়"));
+    const body=el("div","syl-body");
+    if(s.book) body.appendChild(el("div","syl-book","📖 বই: "+s.book));
+    const ul=el("ul");
+    for(const line of String(s.topics||"").split(/\n+/).map(x=>x.trim()).filter(Boolean)) ul.appendChild(el("li",null,line));
+    body.appendChild(ul);
+    if(s.note) body.appendChild(el("div","syl-note","📌 "+s.note));
+    card.appendChild(body); host.appendChild(card);
+  }
+}
+render();
+onValue(ref(db,"publicSite/syllabus"),snap=>{
+  data=snap.exists()&&snap.val()&&typeof snap.val()==="object"?snap.val():{};
+  render();
+},()=>{ data={}; render(); });
+</script>
+<script type="module" src="control-center.js?v=20261221d"></script>
 </body>
 </html>

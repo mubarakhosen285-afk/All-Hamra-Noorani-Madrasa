@@ -5844,7 +5844,7 @@ document.querySelectorAll("#links .linkCard").forEach(function (card) {
     card.addEventListener("click", function (e) {
 
         // ফলাফল বাটন হলে স্বাভাবিকভাবে results.html পেজে যাবে
-        if (card.getAttribute("href") === "results.html") {
+       if (card.getAttribute("href") === "results.html" || card.getAttribute("href") === "silebas.html") {
             return;
         }
 
@@ -6373,6 +6373,7 @@ document.querySelectorAll("#links .linkCard").forEach(function (card) {
   </div>
 </div>
 
+<script type="module" src="control-center.js?v=20261221a"></script>
 <script src="bottom-nav.js?v=20261212a" defer></script>
 </body>
 

@@ -8,6 +8,7 @@ import {
   loadStudents, cachedStudents, markVerified, isVerified, verifyFee, hasFeeToken,
   fetchMobileHint, mobileHintHtml
 } from "./app-core.js?v=20261215b";
+import { waitControl, effectiveClassControl } from "./control-center.js?v=20261221a";
 
 window.__ahnmBooted = true; /* মডিউল গ্রাফ সফলভাবে লোড হয়েছে */
 
@@ -182,4 +183,27 @@ async function verify() {
 $("vVerify").addEventListener("click", verify);
 $("vMobile").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); verify(); } });
 
-load();
+/* Control Center: শ্রেণি বন্ধ/লুকানো থাকলে তালিকা লোড না করে Admin-এর বার্তা দেখানো হয় */
+(async function startClassPage() {
+  await waitControl();
+  const item = effectiveClassControl(CODE);
+  if (item.mode !== "on") {
+    const title = item.title || "শ্রেণির তথ্য এখন বন্ধ আছে";
+    const message = item.message || "দুঃখিত, এই মুহূর্তে শ্রেণির তথ্য দেখা বন্ধ আছে। প্রয়োজনে মাদ্রাসায় যোগাযোগ করুন।";
+    $("studentCount").textContent = "—";
+    const box = $("studentList");
+    box.textContent = "";
+    const wrap = document.createElement("div");
+    wrap.className = "msg warn";
+    const h = document.createElement("b"); h.textContent = title;
+    const p = document.createElement("div"); p.textContent = message; p.style.whiteSpace = "pre-line"; p.style.marginTop = "6px";
+    const back = document.createElement("a");
+    back.href = "index.html"; back.textContent = "← হোমে ফিরুন";
+    back.style.cssText = "display:inline-block;margin-top:12px;font-weight:700;color:inherit";
+    wrap.append(h, p, document.createElement("br"), back);
+    box.appendChild(wrap);
+    const search = $("studentSearch"); if (search) search.disabled = true;
+    return;
+  }
+  load();
+})();
