@@ -33,6 +33,14 @@
 .syl-body{padding:0 17px 16px;color:#2c3a31;line-height:1.75}
 .syl-body ul{margin:8px 0;padding-left:22px}
 .syl-book,.syl-note{color:#5f6b62;font-size:.92rem}
+.syl-badge{display:inline-block;background:#f4e9c8;color:#0f3d2e;border:1px solid #e0d096;border-radius:999px;padding:2px 12px;font-size:.8rem;font-weight:700;margin-left:8px;vertical-align:middle}
+.syl-sec{margin-top:14px}
+.syl-sec h3{margin:0 0 8px;color:#0f3d2e;font-size:1rem;border-bottom:2px solid #c9a227;padding-bottom:5px}
+.syl-q{width:100%;border-collapse:collapse;font-size:.95rem}
+.syl-q td{border-bottom:1px solid #eee5cb;padding:7px 6px;vertical-align:top}
+.syl-q td:first-child{width:34px;color:#1b6848;font-weight:800}
+.syl-q td:last-child{text-align:right;white-space:nowrap;color:#5f6b62}
+.syl-chip{display:inline-block;background:#f6faf6;border:1px solid #dde8de;border-radius:999px;padding:4px 13px;margin:0 6px 7px 0;font-size:.92rem}
 .syl-empty{text-align:center;background:#fffdf3;border:1px dashed #d6c98f;border-radius:16px;padding:28px 18px;color:#5b4e14}
 .syl-actions{text-align:center;margin-top:18px}
 .syl-actions button,.syl-actions a{border:0;border-radius:10px;padding:11px 20px;background:#0f3d2e;color:#fff;font:inherit;font-weight:700;cursor:pointer;text-decoration:none;display:inline-block;margin:4px}
@@ -49,7 +57,7 @@
   <div class="syl-tabs" id="termTabs"></div>
   <div id="sylContent"><div class="syl-empty">লোড হচ্ছে...</div></div>
   <div class="syl-actions">
-    <button type="button" onclick="window.print()">PDF</button>
+    <button type="button" onclick="window.print()">🖨 pdf</button>
     <a href="index.html">← হোমে ফিরুন</a>
   </div>
 </main>
@@ -94,14 +102,43 @@ function render(){
     host.appendChild(el("div","syl-empty","এই শ্রেণির সিলেবাস শীঘ্রই প্রকাশ করা হবে। প্রয়োজনে মাদ্রাসায় যোগাযোগ করুন।"));
     return;
   }
+  const lines=(v)=>String(v||"").split(/\n+/).map(x=>x.trim()).filter(Boolean);
+  const bn=(n)=>Number(n).toLocaleString("bn-BD",{numberingSystem:"beng"});
   for(const s of cls.terms[currentTerm].subjects){
     const card=el("details","syl-card"); card.open=true;
-    card.appendChild(el("summary",null,s.name||"বিষয়"));
+    const summary=el("summary",null,s.name||"বিষয়");
+    if(s.marks) summary.appendChild(el("span","syl-badge","পূর্ণমান "+s.marks));
+    if(s.examType) summary.appendChild(el("span","syl-badge",s.examType));
+    card.appendChild(summary);
     const body=el("div","syl-body");
     if(s.book) body.appendChild(el("div","syl-book","📖 বই: "+s.book));
-    const ul=el("ul");
-    for(const line of String(s.topics||"").split(/\n+/).map(x=>x.trim()).filter(Boolean)) ul.appendChild(el("li",null,line));
-    body.appendChild(ul);
+    const q=lines(s.questions);
+    if(q.length){
+      const sec=el("div","syl-sec"); sec.appendChild(el("h3",null,"📝 পরীক্ষায় যা যা আসবে"));
+      const table=el("table","syl-q");
+      q.forEach((line,i)=>{
+        const parts=line.split("|").map(x=>x.trim()).filter(Boolean);
+        const tr=el("tr");
+        tr.appendChild(el("td",null,bn(i+1)+"."));
+        tr.appendChild(el("td",null,parts[0]||line));
+        tr.appendChild(el("td",null,parts.slice(1).join(" • ")));
+        table.appendChild(tr);
+      });
+      sec.appendChild(table); body.appendChild(sec);
+    }
+    if(s.pages||lines(s.topics).length){
+      const sec=el("div","syl-sec"); sec.appendChild(el("h3",null,"📖 বইয়ের অংশ"));
+      if(s.pages) sec.appendChild(el("div",null,s.pages));
+      const t=lines(s.topics);
+      if(t.length){ const ul=el("ul"); for(const line of t) ul.appendChild(el("li",null,line)); sec.appendChild(ul); }
+      body.appendChild(sec);
+    }
+    const sp=lines(s.special);
+    if(sp.length){
+      const sec=el("div","syl-sec"); sec.appendChild(el("h3",null,"⭐ বিশেষ পাঠ"));
+      for(const line of sp) sec.appendChild(el("span","syl-chip",line));
+      body.appendChild(sec);
+    }
     if(s.note) body.appendChild(el("div","syl-note","📌 "+s.note));
     card.appendChild(body); host.appendChild(card);
   }
