@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>সিলেবাস — আল হামরা নূরানী মাদ্রাসা</title>
+<meta name="description" content="আল হামরা নূরানী মাদ্রাসার শ্রেণি অনুযায়ী সিলেবাস">
+<link rel="stylesheet" href="style.css?v=20261211a">
+<link rel="stylesheet" href="design-upgrade.css?v=20261211a">
+<link rel="stylesheet" href="theme.css?v=20261211a">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0f3d2e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="আল হামরা মাদ্রাসা">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<script src="pwa-config.js?v=20261211a" defer></script>
+<script src="pwa.js?v=20261211a" defer></script>
+<script src="nav-restore.js?v=20261211a"></script>
+<style>
+.syl-wrap{max-width:820px;margin:0 auto;padding:18px 14px 90px}
+.syl-head{text-align:center;margin:8px 0 18px}
+.syl-head h1{margin:0;color:#0f3d2e}
+.syl-head p{margin:6px 0 0;color:#5f6b62}
+.syl-tabs{display:flex;gap:6px;flex-wrap:nowrap;justify-content:center;margin:14px 0}
+.syl-tab{border:1px solid #cfd8cf;background:#fff;color:#0f3d2e;border-radius:999px;padding:8px 11px;font:inherit;font-size:.86rem;font-weight:700;cursor:pointer;white-space:nowrap}
+.syl-tab.active{background:#0f3d2e;color:#fff;border-color:#0f3d2e}
+.syl-tab.term.active{background:#c9a227;color:#0f3d2e;border-color:#c9a227}
+.syl-card{background:#fff;border:1px solid #e5dfca;border-radius:16px;margin-bottom:12px;box-shadow:0 6px 20px rgba(15,61,46,.06);overflow:hidden}
+.syl-card summary{cursor:pointer;padding:15px 17px;font-weight:800;color:#0f3d2e;font-size:1.05rem}
+.syl-body{padding:0 17px 16px;color:#2c3a31;line-height:1.75}
+.syl-body ul{margin:8px 0;padding-left:22px}
+.syl-book,.syl-note{color:#5f6b62;font-size:.92rem}
+.syl-badge{display:inline-block;background:#f4e9c8;color:#0f3d2e;border:1px solid #e0d096;border-radius:999px;padding:2px 12px;font-size:.8rem;font-weight:700;margin-left:8px;vertical-align:middle}
+.syl-sec{margin-top:14px}
+.syl-sec h3{margin:0 0 8px;color:#0f3d2e;font-size:1rem;border-bottom:2px solid #c9a227;padding-bottom:5px}
+.syl-q{width:100%;border-collapse:collapse;font-size:.95rem}
+.syl-q td{border-bottom:1px solid #eee5cb;padding:7px 6px;vertical-align:top}
+.syl-q td:first-child{width:34px;color:#1b6848;font-weight:800}
+.syl-q td:last-child{text-align:right;white-space:nowrap;color:#5f6b62}
+.syl-chip{display:inline-block;background:#f6faf6;border:1px solid #dde8de;border-radius:999px;padding:4px 13px;margin:0 6px 7px 0;font-size:.92rem}
+.syl-empty{text-align:center;background:#fffdf3;border:1px dashed #d6c98f;border-radius:16px;padding:28px 18px;color:#5b4e14}
+.syl-actions{text-align:center;margin-top:18px}
+.syl-actions button,.syl-actions a{border:0;border-radius:10px;padding:11px 20px;background:#0f3d2e;color:#fff;font:inherit;font-weight:700;cursor:pointer;text-decoration:none;display:inline-block;margin:4px}
+.syl-subjects{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.syl-subject-btn{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#fff;border:1px solid #e5dfca;border-radius:16px;padding:18px 16px;text-decoration:none;color:#0f3d2e;font-weight:800;font-size:1.05rem;box-shadow:0 6px 20px rgba(15,61,46,.06)}
+.syl-subject-btn:active{transform:scale(.98)}
+.syl-subject-btn .arrow{color:#c9a227;font-size:1.2rem}
+@media print{.syl-tabs,.syl-actions{display:none}.syl-card{box-shadow:none}}
+</style></head>
+<body>
+<main class="syl-wrap">
+  <div class="syl-head">
+    <h1 id="subTitle">📚 বিষয়</h1>
+    <p id="subSub">সিলেবাস</p>
+  </div>
+  <div id="subContent"><div class="syl-empty">লোড হচ্ছে...</div></div>
+  <div class="syl-actions">
+    <button type="button" onclick="window.print()">🖨 pdf</button>
+    <a href="silebas.html">← সিলেবাসে ফিরুন</a>
+  </div>
+</main>
+<script type="module">
+import { db } from "./app-core.js?v=20261215b";
+import { ref, onValue } from "./firebase-bundle.js";
+const CLASSES={c0:"শিশু শ্রেণি",c1:"প্রথম শ্রেণি",c2:"দ্বিতীয় শ্রেণি",c3:"তৃতীয় শ্রেণি"};
+const params=new URLSearchParams(location.search);
+const classCode=params.get("class")||"c0", term=params.get("term")||"", index=Number(params.get("subject")||0);
+const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;};
+function render(data){
+  const host=document.getElementById("subContent"); host.textContent="";
+  const cls=data&&data[classCode];
+  const rawTerm=cls&&cls.terms?cls.terms[term]:null;
+  const termData=rawTerm&&(typeof rawTerm.published==="boolean"?rawTerm.published:!!cls.published)?rawTerm:null;
+  const s=termData&&Array.isArray(termData.subjects)?termData.subjects[index]:null;
+  if(!s){ host.appendChild(el("div","syl-empty","এই বিষয়ের সিলেবাস পাওয়া যায়নি। সিলেবাস পেজে ফিরে আবার বেছে নিন।")); return; }
+  document.getElementById("subTitle").textContent="📚 "+(s.name||"বিষয়");
+  document.title=(s.name||"বিষয়")+" সিলেবাস — আল হামরা নূরানী মাদ্রাসা";
+  document.getElementById("subSub").textContent=(CLASSES[classCode]||"")+" • "+(termData.label||"")+(cls.year?" • শিক্ষাবর্ষ: "+cls.year:"");
+  const lines=(v)=>String(v||"").split(/\n+/).map(x=>x.trim()).filter(Boolean);
+  const bn=(n)=>Number(n).toLocaleString("bn-BD",{numberingSystem:"beng"});
+  const card=el("section","syl-card");
+  const headEl=el("summary",null,s.name||"বিষয়");
+  if(s.marks) headEl.appendChild(el("span","syl-badge","পূর্ণমান "+s.marks));
+  if(s.examType) headEl.appendChild(el("span","syl-badge",s.examType));
+  card.appendChild(headEl);
+  const bodyEl=el("div","syl-body");
+  if(s.book) bodyEl.appendChild(el("div","syl-book","📖 বই: "+s.book));
+  const q=lines(s.questions);
+  if(q.length){
+    const sec=el("div","syl-sec"); sec.appendChild(el("h3",null,"📝 পরীক্ষায় যা যা আসবে"));
+    const table=el("table","syl-q");
+    q.forEach((line,i)=>{
+      const parts=line.split("|").map(x=>x.trim()).filter(Boolean);
+      const tr=el("tr");
+      tr.append(el("td",null,bn(i+1)+"."),el("td",null,parts[0]||line),el("td",null,parts.slice(1).join(" • ")));
+      table.appendChild(tr);
+    });
+    sec.appendChild(table); bodyEl.appendChild(sec);
+  }
+  if(s.pages||lines(s.topics).length){
+    const sec=el("div","syl-sec"); sec.appendChild(el("h3",null,"📖 বইয়ের অংশ"));
+    if(s.pages) sec.appendChild(el("div",null,s.pages));
+    const t=lines(s.topics);
+    if(t.length){ const ul=el("ul"); for(const line of t) ul.appendChild(el("li",null,line)); sec.appendChild(ul); }
+    bodyEl.appendChild(sec);
+  }
+  const sp=lines(s.special);
+  if(sp.length){
+    const sec=el("div","syl-sec"); sec.appendChild(el("h3",null,"⭐ বিশেষ পাঠ"));
+    for(const line of sp) sec.appendChild(el("span","syl-chip",line));
+    bodyEl.appendChild(sec);
+  }
+  if(s.note) bodyEl.appendChild(el("div","syl-note","📌 "+s.note));
+  card.appendChild(bodyEl); host.appendChild(card);
+}
+onValue(ref(db,"publicSite/syllabus"),snap=>render(snap.exists()?snap.val():{}),()=>render({}));
+</script>
+<script type="module" src="control-center.js?v=20261221d"></script>
+</body>
+</html>
