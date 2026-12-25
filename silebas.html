@@ -48,6 +48,10 @@
 .syl-subject-btn{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#fff;border:1px solid #e5dfca;border-radius:16px;padding:18px 16px;text-decoration:none;color:#0f3d2e;font-weight:800;font-size:1.05rem;box-shadow:0 6px 20px rgba(15,61,46,.06)}
 .syl-subject-btn:active{transform:scale(.98)}
 .syl-subject-btn .arrow{color:#c9a227;font-size:1.2rem}
+.syl-loading{text-align:center;padding:34px 18px;color:#0f3d2e;font-weight:700}
+.syl-spinner{width:46px;height:46px;margin:0 auto 14px;border-radius:50%;border:5px solid #f4e9c8;border-top-color:#0f3d2e;animation:sylSpin .8s linear infinite}
+@keyframes sylSpin{to{transform:rotate(360deg)}}
+.syl-retry{border:0;border-radius:10px;padding:11px 20px;background:#0f3d2e;color:#fff;font:inherit;font-weight:700;cursor:pointer;margin-top:12px}
 @media print{.syl-tabs,.syl-actions{display:none}.syl-card{box-shadow:none}}
 </style>
 </head>
@@ -59,7 +63,7 @@
   </div>
   <div class="syl-tabs" id="classTabs"></div>
   <div class="syl-tabs" id="termTabs"></div>
-  <div id="sylContent"><div class="syl-empty">লোড হচ্ছে...</div></div>
+  <div id="sylContent"><div class="syl-loading"><div class="syl-spinner"></div>লোড হচ্ছে...</div></div>
   <div class="syl-actions">
     <button type="button" onclick="location.reload()">🔄️রিফ্রেশ</button>
     <a href="index.html">← হোমে ফিরুন</a>
@@ -70,7 +74,9 @@ import { db } from "./app-core.js?v=20261215b";
 import { ref, onValue } from "./firebase-bundle.js";
 const CLASSES=[{code:"c0",name:"শিশু শ্রেণি"},{code:"c1",name:"প্রথম শ্রেণি"},{code:"c2",name:"দ্বিতীয় শ্রেণি"},{code:"c3",name:"তৃতীয় শ্রেণি"}];
 const TERM_ORDER=["term1","term2","annual","year"];
-let data={}, currentClass="c0", currentTerm="";
+let data={}, currentClass="c0", currentTerm="", gotData=false;
+const CACHE_KEY="alhamra_syllabus_cache_v1";
+try{ const cached=JSON.parse(localStorage.getItem(CACHE_KEY)||"null"); if(cached&&typeof cached==="object"){ data=cached; gotData=true; } }catch(e){}
 try {
   const raw=localStorage.getItem("ahnm_visitor_entry_data")||sessionStorage.getItem("ahnm_visitor_entry_data");
   const identity=raw?JSON.parse(raw):null;
@@ -104,6 +110,7 @@ function render(){
   document.getElementById("sylSub").textContent=name+(cls&&cls.year?" • শিক্ষাবর্ষ: "+cls.year:"");
   const host=document.getElementById("sylContent"); host.textContent="";
   if(!currentTerm){
+    if(!gotData){ const l=el("div","syl-loading"); l.appendChild(el("div","syl-spinner")); l.appendChild(document.createTextNode("লোড হচ্ছে...")); host.appendChild(l); return; }
     host.appendChild(el("div","syl-empty","এই শ্রেণির সিলেবাস শীঘ্রই প্রকাশ করা হবে। প্রয়োজনে মাদ্রাসায় যোগাযোগ করুন।"));
     return;
   }
@@ -119,10 +126,21 @@ function render(){
   host.appendChild(grid);
 }
 render();
+const loadTimer=setTimeout(()=>{
+  if(gotData) return;
+  const host=document.getElementById("sylContent"); host.textContent="";
+  const box=el("div","syl-empty","⚠️ নেট সংযোগ পাওয়া যাচ্ছে না। ইন্টারনেট যাচাই করে আবার চেষ্টা করুন।");
+  const retry=el("button","syl-retry","🔄 আবার চেষ্টা করুন"); retry.type="button";
+  retry.addEventListener("click",()=>location.reload());
+  box.appendChild(document.createElement("br")); box.appendChild(retry); host.appendChild(box);
+},8000);
 onValue(ref(db,"publicSite/syllabus"),snap=>{
   data=snap.exists()&&snap.val()&&typeof snap.val()==="object"?snap.val():{};
+  gotData=true; clearTimeout(loadTimer);
+  try{ localStorage.setItem(CACHE_KEY,JSON.stringify(data)); }catch(e){}
   render();
-},()=>{ data={}; render(); });
+},()=>{ if(!gotData){ clearTimeout(loadTimer); const host=document.getElementById("sylContent");
+  host.textContent=""; host.appendChild(el("div","syl-empty","⚠️ নেট সংযোগ পাওয়া যাচ্ছে না। ইন্টারনেট যাচাই করে আবার চেষ্টা করুন।")); } });
 </script>
 <script type="module" src="control-center.js?v=20261221d"></script>
 </body>

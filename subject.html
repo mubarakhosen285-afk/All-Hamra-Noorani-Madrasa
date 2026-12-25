@@ -48,6 +48,10 @@
 .syl-subject-btn{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#fff;border:1px solid #e5dfca;border-radius:16px;padding:18px 16px;text-decoration:none;color:#0f3d2e;font-weight:800;font-size:1.05rem;box-shadow:0 6px 20px rgba(15,61,46,.06)}
 .syl-subject-btn:active{transform:scale(.98)}
 .syl-subject-btn .arrow{color:#c9a227;font-size:1.2rem}
+.syl-loading{text-align:center;padding:34px 18px;color:#0f3d2e;font-weight:700}
+.syl-spinner{width:46px;height:46px;margin:0 auto 14px;border-radius:50%;border:5px solid #f4e9c8;border-top-color:#0f3d2e;animation:sylSpin .8s linear infinite}
+@keyframes sylSpin{to{transform:rotate(360deg)}}
+.syl-retry{border:0;border-radius:10px;padding:11px 20px;background:#0f3d2e;color:#fff;font:inherit;font-weight:700;cursor:pointer;margin-top:12px}
 @media print{.syl-tabs,.syl-actions{display:none}.syl-card{box-shadow:none}}
 </style></head>
 <body>
@@ -56,7 +60,7 @@
     <h1 id="subTitle">📚 বিষয়</h1>
     <p id="subSub">সিলেবাস</p>
   </div>
-  <div id="subContent"><div class="syl-empty">লোড হচ্ছে...</div></div>
+  <div id="subContent"><div class="syl-loading"><div class="syl-spinner"></div>লোড হচ্ছে...</div></div>
   <div class="syl-actions">
     <button type="button" onclick="window.print()">🖨 pdf</button>
     <a href="silebas.html">← সিলেবাসে ফিরুন</a>
@@ -116,7 +120,24 @@ function render(data){
   if(s.note) bodyEl.appendChild(el("div","syl-note","📌 "+s.note));
   card.appendChild(bodyEl); host.appendChild(card);
 }
-onValue(ref(db,"publicSite/syllabus"),snap=>render(snap.exists()?snap.val():{}),()=>render({}));
+const CACHE_KEY="alhamra_syllabus_cache_v1";
+let gotData=false;
+try{ const cached=JSON.parse(localStorage.getItem(CACHE_KEY)||"null"); if(cached&&typeof cached==="object"){ gotData=true; render(cached); } }catch(e){}
+const loadTimer=setTimeout(()=>{
+  if(gotData) return;
+  const host=document.getElementById("subContent"); host.textContent="";
+  const box=el("div","syl-empty","⚠️ নেট সংযোগ পাওয়া যাচ্ছে না। ইন্টারনেট যাচাই করে আবার চেষ্টা করুন।");
+  const retry=el("button","syl-retry","🔄 আবার চেষ্টা করুন"); retry.type="button";
+  retry.addEventListener("click",()=>location.reload());
+  box.appendChild(document.createElement("br")); box.appendChild(retry); host.appendChild(box);
+},8000);
+onValue(ref(db,"publicSite/syllabus"),snap=>{
+  const val=snap.exists()&&snap.val()&&typeof snap.val()==="object"?snap.val():{};
+  gotData=true; clearTimeout(loadTimer);
+  try{ localStorage.setItem(CACHE_KEY,JSON.stringify(val)); }catch(e){}
+  render(val);
+},()=>{ if(!gotData){ clearTimeout(loadTimer); const host=document.getElementById("subContent");
+  host.textContent=""; host.appendChild(el("div","syl-empty","⚠️ নেট সংযোগ পাওয়া যাচ্ছে না। ইন্টারনেট যাচাই করে আবার চেষ্টা করুন।")); } });
 </script>
 <script type="module" src="control-center.js?v=20261221d"></script>
 </body>
