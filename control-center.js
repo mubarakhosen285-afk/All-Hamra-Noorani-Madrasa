@@ -33,7 +33,10 @@ function normalize(raw) {
     out[key] = {
       mode,
       title: String(value.title || "").slice(0, 120),
-      message: String(value.message || "").slice(0, 600)
+      message: String(value.message || "").slice(0, 600),
+      noticeOn: value.noticeOn === true,
+      noticeTitle: String(value.noticeTitle || "").slice(0, 120),
+      noticeMessage: String(value.noticeMessage || "").slice(0, 600)
     };
   }
   return out;
@@ -45,6 +48,7 @@ function emit() {
   applySections();
   applyPages();
   applyWidgets();
+  applyNotice();
 }
 
 export function controlItem(key) {
@@ -281,6 +285,60 @@ function guardSectionClicks() {
   }, true);
 }
 
+
+/* ---------- বিশেষ বার্তা (প্রতিটি পেজে) ---------- */
+const NOTICE_PAGES = {
+  "index.html": "page_home", "": "page_home",
+  "results.html": "page_results", "routine.html": "page_routine",
+  "silebas.html": "page_syllabus", "subject.html": "page_syllabus",
+  "chat.html": "page_chat", "identity.html": "page_identity",
+  "hajira.html": "page_hajira", "fee.html": "page_fee",
+  "student-details.html": "page_student_details",
+  "apply.html": "page_apply", "payment.html": "page_payment",
+  "class-c0.html": "class_c0", "class-c1.html": "class_c1",
+  "class-c2.html": "class_c2", "class-c3.html": "class_c3"
+};
+function applyNotice() {
+  const current = (location.pathname.split("/").pop() || "index.html");
+  const key = NOTICE_PAGES[current];
+  const old = document.getElementById("ahnmNotice");
+  if (!key) { if (old) old.remove(); return; }
+  const item = controlItem(key);
+  if (!item.noticeOn || (!item.noticeTitle && !item.noticeMessage)) { if (old) old.remove(); return; }
+  const box = old || document.createElement("section");
+  box.id = "ahnmNotice";
+  box.setAttribute("role", "note");
+  const small = window.matchMedia("(max-width:640px)").matches;
+  box.style.cssText = "position:relative;overflow:hidden;width:min(820px,calc(100% - 24px));margin:" + (small ? "12px" : "16px") + " auto 4px;padding:" + (small ? "12px 14px" : "16px 18px") + ";display:flex;gap:" + (small ? "10px" : "14px") + ";align-items:flex-start;background:linear-gradient(135deg,#0f3d2e,#1b6848);border:1px solid #c9a227;border-radius:20px;box-shadow:0 12px 30px rgba(15,61,46,.28);color:#fff";
+  box.textContent = "";
+  const glow = document.createElement("div");
+  glow.setAttribute("aria-hidden", "true");
+  glow.style.cssText = "position:absolute;right:-34px;top:-34px;width:110px;height:110px;border-radius:50%;background:radial-gradient(circle,rgba(201,162,39,.45),rgba(201,162,39,0) 70%);pointer-events:none";
+  const icon = document.createElement("div");
+  icon.textContent = "📢";
+  icon.setAttribute("aria-hidden", "true");
+  icon.style.cssText = "flex:0 0 " + (small ? "36px;width:36px;height:36px" : "46px;width:46px;height:46px") + ";display:grid;place-items:center;font-size:" + (small ? "1.05rem" : "1.35rem") + ";background:linear-gradient(145deg,#e3c65a,#c9a227);border-radius:50%;box-shadow:0 6px 16px rgba(0,0,0,.25)";
+  const text = document.createElement("div");
+  text.style.cssText = "position:relative;flex:1;min-width:0;padding-top:2px";
+  const h = document.createElement("h2");
+  h.textContent = item.noticeTitle || "বিশেষ বার্তা";
+  h.style.cssText = "margin:0 0 4px;color:#f3d97b;font-size:" + (small ? "1rem" : "1.12rem") + ";line-height:1.35";
+  text.appendChild(h);
+  if (item.noticeMessage) {
+    const m = document.createElement("p");
+    m.textContent = item.noticeMessage;
+    m.style.cssText = "margin:0;color:#f4f7f2;font-size:" + (small ? ".92rem" : "1rem") + ";line-height:" + (small ? "1.6" : "1.75") + ";white-space:pre-line";
+    text.appendChild(m);
+  }
+  box.append(glow, icon, text);
+  if (!old) {
+    const header = document.querySelector("header");
+    const main = document.querySelector("main");
+    if (header && header.parentNode) header.parentNode.insertBefore(box, header.nextSibling);
+    else if (main) main.insertBefore(box, main.firstChild);
+    else document.body.insertBefore(box, document.body.firstChild);
+  }
+}
 
 /* ---------- আলাদা পেজ (ধাপ ২ক) ---------- */
 const PAGES = [
