@@ -265,8 +265,8 @@ function draw() {
     <nav class="quick" aria-label="এই পেজের অংশসমূহ">
       <a href="#secFee">💳 বেতন খাতা</a>
       <a href="#secRes">📊 ফলাফল</a>
-      <a href="#secHaj">📝 হাজিরা</a>
       <a href="#secAdv">💡 পরামর্শ</a>
+      <a href="#secHaj">📝 হাজিরা</a>
     </nav>
 
     <div id="verifyCard"></div>
@@ -283,15 +283,15 @@ function draw() {
       <div id="resBody">${info("⏳ ফলাফল লোড হচ্ছে…")}</div>
     </section>
 
+    <section class="sec" id="secAdv" aria-label="পরামর্শ">
+      <h2>💡 পড়াশোনার পরামর্শ</h2>
+      <div id="advBody"></div>
+    </section>
+
     <section class="sec" id="secHaj" aria-label="হাজিরা">
       <h2>📝 হাজিরা খাতা</h2>
       <p class="sub">মাস বেছে নিলে সেই মাসে এই শিক্ষার্থীর উপস্থিতির হিসাব দেখা যাবে।</p>
       <div id="hajBody">${info("⏳ হাজিরার তথ্য লোড হচ্ছে…")}</div>
-    </section>
-
-    <section class="sec" id="secAdv" aria-label="পরামর্শ">
-      <h2>💡 পড়াশোনার পরামর্শ</h2>
-      <div id="advBody"></div>
     </section>
 
     <a class="btn-o block" href="index.html">🏠 হোম পেজে ফিরুন</a>
@@ -428,7 +428,7 @@ async function loadResults() {
         const low = !ab && Number(m.mark) < 33;
         return `<div class="subj"><span>${esc(m.subject || "—")}</span><b class="${ab || low ? "low" : ""}">${ab ? "অনুপস্থিত" : bn(m.mark) + " / ১০০"}</b></div>`;
       }).join("") : '<p style="margin:0;font-size:16px;color:var(--muted)">বিষয়ভিত্তিক নম্বর নেই।</p>';
-      return `<details class="res" ${idx === 0 ? "open" : ""}>
+      return `<details class="res" name="resGroup" ${idx === 0 ? "open" : ""}>
         <summary><span>${esc(r.exam)} পরীক্ষা — ${esc(bn(r.year || "—"))}</span><span>${esc(overall)}</span></summary>
         <div class="in">
           <div class="resMeta"><span>মোট: ${bn(total)}${full ? " / " + bn(full) : ""}</span><span>গ্রেড: ${esc(allAbsent ? "অনুপস্থিত" : (r.grade || "—"))}</span><span>মেধাস্থান: ${esc(bn(r.position || "—"))}</span></div>
@@ -436,6 +436,12 @@ async function loadResults() {
         </div>
       </details>`;
     }).join("") + `<a class="btn-o block" style="margin-top:6px" href="results.html">📊 ফলাফল পেজে সব দেখুন</a>`;
+    /* একটা ফলাফল খুললে বাকিগুলো বন্ধ হয়ে যাবে */
+    box.querySelectorAll("details.res").forEach(d => {
+      d.addEventListener("toggle", () => {
+        if (d.open) box.querySelectorAll("details.res").forEach(o => { if (o !== d) o.open = false; });
+      });
+    });
   } catch (e) {
     console.error("Result loading error:", e);
     box.innerHTML = warn("ফলাফল আনা যায়নি। ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।") +
@@ -470,7 +476,7 @@ function drawAdvice() {
 
   /* প্রতিটি পরীক্ষার জন্য আলাদা অংশ — শুধু সর্বশেষ পরীক্ষা নয় */
   const examHtml = results.map(r => {
-    const title = `${esc(r.exam || "পরীক্ষা")} পরীক্ষা — ${esc(bn(r.year || ""))} সাল`;
+    const title = `${esc(r.exam || "পরীক্ষা")}— ${esc(bn(r.year || ""))} সাল`;
     const marks = Array.isArray(r.marks) ? r.marks : [];
     const allAbsent = r.status === "অনুপস্থিত" || (marks.length > 0 && marks.every(isAbsent));
     let tips = [];

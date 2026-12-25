@@ -2526,6 +2526,11 @@ section{
                     <span>ফলাফল</span>
                 </a>
 
+                <a href="silebas.html">
+                    <span class="mi">📖</span>
+                    <span>সিলেবাস</span>
+                </a>
+
                 <a href="#contact">
                     <span class="mi">📞</span>
                     <span>যোগাযোগ</span>
@@ -5839,12 +5844,12 @@ section{
             if (e.target.id === "servicePopup") window.closeServicePopup();
         });
 
-        // ফলাফল ছাড়া অন্য দ্রুত সেবা কার্ডে ক্লিক করলে পপআপ দেখাবে
+        // ফলাফল ও সিলেবাস ছাড়া অন্য দ্রুত সেবা কার্ডে ক্লিক করলে পপআপ দেখাবে
 document.querySelectorAll("#links .linkCard").forEach(function (card) {
     card.addEventListener("click", function (e) {
 
         // ফলাফল বাটন হলে স্বাভাবিকভাবে results.html পেজে যাবে
-       if (card.getAttribute("href") === "results.html" || card.getAttribute("href") === "silebas.html") {
+        if (card.getAttribute("href") === "results.html" || card.getAttribute("href") === "silebas.html") {
             return;
         }
 
