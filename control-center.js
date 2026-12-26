@@ -305,32 +305,32 @@ function applyNotice() {
   if (!key) { if (old) old.remove(); return; }
   const item = controlItem(key);
   if (!item.noticeOn || (!item.noticeTitle && !item.noticeMessage)) { if (old) old.remove(); return; }
+  if (!document.getElementById("ahnmNoticeStyle")) {
+    const st = document.createElement("style");
+    st.id = "ahnmNoticeStyle";
+    st.textContent = "@keyframes ahnmShine{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}@keyframes ahnmPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.15) rotate(-6deg)}}@keyframes ahnmGlow{0%,100%{box-shadow:0 4px 14px rgba(201,162,39,.35)}50%{box-shadow:0 4px 22px rgba(201,162,39,.75)}}";
+    document.head.appendChild(st);
+  }
   const box = old || document.createElement("section");
   box.id = "ahnmNotice";
   box.setAttribute("role", "note");
-  const small = window.matchMedia("(max-width:640px)").matches;
-  box.style.cssText = "position:relative;overflow:hidden;width:min(820px,calc(100% - 24px));margin:" + (small ? "12px" : "16px") + " auto 4px;padding:" + (small ? "12px 14px" : "16px 18px") + ";display:flex;gap:" + (small ? "10px" : "14px") + ";align-items:flex-start;background:linear-gradient(135deg,#0f3d2e,#1b6848);border:1px solid #c9a227;border-radius:20px;box-shadow:0 12px 30px rgba(15,61,46,.28);color:#fff";
+  box.style.cssText = "width:min(820px,calc(100% - 24px));margin:10px auto 2px;padding:8px 14px;display:flex;gap:10px;align-items:center;background:linear-gradient(110deg,#0f3d2e,#1b6848,#0f3d2e);background-size:200% 100%;animation:ahnmShine 4s ease infinite,ahnmGlow 2.2s ease-in-out infinite;border:1.5px solid #c9a227;border-radius:999px;color:#fff";
   box.textContent = "";
-  const glow = document.createElement("div");
-  glow.setAttribute("aria-hidden", "true");
-  glow.style.cssText = "position:absolute;right:-34px;top:-34px;width:110px;height:110px;border-radius:50%;background:radial-gradient(circle,rgba(201,162,39,.45),rgba(201,162,39,0) 70%);pointer-events:none";
-  const icon = document.createElement("div");
+  const icon = document.createElement("span");
   icon.textContent = "📢";
   icon.setAttribute("aria-hidden", "true");
-  icon.style.cssText = "flex:0 0 " + (small ? "36px;width:36px;height:36px" : "46px;width:46px;height:46px") + ";display:grid;place-items:center;font-size:" + (small ? "1.05rem" : "1.35rem") + ";background:linear-gradient(145deg,#e3c65a,#c9a227);border-radius:50%;box-shadow:0 6px 16px rgba(0,0,0,.25)";
-  const text = document.createElement("div");
-  text.style.cssText = "position:relative;flex:1;min-width:0;padding-top:2px";
-  const h = document.createElement("h2");
-  h.textContent = item.noticeTitle || "বিশেষ বার্তা";
-  h.style.cssText = "margin:0 0 4px;color:#f3d97b;font-size:" + (small ? "1rem" : "1.12rem") + ";line-height:1.35";
-  text.appendChild(h);
-  if (item.noticeMessage) {
-    const m = document.createElement("p");
-    m.textContent = item.noticeMessage;
-    m.style.cssText = "margin:0;color:#f4f7f2;font-size:" + (small ? ".92rem" : "1rem") + ";line-height:" + (small ? "1.6" : "1.75") + ";white-space:pre-line";
-    text.appendChild(m);
+  icon.style.cssText = "flex:0 0 auto;font-size:1.05rem;animation:ahnmPulse 1.6s ease-in-out infinite";
+  const text = document.createElement("p");
+  text.style.cssText = "flex:1;min-width:0;margin:0;font-size:.92rem;line-height:1.5;white-space:pre-line";
+  if (item.noticeTitle) {
+    const b = document.createElement("b");
+    b.textContent = item.noticeTitle;
+    b.style.cssText = "color:#f3d97b";
+    text.appendChild(b);
+    if (item.noticeMessage) text.appendChild(document.createTextNode(" — "));
   }
-  box.append(glow, icon, text);
+  if (item.noticeMessage) text.appendChild(document.createTextNode(item.noticeMessage));
+  box.append(icon, text);
   if (!old) {
     const header = document.querySelector("header");
     const main = document.querySelector("main");
