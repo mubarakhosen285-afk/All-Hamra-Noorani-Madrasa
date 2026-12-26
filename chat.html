@@ -460,10 +460,57 @@ function netError(e){
   return"সংযোগে সমস্যা হয়েছে। একটু পরে আবার চেষ্টা করুন।";
 }
 
+/* ---------- নিজের তথ্য থেকে সরাসরি উত্তর (AI ছাড়া) ----------
+   চেনা প্রশ্নে সাথে সাথে উত্তর; ব্যক্তিগত বা অচেনা প্রশ্ন আগের মতোই AI-এর কাছে যাবে। */
+var LOCAL_RULES=[
+ {k:["সিলেবাস","silebas","syllabus","বইয়ের পড়া","কোন কোন বিষয়"],a:"সিলেবাস দেখতে সিলেবাস পেজে যান। সেখানে শ্রেণি বেছে বিষয়ের বাটনে ক্লিক করলেই ওই বিষয়ের পুরো সিলেবাস দেখা যাবে।",l:[{label:"📖 সিলেবাস দেখুন",href:"silebas.html"}]},
+ {k:["রুটিন","routine","পরীক্ষা কবে","পরীক্ষার তারিখ","পরীক্ষা কখন"],a:"পরীক্ষার রুটিন পেজে পরীক্ষার তারিখ ও সময় দেখতে পাবেন।",l:[{label:"🗓️ পরীক্ষার রুটিন",href:"routine.html"}]},
+ {k:["ফলাফল","রেজাল্ট","result","নম্বর দেখ"],a:"ফলাফল পেজে শ্রেণি বেছে শিক্ষার্থীর ফলাফল দেখতে পাবেন।",l:[{label:"📊 ফলাফল দেখুন",href:"results.html"}]},
+ {k:["হাজিরা","উপস্থিতি","hajira","ছুটি"],a:"হাজিরা খাতা পেজে শ্রেণি অনুযায়ী উপস্থিতি ও ছুটির তথ্য দেখতে পাবেন।",l:[{label:"📝 হাজিরা খাতা",href:"hajira.html"}]},
+ {k:["ভর্তি","admission","vorti","আবেদন"],a:"অনলাইনে ভর্তির আবেদন করতে ভর্তি আবেদন পেজে যান। সেখানে প্রয়োজনীয় তথ্য দিয়ে আবেদন জমা দিতে পারবেন।",l:[{label:"📝 ভর্তি আবেদন",href:"apply.html"}]},
+ {k:["পেমেন্ট","বিকাশ","bkash","টাকা পাঠা","অনলাইনে টাকা"],a:"অনলাইনে টাকা পাঠাতে পেমেন্ট পেজে যান। সেখানে নিয়মসহ সব তথ্য দেওয়া আছে।",l:[{label:"💳 অনলাইন পেমেন্ট",href:"payment.html"}]},
+ {k:["পরিচয়","identity","সন্তান যোগ","শিক্ষার্থী বাছ"],a:"আপনার পরিচয় পেজে নিজের সন্তানকে বেছে নিলে তার বেতন, ফলাফল, হাজিরা ও পরামর্শ এক জায়গায় দেখতে পাবেন।",l:[{label:"🪪 আপনার পরিচয়",href:"identity.html"}]},
+ {k:["যোগাযোগ","ঠিকানা","কোথায় অবস্থিত","মাদ্রাসা কোথায়","ফোন নম্বর"],a:"আল হামরা নূরানী মাদ্রাসা, ধানুয়াখালী, জামালগঞ্জ, সুনামগঞ্জ। হোম পেজের যোগাযোগ অংশে বিস্তারিত পাবেন।",l:[{label:"🏠 হোম পেজ",href:"index.html"}]},
+ {k:["আসসালামু","সালাম","হ্যালো","hello","হাই"],a:"ওয়ালাইকুমুস সালাম। আমি আল হামরা নূরানী মাদ্রাসার সহকারী। সিলেবাস, ফলাফল, রুটিন, হাজিরা, বেতন বা ভর্তি নিয়ে প্রশ্ন করুন।",l:null},
+ {k:["ধন্যবাদ","thank"],a:"আপনাকেও ধন্যবাদ। আর কিছু জানতে চাইলে প্রশ্ন করুন।",l:null}
+];
+function localAnswer(text){
+  var t=String(text||"").toLowerCase();
+  /* ব্যক্তিগত প্রশ্ন AI/যাচাইয়ের কাছেই যাবে, এখানে আটকানো হবে না */
+  if(/আমার|সন্তান|ছেলে|মেয়ে|রোল|বাকি|কত টাকা|বেতন কত|amar|roll/.test(t))return null;
+  for(var i=0;i<LOCAL_RULES.length;i++){
+    var r=LOCAL_RULES[i];
+    for(var j=0;j<r.k.length;j++){ if(t.indexOf(r.k[j])!==-1)return r; }
+  }
+  return null;
+}
+
+/* AI উত্তরে বাটনের কথা বললেও বাটন না এলে বিষয় অনুযায়ী বাটন যোগ করা হয় */
+function fallbackLinks(text){
+  var t=String(text||"").toLowerCase();
+  if(/ছুটি|হাজিরা|খোলা|বন্ধ|chuti|hajira|khula|bondho/.test(t))return[{label:"📝 হাজিরা খাতা",href:"hajira.html"}];
+  if(/সিলেবাস|silebas|syllabus/.test(t))return[{label:"📖 সিলেবাস দেখুন",href:"silebas.html"}];
+  if(/ফলাফল|রেজাল্ট|result/.test(t))return[{label:"📊 ফলাফল দেখুন",href:"results.html"}];
+  if(/রুটিন|routine/.test(t))return[{label:"🗓️ পরীক্ষার রুটিন",href:"routine.html"}];
+  if(/বেতন|beton/.test(t))return[{label:"💳 বেতন খাতা",href:"fee.html"}];
+  if(/ভর্তি|vorti|admission/.test(t))return[{label:"📝 ভর্তি আবেদন",href:"apply.html"}];
+  if(/পেমেন্ট|বিকাশ|bkash|payment/.test(t))return[{label:"💳 অনলাইন পেমেন্ট",href:"payment.html"}];
+  return null;
+}
+
 async function send(text){
   text=String(text||"").trim();
   if(!text||busy||text.length>1000)return;
   removeWelcome();addUser(text);q.value="";resize();
+  var local=localAnswer(text);
+  if(local){
+    addBot(local.a,false,local.l);
+    saveLocal("user",text);saveLocal("model",local.a);
+    chatHistory.push({role:"user",text:text});chatHistory.push({role:"model",text:local.a});
+    if(chatHistory.length>20)chatHistory=chatHistory.slice(-20);
+    logExchange(text,local.a,"ok",{action:"local"});
+    q.focus();return;
+  }
   busy=true;sendBtn.disabled=true;
   var typing=addTyping();
   try{
@@ -488,7 +535,8 @@ async function send(text){
         chatHistory.push({role:"user",text:text});
       }
       else{
-        addBot(ans,false,r.data.links);
+        var links=(r.data.links&&r.data.links.length)?r.data.links:fallbackLinks(text+" "+ans);
+        addBot(ans,false,links);
         if(act!=="fee_verify"&&r.data.answer){saveLocal("user",text);saveLocal("model",ans)}
         logExchange(text,ans,r.data.answer?"ok":"error",r.data,r.data.answer?"":"empty answer");
         chatHistory.push({role:"user",text:text});
