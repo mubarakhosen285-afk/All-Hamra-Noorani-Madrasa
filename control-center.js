@@ -29,7 +29,7 @@ function normalize(raw) {
   if (!raw || typeof raw !== "object") return out;
   for (const [key, value] of Object.entries(raw)) {
     if (!value || typeof value !== "object") continue;
-    const mode = ["on", "off", "hidden"].includes(value.mode) ? value.mode : "on";
+    const mode = ["on", "off", "hidden"].includes(value.mode) ? value.mode : (key.startsWith("feature_") ? "hidden" : "on");
     out[key] = {
       mode,
       title: String(value.title || "").slice(0, 120),
@@ -49,6 +49,7 @@ function emit() {
   applyPages();
   applyWidgets();
   applyNotice();
+  applyFeatures();
 }
 
 export function controlItem(key) {
@@ -340,6 +341,203 @@ function applyNotice() {
   }
 }
 
+
+/* ---------- অভিভাবক সুবিধা: লাইভ কাউন্টডাউন ও সেরা ছাত্র (চালু করলেই দেখাবে) ---------- */
+let featureRoutine = null;
+let featureBest = null;
+let countdownTimer = null;
+function bnNum(n) { return String(n).replace(/[0-9]/g, (d) => "০১২৩৪৫৬৭৮৯"[d]); }
+function bnPad(n) { return bnNum(String(n).padStart(2, "0")); }
+function isHomePage() { const c = location.pathname.split("/").pop(); return c === "" || c === "index.html"; }
+function isRoutinePage() { return location.pathname.split("/").pop() === "routine.html"; }
+function featureOn(key) { const it = items[key]; return !!(it && it.mode === "on"); }
+function insertAfterHeader(box) {
+  const notice = document.getElementById("ahnmNotice");
+  if (notice && notice.parentNode) { notice.parentNode.insertBefore(box, notice.nextSibling); return; }
+  const header = document.querySelector("header");
+  const main = document.querySelector("main");
+  if (header && header.parentNode) header.parentNode.insertBefore(box, header.nextSibling);
+  else if (main) main.insertBefore(box, main.firstChild);
+  else document.body.insertBefore(box, document.body.firstChild);
+}
+function ensureFeatureStyle() {
+  if (document.getElementById("ahnmFeatureStyle")) return;
+  const st = document.createElement("style");
+  st.id = "ahnmFeatureStyle";
+  st.textContent =
+    "@keyframes ahnmCdShine{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}" +
+    "@keyframes ahnmCdPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.18)}}" +
+    ".ahnm-cd-line{display:inline-flex;align-items:center;gap:5px;margin-top:5px;padding:3px 11px;border-radius:999px;" +
+    "background:linear-gradient(110deg,#8a6d1a,#c9a227,#f0d878,#c9a227,#8a6d1a);background-size:220% 100%;animation:ahnmCdShine 3s ease infinite;" +
+    "color:#123524;font-weight:700;font-size:.82rem;line-height:1.45;box-shadow:0 2px 8px rgba(201,162,39,.45);white-space:nowrap}" +
+    ".ahnm-cd-line .ahnm-cd-ico{display:inline-block;animation:ahnmCdPulse 1.2s ease-in-out infinite}" +
+    ".ahnm-cd-days{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:52px;padding:5px 6px;border-radius:12px;background:linear-gradient(145deg,#f0d878,#c9a227,#8a6d1a);background-size:200% 200%;animation:ahnmCdShine 3s ease infinite,ahnmCdPulse 1.6s ease-in-out infinite;color:#123524;box-shadow:0 3px 10px rgba(201,162,39,.55);line-height:1.1}" +
+    ".ahnm-cd-days b{font-size:1.25rem;line-height:1}" +
+    ".ahnm-cd-days small{font-size:.62rem;font-weight:700}" +
+    ".ahnm-cd-banner{width:min(820px,calc(100% - 24px));margin:10px auto 2px;padding:7px 14px;text-align:center;border-radius:999px;" +
+    "background:linear-gradient(110deg,#0f3d2e,#1b6848,#c9a227,#1b6848,#0f3d2e);background-size:220% 100%;animation:ahnmCdShine 4s ease infinite;" +
+    "border:1.5px solid #c9a227;color:#fff;font-weight:700;font-size:.9rem;line-height:1.5;box-shadow:0 4px 14px rgba(15,61,46,.28)}" +
+    ".ahnm-cd-banner .ahnm-cd-ico{display:inline-block;animation:ahnmCdPulse 1.2s ease-in-out infinite}" +
+    ".ahnm-best{width:min(820px,calc(100% - 24px));margin:12px auto 4px;border-radius:18px;overflow:hidden;background:#fffdf6;" +
+    "border:1.5px solid #e3c65a;box-shadow:0 8px 24px rgba(201,162,39,.28);color:#0f3d2e}" +
+    ".ahnm-best-head{padding:10px 14px;text-align:center;color:#fff;font-weight:800;font-size:1.08rem;line-height:1.4;" +
+    "background:linear-gradient(110deg,#0f3d2e,#1b6848,#c9a227,#1b6848,#0f3d2e);background-size:220% 100%;animation:ahnmCdShine 5s ease infinite}" +
+    ".ahnm-best-list{margin:0;padding:8px;list-style:none;display:grid;gap:7px}" +
+    ".ahnm-best-row{display:flex;align-items:center;gap:10px;padding:8px 11px;border-radius:13px;background:linear-gradient(135deg,#fffefa,#fdf3d3);" +
+    "border:1px solid #efe0ae;box-shadow:0 2px 7px rgba(201,162,39,.16)}" +
+    ".ahnm-best-medal{flex:0 0 auto;width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.25rem;" +
+    "background:radial-gradient(circle at 35% 30%,#fff6d8,#f0d878 60%,#c9a227);border:1.5px solid #c9a227;box-shadow:0 2px 6px rgba(201,162,39,.4)}" +
+    ".ahnm-best-copy{min-width:0}.ahnm-best-name{display:block;font-weight:800;font-size:1rem;line-height:1.35}" +
+    ".ahnm-best-meta{display:block;font-size:.85rem;line-height:1.45;color:#6b7a6e}" +
+    "@media(max-width:640px){.ahnm-best{margin:10px auto 2px;border-radius:15px}.ahnm-best-head{font-size:1rem;padding:9px 10px}" +
+    ".ahnm-best-row{padding:7px 9px;gap:8px}.ahnm-best-medal{width:33px;height:33px;font-size:1.1rem}" +
+    ".ahnm-best-name{font-size:.95rem}.ahnm-best-meta{font-size:.8rem}.ahnm-cd-line{font-size:.78rem;padding:3px 9px}.ahnm-cd-banner{font-size:.85rem}}";
+  document.head.appendChild(st);
+}
+function countdownTarget() {
+  if (!featureOn("feature_countdown") || !featureRoutine || !Array.isArray(featureRoutine.rows)) return null;
+  const now = new Date();
+  let best = null;
+  for (const row of featureRoutine.rows) {
+    if (!row || !row.date) continue;
+    const d = new Date(String(row.date) + "T00:00:00");
+    if (isNaN(d) || d <= now) continue;
+    if (!best || d < best) best = d;
+  }
+  if (!best) return null;
+  const exam = String(featureRoutine.examName || featureRoutine.title || "পরীক্ষা").slice(0, 80);
+  const examFull = /পরীক্ষা\s*$/.test(exam) ? exam : exam + " পরীক্ষা";
+  return { at: best, examFull };
+}
+function countdownText(target) {
+  const diff = target.at - new Date();
+  if (diff <= 0) return "⏳ আজ " + target.examFull;
+  const totalSec = Math.floor(diff / 1000);
+  const days = Math.floor(totalSec / 86400);
+  const h = Math.floor((totalSec % 86400) / 3600);
+  const m = Math.floor((totalSec % 3600) / 60);
+  const sec = totalSec % 60;
+  const clock = bnPad(h) + ":" + bnPad(m) + ":" + bnPad(sec);
+  return "⏳ " + target.examFull + "র বাকি " + bnNum(days) + " দিন " + clock;
+}
+function renderCountdown() {
+  const target = countdownTarget();
+  const line = document.getElementById("ahnmCountdownLine");
+  const banner = document.getElementById("ahnmCountdown");
+  if (!target) {
+    const ic0 = document.querySelector("#examRoutineBtn .rhb-icon");
+    if (ic0 && ic0.dataset.cd) { ic0.textContent = "📅"; ic0.className = "rhb-icon"; delete ic0.dataset.cd; }
+    if (line) line.remove();
+    if (banner) banner.remove();
+    if (countdownTimer) { clearInterval(countdownTimer); countdownTimer = null; }
+    return;
+  }
+  ensureFeatureStyle();
+  const text = countdownText(target);
+  if (isHomePage()) {
+    const copy = document.querySelector("#examRoutineBtn .rhb-copy");
+    const iconBox = document.querySelector("#examRoutineBtn .rhb-icon");
+    if (iconBox) {
+      const diffMs = target.at - new Date();
+      const dLeft = Math.max(0, Math.floor(diffMs / 86400000));
+      iconBox.className = "rhb-icon ahnm-cd-days";
+      iconBox.dataset.cd = "1";
+      iconBox.textContent = "";
+      const bEl = document.createElement("b"); bEl.textContent = bnNum(dLeft);
+      const sEl = document.createElement("small"); sEl.textContent = "দিন বাকি";
+      iconBox.append(bEl, sEl);
+    }
+    if (copy) {
+      let el = line;
+      if (!el) {
+        el = document.createElement("span");
+        el.id = "ahnmCountdownLine";
+        el.className = "ahnm-cd-line";
+        el.setAttribute("role", "timer");
+        copy.appendChild(el);
+      }
+      el.textContent = "";
+      const ico = document.createElement("span");
+      ico.className = "ahnm-cd-ico"; ico.textContent = "⏳";
+      el.appendChild(ico);
+      el.appendChild(document.createTextNode(" " + text.replace(/^⏳\s*/, "")));
+    }
+    if (banner) banner.remove();
+  } else if (isRoutinePage()) {
+    let el = banner;
+    if (!el) {
+      el = document.createElement("section");
+      el.id = "ahnmCountdown";
+      el.className = "ahnm-cd-banner";
+      el.setAttribute("role", "timer");
+      insertAfterHeader(el);
+    }
+    el.textContent = "";
+    const ico = document.createElement("span");
+    ico.className = "ahnm-cd-ico"; ico.textContent = "⏳";
+    el.appendChild(ico);
+    el.appendChild(document.createTextNode(" " + text.replace(/^⏳\s*/, "")));
+    if (line) line.remove();
+  } else {
+    if (line) line.remove();
+    if (banner) banner.remove();
+  }
+  if (!countdownTimer) countdownTimer = setInterval(renderCountdown, 1000);
+}
+function applyFeatures() {
+  renderCountdown();
+  const oldB = document.getElementById("ahnmBestStudent");
+  if (!isHomePage()) { if (oldB) oldB.remove(); return; }
+  const entries = (featureOn("feature_best_student") && featureBest && Array.isArray(featureBest.entries))
+    ? featureBest.entries.filter((e) => e && String(e.name || "").trim()).slice(0, 12) : [];
+  if (!entries.length) { if (oldB) oldB.remove(); return; }
+  ensureFeatureStyle();
+  const card = oldB || document.createElement("section");
+  card.id = "ahnmBestStudent"; card.className = "ahnm-best"; card.setAttribute("role", "note");
+  card.removeAttribute("style");
+  card.textContent = "";
+  const title = String(featureBest.title || "সেরা ছাত্র").slice(0, 100);
+  const head = document.createElement("div");
+  head.className = "ahnm-best-head";
+  head.textContent = title.includes("🏆") ? title : "🏆 " + title;
+  card.appendChild(head);
+  const ul = document.createElement("ul");
+  ul.className = "ahnm-best-list";
+  const medals = ["🥇", "🥈", "🥉"];
+  entries.forEach((e, i) => {
+    const li = document.createElement("li");
+    li.className = "ahnm-best-row";
+    const medal = document.createElement("span");
+    medal.className = "ahnm-best-medal";
+    medal.textContent = medals[i] || bnNum(i + 1);
+    li.appendChild(medal);
+    const copy = document.createElement("span");
+    copy.className = "ahnm-best-copy";
+    const name = document.createElement("span");
+    name.className = "ahnm-best-name";
+    name.textContent = String(e.name).slice(0, 80);
+    copy.appendChild(name);
+    const meta = [e.className, e.note].filter((x) => x && String(x).trim()).map((x) => String(x).slice(0, 120)).join(" — ");
+    if (meta) {
+      const m = document.createElement("span");
+      m.className = "ahnm-best-meta";
+      m.textContent = meta;
+      copy.appendChild(m);
+    }
+    li.appendChild(copy);
+    ul.appendChild(li);
+  });
+  card.appendChild(ul);
+  if (!oldB) {
+    const anchor = document.getElementById("visitorChildSwitch") || document.getElementById("visitorStudentCard");
+    if (anchor && anchor.parentNode) {
+      card.style.width = "100%";
+      card.style.margin = "14px 0 4px";
+      anchor.parentNode.insertBefore(card, anchor.nextSibling);
+    } else insertAfterHeader(card);
+  }
+}
+
 /* ---------- আলাদা পেজ (ধাপ ২ক) ---------- */
 const PAGES = [
   { key: "page_results", file: "results.html" },
@@ -602,6 +800,16 @@ try {
     blockedDevices = snap.exists() && snap.val() && typeof snap.val() === "object" ? snap.val() : {};
     applyDeviceBlock();
   }, () => {});
+  if (isHomePage() || isRoutinePage()) {
+    onValue(ref(db, "publicExamRoutine"), (snap) => {
+      featureRoutine = snap.exists() ? snap.val() : null;
+      applyFeatures();
+    }, () => {});
+    onValue(ref(db, "publicSite/features/bestStudent"), (snap) => {
+      featureBest = snap.exists() ? snap.val() : null;
+      applyFeatures();
+    }, () => {});
+  }
   onValue(ref(db, "publicSite/sectionOff"), (snap) => {
     legacyOff = snap.exists() && snap.val() && typeof snap.val() === "object" ? snap.val() : {};
     applySections();
