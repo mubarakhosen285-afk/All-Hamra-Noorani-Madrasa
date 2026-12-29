@@ -23,7 +23,7 @@
 .card-head{background:linear-gradient(110deg,#0f3d2e,#1b6848);color:#fff;padding:10px 16px;font-weight:800}
 .card-body{padding:12px 16px}
 .row{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid #f0e8cf}.row:last-child{border-bottom:0}
-.subj{flex:0 0 34%;font-weight:800;color:#0f3d2e}.txt{flex:1;white-space:pre-line;color:#2c3a31;line-height:1.7}
+.subj{flex:0 0 34%;font-weight:800;color:#0f3d2e}.txt{flex:1;white-space:pre-line;color:#2c3a31;line-height:1.7}.hw{display:block;margin-top:4px;background:#fff8e1;border:1px solid #e8d9a0;border-radius:8px;padding:4px 9px;font-size:.9rem;color:#5b4e14}
 .empty{text-align:center;background:#fffdf3;border:1px dashed #d6c98f;border-radius:16px;padding:28px 18px;color:#5b4e14}
 .actions{text-align:center;margin-top:18px}.actions a{border-radius:10px;padding:11px 20px;background:#0f3d2e;color:#fff;font:inherit;font-weight:700;text-decoration:none;display:inline-block}
 label{display:block;font-weight:700;font-size:.9rem;color:#0f3d2e;margin-bottom:4px}
@@ -36,7 +36,7 @@ input,select,textarea{width:100%;padding:11px 12px;border:1px solid #d6d1bd;bord
 </head>
 <body>
 <main class="wrap">
-  <div class="head"><h1>প্রতিদিনের পড়া</h1><p>শ্রেণি বেছে আজকের পড়া দেখুন</p></div>
+  <div class="head"><h1>📒 পড়ার ডায়েরি</h1><p>শ্রেণি বেছে আজকের পড়া দেখুন</p></div>
   <div class="tabs" id="tabs"></div>
   <div id="host"><div class="empty">লোড হচ্ছে...</div></div>
 <script type="module">
@@ -88,7 +88,7 @@ function render(){
   }
   for(const date of dates){
     const entry=byDate[date]||{};
-    const items=Array.isArray(entry.items)?entry.items.filter(i=>i&&i.text):[];
+    const items=Array.isArray(entry.items)?entry.items.filter(i=>i&&(i.text||i.handwritingText)):[];
     if(!items.length) continue;
     const card=document.createElement("section"); card.className="card";
     const head=document.createElement("div"); head.className="card-head"; head.textContent="📅 "+prettyDate(date);
@@ -97,6 +97,7 @@ function render(){
       const row=document.createElement("div"); row.className="row";
       const s=document.createElement("div"); s.className="subj"; s.textContent=i.subject||"পড়া";
       const t=document.createElement("div"); t.className="txt"; t.textContent=i.text;
+      if(i.handwriting && i.handwritingText){ const hw=document.createElement("span"); hw.className="hw"; hw.textContent="✍️ হাতের লেখা: "+i.handwritingText; t.appendChild(hw); }
       row.append(s,t); body.appendChild(row);
     }
     card.append(head,body); host.appendChild(card);
