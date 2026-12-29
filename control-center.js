@@ -485,6 +485,10 @@ function renderCountdown() {
   if (!countdownTimer) countdownTimer = setInterval(renderCountdown, 1000);
 }
 function applyFeatures() {
+  const diaryLink = document.getElementById("menuDiaryLink");
+  if (diaryLink) diaryLink.style.display = featureOn("feature_diary") ? "" : "none";
+  const leaveLink = document.getElementById("menuLeaveLink");
+  if (leaveLink) leaveLink.style.display = featureOn("feature_leave") ? "" : "none";
   renderCountdown();
   const oldB = document.getElementById("ahnmBestStudent");
   if (!isHomePage()) { if (oldB) oldB.remove(); return; }

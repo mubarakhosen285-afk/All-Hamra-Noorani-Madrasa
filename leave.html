@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>ছুটির আবেদন — আল হামরা নূরানী মাদ্রাসা</title>
+<meta name="description" content="আল হামরা নূরানী মাদ্রাসা">
+<link rel="stylesheet" href="style.css?v=20261211a">
+<link rel="stylesheet" href="design-upgrade.css?v=20261211a">
+<link rel="stylesheet" href="theme.css?v=20261211a">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0f3d2e">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<script src="pwa-config.js?v=20261211a" defer></script>
+<script src="pwa.js?v=20261211a" defer></script>
+<style>
+.wrap{max-width:820px;margin:0 auto;padding:18px 14px 90px}
+.head{text-align:center;margin:8px 0 18px}.head h1{margin:0;color:#0f3d2e}.head p{margin:6px 0 0;color:#5f6b62}
+.tabs{display:flex;gap:6px;flex-wrap:nowrap;justify-content:center;margin:14px 0}
+.tab{border:1px solid #cfd8cf;background:#fff;color:#0f3d2e;border-radius:999px;padding:8px 11px;font:inherit;font-size:.86rem;font-weight:700;cursor:pointer;white-space:nowrap}
+.tab.active{background:#0f3d2e;color:#fff;border-color:#0f3d2e}
+.card{background:#fff;border:1px solid #e5dfca;border-radius:16px;margin-bottom:12px;box-shadow:0 6px 20px rgba(15,61,46,.06);overflow:hidden}
+.card-head{background:linear-gradient(110deg,#0f3d2e,#1b6848);color:#fff;padding:10px 16px;font-weight:800}
+.card-body{padding:12px 16px}
+.row{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid #f0e8cf}.row:last-child{border-bottom:0}
+.subj{flex:0 0 34%;font-weight:800;color:#0f3d2e}.txt{flex:1;white-space:pre-line;color:#2c3a31;line-height:1.7}
+.empty{text-align:center;background:#fffdf3;border:1px dashed #d6c98f;border-radius:16px;padding:28px 18px;color:#5b4e14}
+.actions{text-align:center;margin-top:18px}.actions a{border-radius:10px;padding:11px 20px;background:#0f3d2e;color:#fff;font:inherit;font-weight:700;text-decoration:none;display:inline-block}
+label{display:block;font-weight:700;font-size:.9rem;color:#0f3d2e;margin-bottom:4px}
+input,select,textarea{width:100%;padding:11px 12px;border:1px solid #d6d1bd;border-radius:10px;font:inherit;background:#fff;color:#1f2b24;box-sizing:border-box}
+.field{margin-bottom:12px}.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:560px){.row2{grid-template-columns:1fr}input,select,textarea{font-size:16px}}
+.btn{width:100%;border:0;border-radius:12px;padding:13px;background:linear-gradient(110deg,#0f3d2e,#1b6848);color:#fff;font:inherit;font-weight:800;cursor:pointer}
+.btn:disabled{opacity:.55}.msg{font-weight:700;margin-top:10px;text-align:center}.msg.good{color:#14573a}.msg.bad{color:#a12626}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="head"><h1>📝 ছুটির আবেদন</h1><p>সন্তানের ছুটির জন্য আবেদন করুন</p></div>
+  <div id="host"><div class="empty">লোড হচ্ছে...</div></div>
+<script type="module">
+import { db } from "./app-core.js?v=20261215b";
+import { ref, get, push, set } from "./firebase-bundle.js";
+const CLASSES=[{code:"c0",name:"শিশু শ্রেণি"},{code:"c1",name:"প্রথম শ্রেণি"},{code:"c2",name:"দ্বিতীয় শ্রেণি"},{code:"c3",name:"তৃতীয় শ্রেণি"}];
+async function featureOn(key){
+  try{
+    const snap=await get(ref(db,"publicSite/control/items/"+key));
+    const v=snap.exists()?snap.val():null;
+    return !!(v && v.mode==="on");
+  }catch(e){ return false; }
+}
+function closed(host,title){
+  host.textContent="";
+  const d=document.createElement("div"); d.className="empty";
+  const h=document.createElement("h2"); h.textContent="🔒 "+title+" এখন বন্ধ আছে";
+  const p=document.createElement("p"); p.textContent="দুঃখিত, এই সুবিধাটি এখন চালু নেই। প্রয়োজনে মাদ্রাসায় যোগাযোগ করুন।";
+  d.append(h,p); host.appendChild(d);
+}
+
+function field(labelText, input){
+  const w=document.createElement("div"); w.className="field";
+  const l=document.createElement("label"); l.textContent=labelText;
+  w.append(l,input); return w;
+}
+function textInput(ph,max){ const i=document.createElement("input"); i.type="text"; i.placeholder=ph; i.maxLength=max||80; return i; }
+(async()=>{
+  const host=document.getElementById("host");
+  if(!(await featureOn("feature_leave"))){ closed(host,"ছুটির আবেদন"); return; }
+  host.textContent="";
+  const card=document.createElement("section"); card.className="card";
+  const body=document.createElement("div"); body.className="card-body";
+  const student=textInput("সন্তানের নাম");
+  const cls=document.createElement("select");
+  for(const c of CLASSES){ const o=document.createElement("option"); o.value=c.name; o.textContent=c.name; cls.appendChild(o); }
+  const roll=textInput("রোল নম্বর",10); roll.inputMode="numeric";
+  const guardian=textInput("অভিভাবকের নাম");
+  const mobile=textInput("মোবাইল নম্বর (01XXXXXXXXX)",15); mobile.inputMode="tel";
+  const from=document.createElement("input"); from.type="date";
+  const to=document.createElement("input"); to.type="date";
+  const reason=document.createElement("textarea"); reason.rows=3; reason.maxLength=300; reason.placeholder="ছুটির কারণ লিখুন";
+  const rowCls=document.createElement("div"); rowCls.className="row2";
+  rowCls.append(field("শ্রেণি",cls),field("রোল",roll));
+  const rowDate=document.createElement("div"); rowDate.className="row2";
+  rowDate.append(field("ছুটি শুরুর তারিখ",from),field("ছুটি শেষের তারিখ",to));
+  const btn=document.createElement("button"); btn.type="button"; btn.className="btn"; btn.textContent="আবেদন পাঠান";
+  const msg=document.createElement("p"); msg.className="msg";
+  body.append(field("সন্তানের নাম",student),rowCls,field("অভিভাবকের নাম",guardian),
+    field("মোবাইল নম্বর",mobile),rowDate,field("ছুটির কারণ",reason),btn,msg);
+  card.appendChild(body); host.appendChild(card);
+  btn.addEventListener("click",async()=>{
+    const digits=mobile.value.replace(/[০-৯]/g,d=>"০১২৩৪৫৬৭৮৯".indexOf(d)).replace(/[^0-9]/g,"");
+    const norm=digits.startsWith("880")?digits:"88"+digits;
+    const fail=(t)=>{ msg.className="msg bad"; msg.textContent=t; };
+    if(!student.value.trim()) return fail("সন্তানের নাম লিখুন।");
+    if(!guardian.value.trim()) return fail("অভিভাবকের নাম লিখুন।");
+    if(!/^8801[3-9][0-9]{8}$/.test(norm)) return fail("সঠিক মোবাইল নম্বর লিখুন (01 দিয়ে শুরু, ১১ সংখ্যা)।");
+    if(!from.value||!to.value) return fail("ছুটির তারিখ বাছুন।");
+    if(to.value<from.value) return fail("শেষের তারিখ শুরুর তারিখের আগে হতে পারে না।");
+    if(!reason.value.trim()) return fail("ছুটির কারণ লিখুন।");
+    const data={
+      studentName:student.value.trim().slice(0,80),
+      className:cls.value,
+      roll:roll.value.trim().slice(0,10),
+      guardianName:guardian.value.trim().slice(0,80),
+      mobile:"+"+norm,
+      fromDate:from.value, toDate:to.value,
+      reason:reason.value.trim().slice(0,300),
+      status:"pending", createdAt:Date.now()
+    };
+    btn.disabled=true; msg.className="msg"; msg.textContent="পাঠানো হচ্ছে...";
+    try{
+      const newRef=push(ref(db,"leaveApplications"));
+      await set(newRef,data);
+      msg.className="msg good";
+      msg.textContent="✅ আপনার আবেদন পাঠানো হয়েছে। মাদ্রাসা থেকে সিদ্ধান্ত জানানো হবে, ইনশাআল্লাহ।";
+      student.value=""; roll.value=""; reason.value="";
+    }catch(e){
+      msg.className="msg bad";
+      msg.textContent="❌ আবেদন পাঠানো যায়নি। নেট যাচাই করে আবার চেষ্টা করুন, অথবা মাদ্রাসায় ফোন করুন।";
+    }finally{ btn.disabled=false; }
+  });
+})();
+</script>
+
+  <div class="actions"><a href="index.html">🏠 হোম পেজ</a></div>
+</main>
+<script type="module" src="control-center.js?v=20261229a"></script>
+</body>
+</html>

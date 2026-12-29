@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>পড়ার ডায়েরি — আল হামরা নূরানী মাদ্রাসা</title>
+<meta name="description" content="আল হামরা নূরানী মাদ্রাসা">
+<link rel="stylesheet" href="style.css?v=20261211a">
+<link rel="stylesheet" href="design-upgrade.css?v=20261211a">
+<link rel="stylesheet" href="theme.css?v=20261211a">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0f3d2e">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<script src="pwa-config.js?v=20261211a" defer></script>
+<script src="pwa.js?v=20261211a" defer></script>
+<style>
+.wrap{max-width:820px;margin:0 auto;padding:18px 14px 90px}
+.head{text-align:center;margin:8px 0 18px}.head h1{margin:0;color:#0f3d2e}.head p{margin:6px 0 0;color:#5f6b62}
+.tabs{display:flex;gap:6px;flex-wrap:nowrap;justify-content:center;margin:14px 0}
+.tab{border:1px solid #cfd8cf;background:#fff;color:#0f3d2e;border-radius:999px;padding:8px 11px;font:inherit;font-size:.86rem;font-weight:700;cursor:pointer;white-space:nowrap}
+.tab.active{background:#0f3d2e;color:#fff;border-color:#0f3d2e}
+.card{background:#fff;border:1px solid #e5dfca;border-radius:16px;margin-bottom:12px;box-shadow:0 6px 20px rgba(15,61,46,.06);overflow:hidden}
+.card-head{background:linear-gradient(110deg,#0f3d2e,#1b6848);color:#fff;padding:10px 16px;font-weight:800}
+.card-body{padding:12px 16px}
+.row{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid #f0e8cf}.row:last-child{border-bottom:0}
+.subj{flex:0 0 34%;font-weight:800;color:#0f3d2e}.txt{flex:1;white-space:pre-line;color:#2c3a31;line-height:1.7}
+.empty{text-align:center;background:#fffdf3;border:1px dashed #d6c98f;border-radius:16px;padding:28px 18px;color:#5b4e14}
+.actions{text-align:center;margin-top:18px}.actions a{border-radius:10px;padding:11px 20px;background:#0f3d2e;color:#fff;font:inherit;font-weight:700;text-decoration:none;display:inline-block}
+label{display:block;font-weight:700;font-size:.9rem;color:#0f3d2e;margin-bottom:4px}
+input,select,textarea{width:100%;padding:11px 12px;border:1px solid #d6d1bd;border-radius:10px;font:inherit;background:#fff;color:#1f2b24;box-sizing:border-box}
+.field{margin-bottom:12px}.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:560px){.row2{grid-template-columns:1fr}input,select,textarea{font-size:16px}}
+.btn{width:100%;border:0;border-radius:12px;padding:13px;background:linear-gradient(110deg,#0f3d2e,#1b6848);color:#fff;font:inherit;font-weight:800;cursor:pointer}
+.btn:disabled{opacity:.55}.msg{font-weight:700;margin-top:10px;text-align:center}.msg.good{color:#14573a}.msg.bad{color:#a12626}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="head"><h1>প্রতিদিনের পড়া</h1><p>শ্রেণি বেছে আজকের পড়া দেখুন</p></div>
+  <div class="tabs" id="tabs"></div>
+  <div id="host"><div class="empty">লোড হচ্ছে...</div></div>
+<script type="module">
+import { db } from "./app-core.js?v=20261215b";
+import { ref, get, onValue } from "./firebase-bundle.js";
+const CLASSES=[{code:"c0",name:"শিশু শ্রেণি"},{code:"c1",name:"প্রথম শ্রেণি"},{code:"c2",name:"দ্বিতীয় শ্রেণি"},{code:"c3",name:"তৃতীয় শ্রেণি"}];
+async function featureOn(key){
+  try{
+    const snap=await get(ref(db,"publicSite/control/items/"+key));
+    const v=snap.exists()?snap.val():null;
+    return !!(v && v.mode==="on");
+  }catch(e){ return false; }
+}
+function closed(host,title){
+  host.textContent="";
+  const d=document.createElement("div"); d.className="empty";
+  const h=document.createElement("h2"); h.textContent="🔒 "+title+" এখন বন্ধ আছে";
+  const p=document.createElement("p"); p.textContent="দুঃখিত, এই সুবিধাটি এখন চালু নেই। প্রয়োজনে মাদ্রাসায় যোগাযোগ করুন।";
+  d.append(h,p); host.appendChild(d);
+}
+
+let curClass="c0"; let data=null;
+const CACHE_KEY="alhamra_diary_cache_v1";
+function bn(s){ return String(s).replace(/[0-9]/g,d=>"০১২৩৪৫৬৭৮৯"[d]); }
+function dateStr(offset){ const d=new Date(); d.setDate(d.getDate()-(offset||0));
+  return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+function prettyDate(s){
+  const p=String(s).split("-"); if(p.length!==3) return s;
+  const months=["জানুয়ারি","ফেব্রুয়ারি","মার্চ","এপ্রিল","মে","জুন","জুলাই","আগস্ট","সেপ্টেম্বর","অক্টোবর","নভেম্বর","ডিসেম্বর"];
+  const label=s===dateStr(0)?"আজ · ":s===dateStr(1)?"গতকাল · ":"";
+  return label+bn(Number(p[2]))+" "+months[Number(p[1])-1]+" "+bn(p[0]);
+}
+function renderTabs(){
+  const host=document.getElementById("tabs"); host.textContent="";
+  for(const c of CLASSES){
+    const b=document.createElement("button"); b.type="button"; b.className="tab"+(c.code===curClass?" active":""); b.textContent=c.name;
+    b.addEventListener("click",()=>{ curClass=c.code; renderTabs(); render(); });
+    host.appendChild(b);
+  }
+}
+function render(){
+  const host=document.getElementById("host"); host.textContent="";
+  const byDate=(data&&data[curClass])||{};
+  const dates=Object.keys(byDate).filter(d=>d>=dateStr(6)&&d<=dateStr(0)).sort().reverse();
+  if(!dates.length){
+    const d=document.createElement("div"); d.className="empty";
+    d.textContent="এই শ্রেণির পড়া এখনো দেওয়া হয়নি। একটু পরে আবার দেখুন।";
+    host.appendChild(d); return;
+  }
+  for(const date of dates){
+    const entry=byDate[date]||{};
+    const items=Array.isArray(entry.items)?entry.items.filter(i=>i&&i.text):[];
+    if(!items.length) continue;
+    const card=document.createElement("section"); card.className="card";
+    const head=document.createElement("div"); head.className="card-head"; head.textContent="📅 "+prettyDate(date);
+    const body=document.createElement("div"); body.className="card-body";
+    for(const i of items){
+      const row=document.createElement("div"); row.className="row";
+      const s=document.createElement("div"); s.className="subj"; s.textContent=i.subject||"পড়া";
+      const t=document.createElement("div"); t.className="txt"; t.textContent=i.text;
+      row.append(s,t); body.appendChild(row);
+    }
+    card.append(head,body); host.appendChild(card);
+  }
+  if(!host.children.length){
+    const d=document.createElement("div"); d.className="empty";
+    d.textContent="এই শ্রেণির পড়া এখনো দেওয়া হয়নি। একটু পরে আবার দেখুন।";
+    host.appendChild(d);
+  }
+}
+(async()=>{
+  const host=document.getElementById("host");
+  if(!(await featureOn("feature_diary"))){ document.getElementById("tabs").textContent=""; closed(host,"পড়ার ডায়েরি"); return; }
+  renderTabs();
+  try{ const c=JSON.parse(localStorage.getItem(CACHE_KEY)||"null"); if(c){ data=c; render(); } }catch(e){}
+  onValue(ref(db,"publicSite/diary"),(snap)=>{
+    data=snap.exists()?snap.val():{};
+    try{ localStorage.setItem(CACHE_KEY,JSON.stringify(data)); }catch(e){}
+    render();
+  },()=>{ if(!data){ host.textContent=""; const d=document.createElement("div"); d.className="empty"; d.textContent="⚠️ নেট সংযোগ পাওয়া যাচ্ছে না। ইন্টারনেট যাচাই করে আবার চেষ্টা করুন।"; host.appendChild(d); } });
+})();
+</script>
+
+  <div class="actions"><a href="index.html">🏠 হোম পেজ</a></div>
+</main>
+<script type="module" src="control-center.js?v=20261229a"></script>
+</body>
+</html>
