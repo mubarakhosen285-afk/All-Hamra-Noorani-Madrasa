@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>অনুশীলনী পরীক্ষা — আল হামরা নূরানী মাদ্রাসা</title>
+<meta name="description" content="আল হামরা নূরানী মাদ্রাসা">
+<link rel="stylesheet" href="style.css?v=20261211a">
+<link rel="stylesheet" href="design-upgrade.css?v=20261211a">
+<link rel="stylesheet" href="theme.css?v=20261211a">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0f3d2e">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<script src="pwa-config.js?v=20261211a" defer></script>
+<script src="pwa.js?v=20261211a" defer></script>
+<style>
+.wrap{max-width:820px;margin:0 auto;padding:18px 14px 90px}
+.head{text-align:center;margin:8px 0 14px}.head h1{margin:0;color:#0f3d2e}.head p{margin:6px 0 0;color:#5f6b62}
+.note{background:#fffdf3;border:1px solid #e8d9a0;border-radius:14px;padding:10px 14px;font-size:.88rem;color:#5b4e14;text-align:center;margin-bottom:14px}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0}
+.tab{border:1.5px solid #cfd8cf;background:#fff;color:#0f3d2e;border-radius:12px;padding:10px 4px;font:inherit;font-size:.88rem;font-weight:800;cursor:pointer;min-height:50px}
+.tab.active{background:linear-gradient(135deg,#0f3d2e,#1b6848);color:#fff;border-color:#c9a227}
+@media(max-width:560px){.tabs{grid-template-columns:repeat(2,1fr)}}
+.subjgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+@media(max-width:560px){.subjgrid{grid-template-columns:repeat(2,1fr)}}
+.subjbox{background:#fff;border:1.5px solid #e5dfca;border-radius:16px;padding:16px 10px;text-align:center;cursor:pointer;font:inherit;min-height:104px;display:flex;flex-direction:column;justify-content:center;gap:4px;box-shadow:0 6px 20px rgba(15,61,46,.06)}
+.subjbox b{color:#0f3d2e;font-size:1.02rem}.subjbox span{color:#5f6b62;font-size:.82rem}
+.subjbox:active{transform:scale(.98)}
+.card{background:#fff;border:1px solid #e5dfca;border-radius:16px;margin-bottom:12px;box-shadow:0 6px 20px rgba(15,61,46,.06);overflow:hidden}
+.card-head{background:linear-gradient(110deg,#0f3d2e,#1b6848);color:#fff;padding:10px 16px;font-weight:800}
+.card-body{padding:14px 16px}
+.empty{text-align:center;background:#fffdf3;border:1px dashed #d6c98f;border-radius:16px;padding:28px 18px;color:#5b4e14}
+.actions{text-align:center;margin-top:18px}.actions a{border-radius:10px;padding:11px 20px;background:#0f3d2e;color:#fff;font:inherit;font-weight:700;text-decoration:none;display:inline-block}
+label{display:block;font-weight:700;font-size:.9rem;color:#0f3d2e;margin-bottom:4px}
+input{width:100%;padding:11px 12px;border:1px solid #d6d1bd;border-radius:10px;font:inherit;background:#fff;color:#1f2b24;box-sizing:border-box}
+@media(max-width:560px){input{font-size:16px}}
+.field{margin-bottom:12px}
+.btn{width:100%;border:0;border-radius:12px;padding:13px;background:linear-gradient(110deg,#0f3d2e,#1b6848);color:#fff;font:inherit;font-weight:800;cursor:pointer;min-height:50px}
+.btn:disabled{opacity:.55}.btn-gold{background:linear-gradient(145deg,#f0d878,#c9a227);color:#0f3d2e}
+.btn-ghost{background:#fff;border:1.5px solid #cfd8cf;color:#0f3d2e}
+.msg{font-weight:700;margin-top:10px;text-align:center}.msg.good{color:#14573a}.msg.bad{color:#a12626}
+.progress{height:12px;background:#e9e2c8;border-radius:999px;overflow:hidden;margin:10px 0 4px}
+.progress i{display:block;height:100%;background:linear-gradient(90deg,#1b6848,#c9a227);border-radius:999px;transition:width .35s ease}
+.qnum{text-align:center;color:#5f6b62;font-weight:700;font-size:.88rem;margin:0 0 8px}
+.qtext{font-size:1.3rem;font-weight:800;color:#0f3d2e;text-align:center;margin:14px 0 18px;line-height:1.6}
+.optgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:560px){.optgrid{grid-template-columns:1fr}}
+.optbtn{border:2px solid #d6d1bd;background:#fffdf6;color:#1f2b24;border-radius:16px;padding:16px 12px;font:inherit;font-size:1.12rem;font-weight:800;cursor:pointer;min-height:66px}
+.optbtn:active{transform:scale(.98)}
+.optbtn.right{background:#e1f4e8;border-color:#1b6848;color:#14573a}
+.optbtn.wrong{background:#fff1f1;border-color:#a12626;color:#a12626}
+.optbtn:disabled{cursor:default;opacity:.92}
+.bigscore{text-align:center;font-size:2.4rem;font-weight:800;color:#0f3d2e;margin:8px 0 2px}
+.scoreline{text-align:center;color:#5f6b62;margin:0 0 14px;font-weight:700}
+.review{border-top:1px solid #f0e8cf;padding:10px 0}.review p{margin:2px 0;line-height:1.7}
+.review .ok{color:#14573a;font-weight:800}.review .bad{color:#a12626;font-weight:800}
+.btnrow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+@media(max-width:560px){.btnrow{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="head"><h1>📝 অনুশীলনী পরীক্ষা</h1><p>বাসায় বসে পড়া যাচাই করুন</p></div>
+  <div class="note"><h3>পরীক্ষা শুরু করার পর আপনার সন্তানকে জিজ্ঞাসা করে উত্তর নিয়ে বসাবেন। সঠিক হলে উৎসাহ দিবেন আর ভুল হলে শিখিয়ে দিবেন।</h3></div>
+  <div id="host"><div class="empty">লোড হচ্ছে...</div></div>
+<script type="module">
+import { db } from "./app-core.js?v=20261215b";
+import { ref, get, push, set } from "./firebase-bundle.js";
+const CLASSES=[{code:"c0",name:"শিশু শ্রেণি"},{code:"c1",name:"প্রথম শ্রেণি"},{code:"c2",name:"দ্বিতীয় শ্রেণি"},{code:"c3",name:"তৃতীয় শ্রেণি"}];
+const CACHE_KEY="alhamra_practice_cache_v1";
+function bn(s){ return String(s).replace(/[0-9]/g,d=>"০১২৩৪৫৬৭৮৯"[d]); }
+function shuffle(arr){
+  const a=[...arr];
+  for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; }
+  return a;
+}
+async function featureOn(key){
+  try{
+    const snap=await get(ref(db,"publicSite/control/items/"+key));
+    const v=snap.exists()?snap.val():null;
+    return !!(v && v.mode==="on");
+  }catch(e){ return false; }
+}
+function closed(host){
+  host.textContent="";
+  const d=document.createElement("div"); d.className="empty";
+  const h=document.createElement("h2"); h.textContent="🔒 অনুশীলনী পরীক্ষা এখন বন্ধ আছে";
+  const p=document.createElement("p"); p.textContent="দুঃখিত, এই সুবিধাটি এখন চালু নেই। প্রয়োজনে মাদ্রাসায় যোগাযোগ করুন।";
+  d.append(h,p); host.appendChild(d);
+}
+let data={}, curClass="c1", exam=null;
+function subjectsFor(code){
+  const bySubj=(data&&data[code])||{};
+  return Object.entries(bySubj)
+    .map(([name,v])=>({name,published:!!(v&&v.published),questions:(v&&Array.isArray(v.questions))?v.questions.filter(q=>q&&q.q&&Array.isArray(q.options)&&q.options.length===4):[]}))
+    .filter(s=>s.published&&s.questions.length);
+}
+function renderHome(){
+  exam=null;
+  const host=document.getElementById("host"); host.textContent="";
+  const tabs=document.createElement("div"); tabs.className="tabs";
+  for(const c of CLASSES){
+    const b=document.createElement("button"); b.type="button";
+    b.className="tab"+(c.code===curClass?" active":""); b.textContent=c.name;
+    b.addEventListener("click",()=>{ curClass=c.code; renderHome(); });
+    tabs.appendChild(b);
+  }
+  host.appendChild(tabs);
+  const subs=subjectsFor(curClass);
+  if(!subs.length){
+    const d=document.createElement("div"); d.className="empty";
+    d.textContent="এই শ্রেণির অনুশীলনী পরীক্ষা এখনো দেওয়া হয়নি। একটু পরে আবার দেখুন।";
+    host.appendChild(d); return;
+  }
+  const grid=document.createElement("div"); grid.className="subjgrid";
+  for(const s of subs){
+    const b=document.createElement("button"); b.type="button"; b.className="subjbox";
+    const t=document.createElement("b"); t.textContent="📝 "+s.name;
+    const n=document.createElement("span"); n.textContent=bn(s.questions.length)+"টি প্রশ্ন";
+    b.append(t,n);
+    b.addEventListener("click",()=>renderStart(s));
+    grid.appendChild(b);
+  }
+  host.appendChild(grid);
+}
+function field(labelText,input){
+  const w=document.createElement("div"); w.className="field";
+  const l=document.createElement("label"); l.textContent=labelText;
+  w.append(l,input); return w;
+}
+function renderStart(subj){
+  const host=document.getElementById("host"); host.textContent="";
+  const cls=CLASSES.find(c=>c.code===curClass);
+  const card=document.createElement("section"); card.className="card";
+  const head=document.createElement("div"); head.className="card-head";
+  head.textContent="📝 "+cls.name+" · "+subj.name+" ("+bn(subj.questions.length)+"টি প্রশ্ন)";
+  const body=document.createElement("div"); body.className="card-body";
+  const name=document.createElement("input"); name.type="text"; name.maxLength=80; name.placeholder="ছাত্র/ছাত্রীর নাম";
+  const btn=document.createElement("button"); btn.type="button"; btn.className="btn"; btn.textContent="▶️ পরীক্ষা শুরু করুন";
+  const msg=document.createElement("p"); msg.className="msg";
+  const back=document.createElement("button"); back.type="button"; back.className="btn btn-ghost"; back.textContent="← বিষয় বাছাইয়ে ফিরুন";
+  back.style.marginTop="10px";
+  back.addEventListener("click",renderHome);
+  btn.addEventListener("click",()=>{
+    if(!name.value.trim()){ msg.className="msg bad"; msg.textContent="আগে ছাত্র/ছাত্রীর নাম লিখুন।"; return; }
+    startExam(subj,name.value.trim().slice(0,80),"");
+  });
+  body.append(field("ছাত্র/ছাত্রীর নাম",name),btn,msg,back);
+  card.append(head,body); host.appendChild(card);
+}
+function startExam(subj,studentName,roll){
+  const questions=shuffle(subj.questions).map(q=>{
+    const correct=q.options[q.answer];
+    return {q:q.q,options:shuffle(q.options),correct};
+  });
+  exam={subject:subj.name,studentName,roll,questions,idx:0,answers:[],locked:false};
+  renderQuestion();
+}
+function renderQuestion(){
+  const host=document.getElementById("host"); host.textContent="";
+  const total=exam.questions.length, item=exam.questions[exam.idx];
+  const card=document.createElement("section"); card.className="card";
+  const body=document.createElement("div"); body.className="card-body";
+  const num=document.createElement("p"); num.className="qnum";
+  num.textContent="প্রশ্ন "+bn(exam.idx+1)+" / "+bn(total);
+  const bar=document.createElement("div"); bar.className="progress";
+  const fill=document.createElement("i"); fill.style.width=Math.round(exam.idx/total*100)+"%";
+  bar.appendChild(fill);
+  const qt=document.createElement("p"); qt.className="qtext"; qt.textContent=item.q;
+  const grid=document.createElement("div"); grid.className="optgrid";
+  const marks=["ক","খ","গ","ঘ"];
+  item.options.forEach((opt,i)=>{
+    const b=document.createElement("button"); b.type="button"; b.className="optbtn";
+    b.textContent=marks[i]+") "+opt;
+    b.addEventListener("click",()=>answer(opt,b,grid));
+    grid.appendChild(b);
+  });
+  body.append(num,bar,qt,grid);
+  card.appendChild(body); host.appendChild(card);
+}
+function answer(opt,btn,grid){
+  if(exam.locked) return;
+  exam.locked=true;
+  const item=exam.questions[exam.idx];
+  const right=opt===item.correct;
+  exam.answers.push({q:item.q,picked:opt,correct:item.correct,right});
+  [...grid.children].forEach((b,i)=>{
+    b.disabled=true;
+    if(item.options[i]===item.correct) b.classList.add("right");
+    else if(b===btn) b.classList.add("wrong");
+  });
+  setTimeout(()=>{
+    exam.locked=false; exam.idx++;
+    if(exam.idx<exam.questions.length) renderQuestion();
+    else renderResult();
+  },900);
+}
+function scoreOf(){ return exam.answers.filter(a=>a.right).length; }
+async function saveResult(){
+  const cls=CLASSES.find(c=>c.code===curClass);
+  const payload={
+    studentName:exam.studentName, roll:exam.roll||"",
+    className:cls.name, subject:exam.subject,
+    score:scoreOf(), total:exam.questions.length, createdAt:Date.now()
+  };
+  const newRef=push(ref(db,"practiceResults"));
+  await set(newRef,payload);
+  return payload;
+}
+function renderResult(){
+  const host=document.getElementById("host"); host.textContent="";
+  const score=scoreOf(), total=exam.questions.length;
+  const card=document.createElement("section"); card.className="card";
+  const head=document.createElement("div"); head.className="card-head";
+  head.textContent=exam.studentName+ "— আপনার ফলাফল  ";
+  const body=document.createElement("div"); body.className="card-body";
+  const big=document.createElement("p"); big.className="bigscore";
+  big.textContent=bn(score)+" / "+bn(total);
+  const line=document.createElement("p"); line.className="scoreline";
+  line.textContent=score===total?"মাশাআল্লাহ! সবগুলো ঠিক হয়েছে। 🌟":
+    score>=Math.ceil(total/2)?"আলহামদুলিল্লাহ, ভালো হয়েছে। ভুলগুলো দেখে শিখে নিন।":
+    "চেষ্টা চালিয়ে যান, ইনশাআল্লাহ পারবেন। সঠিক উত্তরগুলো দেখে নিন।";
+  const saveMsg=document.createElement("p"); saveMsg.className="msg";
+ 
+  body.append(big,line,saveMsg);
+  for(const a of exam.answers){
+    const r=document.createElement("div"); r.className="review";
+    const p1=document.createElement("p");
+    const b=document.createElement("b"); b.textContent=a.q; p1.appendChild(b);
+    const p2=document.createElement("p");
+    if(a.right){ p2.className="ok"; p2.textContent="✅ আপনার উত্তর: "+a.picked; }
+    else{
+      const s1=document.createElement("span"); s1.className="bad";
+      s1.textContent="❌ আপনার উত্তর: "+a.picked;
+      const s2=document.createElement("span"); s2.className="ok";
+      s2.textContent="   ✅ সঠিক উত্তর: "+a.correct;
+      p2.append(s1,s2);
+    }
+    r.append(p1,p2); body.appendChild(r);
+  }
+  const row=document.createElement("div"); row.className="btnrow";
+  const again=document.createElement("button"); again.type="button"; again.className="btn btn-gold";
+  again.textContent="🔁 আবার পরীক্ষা দিন";
+  const subj={name:exam.subject,questions:subjectsFor(curClass).find(s=>s.name===exam.subject)?.questions||[]};
+  again.addEventListener("click",()=>{
+    if(subj.questions.length) startExam(subj,exam.studentName,exam.roll);
+    else renderHome();
+  });
+  const home=document.createElement("button"); home.type="button"; home.className="btn btn-ghost";
+  home.textContent="📚 অন্য বিষয় বাছুন";
+  home.addEventListener("click",renderHome);
+  row.append(again,home); body.appendChild(row);
+  card.append(head,body); host.appendChild(card);
+  saveResult().then(()=>{
+    saveMsg.className="msg good";
+   
+  }).catch(()=>{
+    saveMsg.className="msg bad";
+    saveMsg.textContent="⚠️ ফল সংরক্ষণ করা যায়নি, তবে উপরে আপনার ফল ঠিকই আছে।";
+  });
+}
+window.__practice={shuffle,subjectsFor,scoreOf,
+  setData:(d)=>{data=d;},setClass:(c)=>{curClass=c;},
+  getExam:()=>exam,startExam,renderHome,renderResult,saveResult};
+(async()=>{
+  const host=document.getElementById("host");
+  if(!(await featureOn("feature_practice_exam"))){ closed(host); return; }
+  try{ const c=JSON.parse(localStorage.getItem(CACHE_KEY)||"null"); if(c){ data=c; renderHome(); } }catch(e){}
+  try{
+    const snap=await get(ref(db,"publicSite/practiceExam"));
+    data=snap.exists()?snap.val():{};
+    try{ localStorage.setItem(CACHE_KEY,JSON.stringify(data)); }catch(e){}
+    if(!exam) renderHome();
+  }catch(e){
+    if(!Object.keys(data).length){
+      host.textContent="";
+      const d=document.createElement("div"); d.className="empty";
+      d.textContent="⚠️ নেট সংযোগ পাওয়া যাচ্ছে না। ইন্টারনেট যাচাই করে আবার চেষ্টা করুন।";
+      host.appendChild(d);
+    }
+  }
+})();
+</script>
+
+  <div class="actions"><a href="index.html">🏠 হোম পেজ</a></div>
+</main>
+<script type="module" src="control-center.js?v=20261229a"></script>
+</body>
+</html>

@@ -489,6 +489,8 @@ function applyFeatures() {
   if (diaryLink) diaryLink.style.display = featureOn("feature_diary") ? "" : "none";
   const leaveLink = document.getElementById("menuLeaveLink");
   if (leaveLink) leaveLink.style.display = featureOn("feature_leave") ? "" : "none";
+  const practiceLink = document.getElementById("menuPracticeLink");
+  if (practiceLink) practiceLink.style.display = featureOn("feature_practice_exam") ? "" : "none";
   renderCountdown();
   const oldB = document.getElementById("ahnmBestStudent");
   if (!isHomePage()) { if (oldB) oldB.remove(); return; }
