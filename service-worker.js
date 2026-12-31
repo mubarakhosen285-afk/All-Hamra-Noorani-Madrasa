@@ -6,7 +6,7 @@
    - শুধু অ্যাপের কাঠামো (HTML, CSS, লোগো, আইকন, ফন্ট, Firebase SDK কোড) ক্যাশ হয়।
    - নতুন সংস্করণ দিলে নিচের VERSION বদলান।
    ===================================================================== */
-const VERSION = 'v2.7.34'; // v2.7.34: নিরাপত্তা ঠিক (বাতিল এক update, XSS যাচাই) // v2.7.33: বইয়ের তৈরি ৩০ প্রশ্ন পাবলিকেই, নাম লিখলেই পরীক্ষা // v2.7.31: অনলাইন অনুশীলনী পরীক্ষা (প্রথমে লুকানো) // v2.7.24: শিরোনাম লেবেল ঠিক, রুটিন বাটনে লাইভ কাউন্টডাউন, সেরা ছাত্রের নতুন ডিজাইন // v2.7.23: অভিভাবক সুবিধা ধাপ ১ — কাউন্টডাউন ও সেরা ছাত্র (চালু করলেই দেখাবে) // v2.7.22: চ্যাট উত্তরে বাটন না এলে বিষয় অনুযায়ী বাটন // v2.7.21: চ্যাটে চেনা প্রশ্নের সরাসরি উত্তর // v2.7.20: বিশেষ বার্তা ছোট ঝলমলে ব্যানার // v2.7.19: মেনুতে সিলেবাস, বিস্তারিতে পরামর্শ আগে, ফলাফল একটা খুললে বাকি বন্ধ // v2.7.18: মোবাইলে বিশেষ বার্তার বাক্স ছোট // v2.7.17: বিশেষ বার্তার নতুন ডিজাইন // v2.7.16: প্রতিটি পেজে বিশেষ বার্তা // v2.7.15: সিলেবাস লোকালে সেভ, অফলাইনে দেখা যায় // v2.7.14: শ্রেণির বাটন ছোট, এক লাইনে
+const VERSION = 'v2.7.36'; // v2.7.36: বিশেষ শুভেচ্ছা কার্ড + আতশবাজি (হোম পেজ) // v2.7.35: হাজিরা/ছুটি মোবাইল/PC একই (ঢাকার তারিখ, পেজ/JS নেটওয়ার্ক-আগে) // v2.7.34: নিরাপত্তা ঠিক (বাতিল এক update, XSS যাচাই) // v2.7.33: বইয়ের তৈরি ৩০ প্রশ্ন পাবলিকেই, নাম লিখলেই পরীক্ষা // v2.7.31: অনলাইন অনুশীলনী পরীক্ষা (প্রথমে লুকানো) // v2.7.24: শিরোনাম লেবেল ঠিক, রুটিন বাটনে লাইভ কাউন্টডাউন, সেরা ছাত্রের নতুন ডিজাইন // v2.7.23: অভিভাবক সুবিধা ধাপ ১ — কাউন্টডাউন ও সেরা ছাত্র (চালু করলেই দেখাবে) // v2.7.22: চ্যাট উত্তরে বাটন না এলে বিষয় অনুযায়ী বাটন // v2.7.21: চ্যাটে চেনা প্রশ্নের সরাসরি উত্তর // v2.7.20: বিশেষ বার্তা ছোট ঝলমলে ব্যানার // v2.7.19: মেনুতে সিলেবাস, বিস্তারিতে পরামর্শ আগে, ফলাফল একটা খুললে বাকি বন্ধ // v2.7.18: মোবাইলে বিশেষ বার্তার বাক্স ছোট // v2.7.17: বিশেষ বার্তার নতুন ডিজাইন // v2.7.16: প্রতিটি পেজে বিশেষ বার্তা // v2.7.15: সিলেবাস লোকালে সেভ, অফলাইনে দেখা যায় // v2.7.14: শ্রেণির বাটন ছোট, এক লাইনে
 // আগের সংস্করণ: v2.7.13 // v2.7.13: পরীক্ষা অনুযায়ী আলাদা প্রকাশ
 // আগের সংস্করণ: v2.7.12 // v2.7.12: বিষয় বাটন ও আলাদা subject.html পেজ
 // আগের সংস্করণ: v2.7.11 // v2.7.11: সিলেবাস নতুন ডিজাইন
@@ -62,6 +62,7 @@ const SHELL_FILES = [
   'mobile-fit.css',
   'site-extras.js',
   'control-center.js',
+  'greeting.js',
   'identity-guard.js',
   'nav-restore.js',
   'bottom-nav.js',
@@ -115,7 +116,7 @@ function okToStore(res) {
 
 /* নেটওয়ার্ক আগে, না পেলে ক্যাশ, তাও না পেলে offline পেজ */
 function networkFirstPage(request) {
-  var timeout = new Promise(function (_, reject) { setTimeout(reject, 20000); });
+  var timeout = new Promise(function (_, reject) { setTimeout(reject, 4000); });
   return Promise.race([fetch(request), timeout]).then(function (res) {
     if (res && res.ok) {
       var copy = res.clone();
@@ -130,7 +131,7 @@ function networkFirstPage(request) {
 }
 
 function networkFirstAsset(request) {
-  var timeout = new Promise(function (_, reject) { setTimeout(reject, 20000); });
+  var timeout = new Promise(function (_, reject) { setTimeout(reject, 4000); });
   return Promise.race([fetch(request), timeout]).then(function (res) {
     if (res && res.ok) { var copy = res.clone(); caches.open(SHELL_CACHE).then(function (c) { c.put(request, copy); }); }
     return res;
@@ -162,23 +163,20 @@ self.addEventListener('fetch', function (event) {
 
   if (url.origin === self.location.origin) {
     if (request.mode === 'navigate') {
-      /* ক্যাশ-আগে: ফিরে এলে সঙ্গে সঙ্গে আগের পেজ (রিলোডের ঝলক নেই), পেছনে নেট থেকে আপডেট */
+      /* নেটওয়ার্ক-আগে (৪ সেকেন্ড): অনলাইনে পুরোনো পেজ দেখাবে না —
+         মোবাইলে নতুন, PC-তে পুরোনো দেখানোর অমিল বন্ধ। অফলাইনে ক্যাশ। */
       event.respondWith(
-        staleWhileRevalidate(request, SHELL_CACHE)
+        networkFirstPage(request)
           .then(function (res) { return res || caches.match('offline.html'); })
-          .catch(function () { return networkFirstPage(request); })
       );
       return;
     }
     /* সার্ভিস ওয়ার্কার ফাইল নিজে কখনো ক্যাশ নয় */
     if (url.pathname.endsWith('/service-worker.js')) return;
-    /* CSS/JS/JSON — ক্যাশ-আগে + পেছনে আপডেট (দ্রুত, রিলোড ছাড়া); Firebase ডেটা ক্যাশ হয় না */
+    /* CSS/JS/JSON/HTML — নেটওয়ার্ক-আগে (৪ সেকেন্ড), না পেলে ক্যাশ;
+       Firebase ডেটা ক্যাশ হয় না */
     if (/\.(css|js|json|html)$/i.test(url.pathname)) {
-      event.respondWith(
-        staleWhileRevalidate(request, SHELL_CACHE).then(function (res) {
-          return res || networkFirstAsset(request);
-        })
-      );
+      event.respondWith(networkFirstAsset(request));
       return;
     }
     event.respondWith(
