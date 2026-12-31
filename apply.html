@@ -68,7 +68,7 @@ setTimeout(function () {
 <script type="module">
 window.__ahnmBooted = true;
 import { db, bn, esc, $, wireBack, headerHtml, withTimeout } from "./app-core.js?v=20261215a";
-import { ref, get, set, push } from "./firebase-bundle.js";
+import { ref, get, set, push, update } from "./firebase-bundle.js";
 
 const CLASSES = ["শিশু শ্রেণি", "প্রথম শ্রেণি", "দ্বিতীয় শ্রেণি", "তৃতীয় শ্রেণি"];
 const PATH = "admissionApplications";
@@ -250,12 +250,14 @@ async function cancelApplication(id, rec, btn) {
       drawForm(); return;
     }
     const now = Date.now();
-    /* status সবার শেষে — যাতে মাঝপথে থামলেও আবেদনটি আধা-বাতিল অবস্থায় না থাকে */
-    await withTimeout(set(ref(db, PATH + "/" + id + "/rejectedAt"), now), 20000);
-    await withTimeout(set(ref(db, PATH + "/" + id + "/rejectedBy"), "আবেদনকারী"), 20000);
-    await withTimeout(set(ref(db, PATH + "/" + id + "/rejectedReason"), "আবেদনকারী নিজে বাতিল করেছেন"), 20000);
-    await withTimeout(set(ref(db, PATH + "/" + id + "/cancelledByApplicant"), true), 20000);
-    await withTimeout(set(ref(db, PATH + "/" + id + "/status"), "rejected"), 20000);
+    /* এক update()-এ সব ঘর — মাঝপথে থামলে আধা-বাতিল অবস্থা থাকবে না */
+    await withTimeout(update(ref(db, PATH + "/" + id), {
+      rejectedAt: now,
+      rejectedBy: "আবেদনকারী",
+      rejectedReason: "আবেদনকারী নিজে বাতিল করেছেন",
+      cancelledByApplicant: true,
+      status: "rejected"
+    }), 20000);
     updateMine(id, { cancelled: true });
     flash = "✅ আবেদনটি বাতিল করা হয়েছে। মাদ্রাসার অ্যাডমিন তালিকায় এটি \u201cবাতিল\u201d দেখাবে।";
     drawForm(); window.scrollTo({ top: 0 });
@@ -294,7 +296,7 @@ async function saveEdit(d) {
       guardian: d.guardian.slice(0, 80), mobile: d.mobile, hasPhoto, note: d.note,
       editedAt: Date.now()
     };
-    for (const k of Object.keys(fields)) await withTimeout(set(ref(db, PATH + "/" + id + "/" + k), fields[k]), 20000);
+    await withTimeout(update(ref(db, PATH + "/" + id), fields), 20000);
     updateMine(id, Object.assign({}, fields, { sig: [fields.name, fields.className, fields.mobile].join("|") }));
     endEdit();
     flash = "✅ আবেদনের নতুন তথ্য সংরক্ষিত হয়েছে। মাদ্রাসার অ্যাডমিন নতুন তথ্যই দেখবেন।" + (photoWarn ? " (ছবিটি জমা হয়নি — আগের ছবিই থাকবে; ভর্তির সময় ছবি সঙ্গে আনবেন।)" : "");
@@ -375,7 +377,7 @@ function drawForm() {
     if (!file) return;
     try {
       photoData = await compressPhoto(file); removeOldPhoto = false;
-      $("photoBox").innerHTML = `<img alt="ছবি" src="${photoData}">`;
+      $("photoBox").innerHTML = `<img alt="ছবি" src="${esc(photoData)}">`;
       $("photoDel").hidden = false;
       $("formMsg").className = "msg"; $("formMsg").textContent = "";
     } catch (err) { clearPhoto(); showErr(err.message || "ছবি নেওয়া যায়নি।"); }

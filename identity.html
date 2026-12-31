@@ -182,7 +182,7 @@ function showSaved(justSaved) {
     </section>
     <div class="actions">
       ${code && r.studentRoll ? `<a class="btn-p block" href="student-details.html">🔎 বিস্তারিত দেখুন — বেতন, ফলাফল, হাজিরা ও পরামর্শ</a>` : ""}
-      ${code && r.studentRoll ? `<a class="btn-o block" href="class-${code}.html?open=${encodeURIComponent(r.studentRoll)}">💳 বেতন খাতা দেখুন</a>` : ""}
+      ${code && r.studentRoll ? `<a class="btn-o block" href="class-${esc(code)}.html?open=${encodeURIComponent(r.studentRoll)}">💳 বেতন খাতা দেখুন</a>` : ""}
       <a class="btn-o block" href="results.html">📊 পরীক্ষার ফলাফল দেখুন</a>
       <a class="btn-o block" href="hajira.html">📝 হাজিরা খাতা দেখুন</a>
       ${backPage ? `<a class="btn-o block" href="${esc(backPage)}">← আগের পেজে ফিরুন</a>` : `<a class="btn-o block" href="index.html">🏠 হোম পেজে যান</a>`}

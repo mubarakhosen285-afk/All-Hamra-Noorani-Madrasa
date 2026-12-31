@@ -126,9 +126,21 @@ $("yr").textContent = bn(new Date().getFullYear());
 const STATUS_BN = { present: "উপস্থিত", absent: "অনুপস্থিত", leave: "ছুটি" };
 const WEEK = ["রবিবার", "সোমবার", "মঙ্গলবার", "বুধবার", "বৃহস্পতিবার", "শুক্রবার", "শনিবার"];
 const pad2 = n => (n < 10 ? "0" : "") + n;
-const todayStr = () => { const d = new Date(); return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()); };
+/* তারিখ সবসময় বাংলাদেশের (Asia/Dhaka) সময়ে — PC/মোবাইলের ঘড়ি বা
+   টাইমজোন আলাদা হলেও দুই ডিভাইসে একই দিনের হাজিরা/ছুটি দেখাবে। */
+const dhakaParts = () => {
+  try {
+    const o = {};
+    new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dhaka", year: "numeric", month: "2-digit", day: "2-digit" })
+      .formatToParts(new Date()).forEach(x => { o[x.type] = x.value; });
+    if (o.year && o.month && o.day) return o;
+  } catch (e) {}
+  const d = new Date();
+  return { year: String(d.getFullYear()), month: pad2(d.getMonth() + 1), day: pad2(d.getDate()) };
+};
+const todayStr = () => { const o = dhakaParts(); return o.year + "-" + o.month + "-" + o.day; };
 /* B2: বছর কখনো কমা-সহ নয় (২০২৬, ২,০২৬ নয়) */
-const fmtDate = ds => { const p = String(ds).split("-"); return p.length !== 3 ? ds : bn(parseInt(p[2], 10)) + " " + (MONTHS[parseInt(p[1], 10) - 1] || "") + " " + bn(parseInt(p[0], 10)); };
+const fmtDate = ds => { const p = String(ds).split("-"); return p.length !== 3 ? esc(ds) : bn(parseInt(p[2], 10)) + " " + (MONTHS[parseInt(p[1], 10) - 1] || "") + " " + bn(parseInt(p[0], 10)); };
 const weekday = ds => { const p = ds.split("-"); return WEEK[new Date(+p[0], +p[1] - 1, +p[2]).getDay()]; };
 const warn = t => `<div class="msg warn">${t}</div>`;
 const info = t => `<div class="msg info">${t}</div>`;
@@ -136,7 +148,14 @@ const info = t => `<div class="msg info">${t}</div>`;
 /* ---------- ছুটির দিন (publicSite/holidays — অ্যাডমিন থেকে কপি করা) ---------- */
 let HOL = {}, holP = null;
 function loadHolidays() {
-  if (!holP) holP = (async () => { try { const s = await withTimeout(get(ref(db, "publicSite/holidays")), 12000); if (s.exists() && s.val()) HOL = s.val(); } catch (e) {} })();
+  /* ব্যর্থ হলে প্রতিশ্রুতি আটকে রাখা হয় না — পরের বার আবার চেষ্টা হবে।
+     আগে একবার ব্যর্থ হলেই ওই পেজে ছুটির দিন আর কখনো আসত না। */
+  if (!holP) holP = (async () => {
+    try {
+      const s = await withTimeout(get(ref(db, "publicSite/holidays")), 12000);
+      if (s.exists() && s.val()) HOL = s.val();
+    } catch (e) { holP = null; }
+  })();
   return holP;
 }
 const holidayOf = ds => HOL[ds] || null;
@@ -173,7 +192,7 @@ function monthHolidaysHtml(ym, cls) {
 /* ---------- দিনের হাজিরা ---------- */
 function renderDay(rec) {
   const box = $("hjResult");
-  if (!rec) { box.innerHTML = warn("এই দিনের হাজিরা এখনো প্রকাশ হয়নি। হাজিরা সম্পূর্ণ করে প্রকাশিত হলে এখানে দেখা যাবে।"); return; }
+  if (!rec) { box.innerHTML = warn("এই দিনের হাজিরা এখনো প্রকাশ হয়নি। হাজিরা সম্পূর্ণ করে প্রকাশিত হলে এখানে দেখা যাবে।") + '<button type="button" class="btn-o block" id="dayRetry2">🔄 আবার দেখুন</button>'; const rb = $("dayRetry2"); if (rb) rb.addEventListener("click", showDay); return; }
   const c = rec.counts || { total: 0, present: 0, absent: 0, leave: 0 };
   const list = Object.keys(rec.records || {}).map(k => rec.records[k]).filter(r => r && r.status).sort((a, b) => {
     const ra = parseInt(a.roll, 10), rb = parseInt(b.roll, 10);
@@ -181,10 +200,10 @@ function renderDay(rec) {
     return String(a.roll).localeCompare(String(b.roll), "bn");
   });
   box.innerHTML = `<div class="cnt">
-      <div class="cn"><b>${bn(c.total)}</b><span>মোট শিক্ষার্থী</span></div>
-      <div class="cn p"><b>${bn(c.present)}</b><span>উপস্থিত</span></div>
-      <div class="cn a"><b>${bn(c.absent)}</b><span>অনুপস্থিত</span></div>
-      <div class="cn l"><b>${bn(c.leave)}</b><span>ছুটি</span></div></div>
+      <div class="cn"><b>${esc(bn(c.total))}</b><span>মোট শিক্ষার্থী</span></div>
+      <div class="cn p"><b>${esc(bn(c.present))}</b><span>উপস্থিত</span></div>
+      <div class="cn a"><b>${esc(bn(c.absent))}</b><span>অনুপস্থিত</span></div>
+      <div class="cn l"><b>${esc(bn(c.leave))}</b><span>ছুটি</span></div></div>
     <div class="rows">${list.map(r => `<div class="rw cls ${r.status === "present" ? "p" : r.status === "absent" ? "a" : "l"}"><span class="roll">রোল ${esc(bn(r.roll))}</span><span class="nm">${esc(r.name)}</span><span class="bd ${esc(r.status)}">${esc(STATUS_BN[r.status] || r.status)}</span></div>`).join("")}</div>`;
 }
 async function showDay() {
@@ -239,7 +258,7 @@ async function showMonth() {
   box.innerHTML = `<div class="rows">${days.map(ds => {
       if (isHolidayFor(ds, cls)) return `<div class="dayc"><b>${fmtDate(ds)} <small style="font-weight:400;color:var(--muted)">(${weekday(ds)})</small></b><span>🏖️ ${esc(holidayLabel(ds))}</span></div>`;
       const c = r.data[ds].counts || {};
-      return `<div class="dayc"><b>${fmtDate(ds)} <small style="font-weight:400;color:var(--muted)">(${weekday(ds)})</small></b><span>উপস্থিত ${bn(c.present || 0)} • অনুপস্থিত ${bn(c.absent || 0)} • ছুটি ${bn(c.leave || 0)}</span></div>`; }).join("")}</div>
+      return `<div class="dayc"><b>${fmtDate(ds)} <small style="font-weight:400;color:var(--muted)">(${weekday(ds)})</small></b><span>উপস্থিত ${esc(bn(c.present || 0))} • অনুপস্থিত ${esc(bn(c.absent || 0))} • ছুটি ${esc(bn(c.leave || 0))}</span></div>`; }).join("")}</div>
     <div class="note">এই মাসে ${bn(workDays.length)} দিনের হাজিরা প্রকাশিত হয়েছে। যে দিন হাজিরা নেওয়া হয়নি, সে দিন এখানে দেখানো হয় না।</div>` + holHtml +
     (r.failed ? warn(`${bn(r.failed)} দিনের তথ্য আনা যায়নি — তালিকা অসম্পূর্ণ হতে পারে।`) : "");
 }
@@ -249,8 +268,8 @@ let child = null;             /* যাচাইকৃত শিক্ষার�
 const cTop = $("childTop"), cBody = $("childBody");
 
 function childPicker() {
-  const now = new Date();
-  return `<div class="field" style="margin:0 0 12px"><label for="cMonth">মাস বেছে নিন</label><input type="month" id="cMonth" value="${now.getFullYear()}-${pad2(now.getMonth() + 1)}" max="${now.getFullYear()}-${pad2(now.getMonth() + 1)}"></div>
+  const now = dhakaParts();
+  return `<div class="field" style="margin:0 0 12px"><label for="cMonth">মাস বেছে নিন</label><input type="month" id="cMonth" value="${now.year}-${now.month}" max="${now.year}-${now.month}"></div>
     <button type="button" class="btn-p block" id="cShow">হাজিরা দেখুন</button><div id="cResult"></div>`;
 }
 
@@ -439,8 +458,8 @@ function initManualMode() {
 
 /* ---------- চালু ---------- */
 $("hjDate").value = todayStr(); $("hjDate").max = todayStr();
-const nw = new Date();
-$("hjMonth").value = nw.getFullYear() + "-" + pad2(nw.getMonth() + 1);
+const nw = dhakaParts();
+$("hjMonth").value = nw.year + "-" + nw.month;
 $("hjShowBtn").addEventListener("click", showDay);
 $("hjMonthBtn").addEventListener("click", showMonth);
 

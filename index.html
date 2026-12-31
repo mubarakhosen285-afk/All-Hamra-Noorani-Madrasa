@@ -2520,11 +2520,6 @@ section{
                     <span>হোম</span>
                 </a>
 
-                <a href="#classes">
-                    <span class="mi">📚</span>
-                    <span>শ্রেণি</span>
-                </a>
-
                 <a href="results.html" id="mainResultsLink">
                     <span class="mi">📊</span>
                     <span>ফলাফল</span>
@@ -3918,14 +3913,18 @@ section{
             cls = "studentPhoto"
         ) {
 
-            const p = getPhoto(s);
+            const rawP = String(getPhoto(s) || "").trim();
+            const p = (!rawP || rawP.startsWith("//") ||
+                (/^[a-z][a-z0-9+.-]*:/i.test(rawP) &&
+                 !/^data:image\/(png|jpe?g|gif|webp);/i.test(rawP) &&
+                 !/^https?:\/\//i.test(rawP))) ? "" : rawP;
 
             if (p) {
 
                 return `
 
                     <img
-                        class="${cls}"
+                        class="${esc(cls)}"
                         src="${esc(p)}"
                         alt="${esc(s.name)}"
 
@@ -4698,7 +4697,7 @@ section{
                     const hint = d && typeof d.hint === "string" ? d.hint : "";
                     if (!/^01\d\*{10}\d{2}$/.test(hint)) return;
                     box.innerHTML =
-                        `<div class="vhNote">📱নিবন্ধিত মোবাইল নম্বর: <b dir="ltr">${hint}</b> </div>`;
+                        `<div class="vhNote">📱নিবন্ধিত মোবাইল নম্বর: <b dir="ltr">${esc(hint)}</b> </div>`;
                     box.hidden = false;
                 })
                 .catch(() => { /* ইঙ্গিত না এলে আগের নির্দেশনাই থাকবে */ });
@@ -5566,7 +5565,11 @@ section{
                 if (!box) return;
                 const name = record && record.studentName ? String(record.studentName).trim() : "";
                 const initialCh = name ? name[0] : "ছ";
-                const photo = record ? findStudentPhoto(record) : "";
+                const rawPhoto = record ? String(findStudentPhoto(record) || "").trim() : "";
+                const photo = (!rawPhoto || rawPhoto.startsWith("//") ||
+                    (/^[a-z][a-z0-9+.-]*:/i.test(rawPhoto) &&
+                     !/^data:image\/(png|jpe?g|gif|webp);/i.test(rawPhoto) &&
+                     !/^https?:\/\//i.test(rawPhoto))) ? "" : rawPhoto;
                 box.replaceChildren();
                 if (photo) {
                     const img = document.createElement("img");
@@ -6089,7 +6092,7 @@ document.querySelectorAll("#links .linkCard").forEach(function (card) {
            দেখায় যিনি এই ব্রাউজার থেকে আবেদন করেছেন (localStorage-এ রাখা ID)।
            অনুমোদন / বাতিল / সম্পূর্ণ হলে সামনের কার্ড সরে যায়, ইতিহাসে থাকে। */
         var OP_HISTORY_KEY = "ahnm_online_pay_history_v1";
-        function opEscHtml(x) { return String(x == null ? "" : x).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+        function opEscHtml(x) { return String(x == null ? "" : x).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;"); }
         function opGetMyHistory() { try { var a = JSON.parse(localStorage.getItem(OP_HISTORY_KEY) || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
         function opSaveMyHistory(list) { try { localStorage.setItem(OP_HISTORY_KEY, JSON.stringify(list.slice(0, 30))); } catch (e) {} }
         function opStudentKeyOf(s) {
@@ -6237,9 +6240,12 @@ document.querySelectorAll("#links .linkCard").forEach(function (card) {
                 if (x.deletedByAdmin) h += '<div class="op-reject-reason">এই আবেদনটি মাদ্রাসা থেকে মুছে ফেলা হয়েছে।</div>';
                 else if (x.status === "rejected" && x.rejectedReason) h += '<div class="op-reject-reason">বাতিলের কারণ: ' + opEscHtml(x.rejectedReason) + '</div>';
                 else if (x.status === "rejected") h += '<div class="op-reject-reason">বাতিলের কারণ মাদ্রাসা থেকে জানানো হয়নি — মাদ্রাসায় যোগাযোগ করুন।</div>';
-                h += '<button type="button" class="op-del-btn" onclick="opDeleteLocalHistory(\'' + opEscHtml(x.id) + '\')">🗑 মুছুন</button></div>';
+                h += '<button type="button" class="op-del-btn" data-op-del="' + opEscHtml(x.id) + '">🗑 মুছুন</button></div>';
                 return h;
             }).join("");
+            listEl.querySelectorAll(".op-del-btn").forEach(function (b) {
+                b.addEventListener("click", function () { opDeleteLocalHistory(b.dataset.opDel); });
+            });
         }
         function closePaymentHistory() {
             var m = document.getElementById("opHistoryModal");

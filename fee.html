@@ -178,11 +178,11 @@ function draw(fees) {
 
   const monthCards = L.rows.map(r => {
     if (!r.applicable) {
-      return `<article class="mc na" data-s="na"><h3>${esc(r.month)} ${bn(r.year)}</h3><div class="stat"><span class="pill na">প্রযোজ্য নয়</span> <small style="font-size:15px">(ভর্তির আগের মাস)</small></div></article>`;
+      return `<article class="mc na" data-s="na"><h3>${esc(r.month)} ${esc(bn(r.year))}</h3><div class="stat"><span class="pill na">প্রযোজ্য নয়</span> <small style="font-size:15px">(ভর্তির আগের মাস)</small></div></article>`;
     }
     const isDue = r.due > 0;
     return `<article class="mc ${isDue ? "due" : "paid"}" data-s="${isDue ? "due" : "paid"}">
-      <h3>${esc(r.month)} ${bn(r.year)}</h3>
+      <h3>${esc(r.month)} ${esc(bn(r.year))}</h3>
       <dl>
         <div><dt>ধার্য</dt><dd>${money(r.expected)}</dd></div>
         <div><dt>পরিশোধ</dt><dd class="p">${money(r.paid)}</dd></div>
@@ -236,7 +236,7 @@ function draw(fees) {
       <div class="in" id="appsBox"><p style="margin:10px 0 0">লোড হচ্ছে…</p></div>
     </details>
 
-    <p class="upd">হিসাব: ${esc(L.rows[0] ? L.rows[0].month : "")} থেকে ${esc(L.rows[L.rows.length - 1] ? L.rows[L.rows.length - 1].month : "")} ${bn(L.year)} পর্যন্ত।<br>সর্বশেষ আপডেট: ${esc(nowTxt)}</p>
+    <p class="upd">হিসাব: ${esc(L.rows[0] ? L.rows[0].month : "")} থেকে ${esc(L.rows[L.rows.length - 1] ? L.rows[L.rows.length - 1].month : "")} ${esc(bn(L.year))} পর্যন্ত।<br>সর্বশেষ আপডেট: ${esc(nowTxt)}</p>
     <a class="btn-o block" href="${classHref}">← শ্রেণির তালিকায় ফিরুন</a>`;
 
   /* মাস ফিল্টার */

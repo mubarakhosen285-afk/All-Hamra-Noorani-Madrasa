@@ -695,20 +695,35 @@ export function wireBack(el, fallback) {
     let same = false;
     try { same = document.referrer && new URL(document.referrer).origin === location.origin; } catch (err) {}
     if (same && window.history.length > 1) { e.preventDefault(); window.history.back(); }
-    else if (fallback) { e.preventDefault(); location.href = fallback; }
+    else if (fallback) { e.preventDefault(); location.href = safePageHref(fallback); }
   });
 }
 
+/* ছবির ঠিকানা: শুধু data:image / http(s) / সাইটের ভেতরের পাথ (javascript: জাতীয় নয়) */
+export const safePhotoUrl = u => {
+  const s = String(u || "").trim();
+  if (!s || s.startsWith("//")) return "";
+  if (/^data:image\/(png|jpe?g|gif|webp);/i.test(s) || /^https?:\/\//i.test(s)) return s;
+  if (/^[a-z][a-z0-9+.-]*:/i.test(s)) return "";
+  return s;
+};
+/* ফিরে-যাওয়ার লিংক: শুধু এই সাইটের নিজস্ব .html পেজ */
+export const safePageHref = u => {
+  const s = String(u || "");
+  return /^[A-Za-z0-9_-]+\.html([?#][^"'\s<>]*)?$/.test(s) ? s : "index.html";
+};
+
 export function studentAvatarHtml(s, cls = "av") {
-  const p = getPhoto(s);
+  const p = safePhotoUrl(getPhoto(s));
+  const safeCls = esc(cls);
   if (p) {
-    return `<img class="${cls}" src="${esc(p)}" alt="" loading="lazy" onerror="this.outerHTML='<span class=&quot;${cls}&quot;>${esc(initial(s.name))}</span>'">`;
+    return `<img class="${safeCls}" src="${esc(p)}" alt="" loading="lazy" data-initial="${esc(initial(s.name))}" onerror="var sp=document.createElement('span');sp.className=this.className;sp.textContent=this.dataset.initial||'ছ';this.replaceWith(sp)">`;
   }
-  return `<span class="${cls}">${esc(initial(s.name))}</span>`;
+  return `<span class="${safeCls}">${esc(initial(s.name))}</span>`;
 }
 
 export const BACK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
 export function headerHtml(subtitle, backHref) {
-  return `<header class="site-top"><a class="st-back" id="stBack" href="${esc(backHref || "index.html")}" aria-label="ফিরে যান">${BACK_SVG}</a>` +
+  return `<header class="site-top"><a class="st-back" id="stBack" href="${esc(safePageHref(backHref))}" aria-label="ফিরে যান">${BACK_SVG}</a>` +
     `<img class="st-logo" src="madrasa.jpeg" alt="মাদ্রাসার লোগো"><div class="st-title"><b>আল হামরা নূরানী মাদ্রাসা</b><span>${esc(subtitle)}</span></div></header>`;
 }

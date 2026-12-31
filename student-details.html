@@ -162,7 +162,7 @@ let allResults = []; /* এই শিক্ষার্থীর সব পর�
 const STATUS_BN = { present: "উপস্থিত", absent: "অনুপস্থিত", leave: "ছুটি" };
 const WEEK = ["রবিবার", "সোমবার", "মঙ্গলবার", "বুধবার", "বৃহস্পতিবার", "শুক্রবার", "শনিবার"];
 const pad2 = n => (n < 10 ? "0" : "") + n;
-const fmtDate = ds => { const p = String(ds).split("-"); return p.length !== 3 ? ds : bn(parseInt(p[2], 10)) + " " + (MONTHS[parseInt(p[1], 10) - 1] || "") + " " + bn(parseInt(p[0], 10)); };
+const fmtDate = ds => { const p = String(ds).split("-"); return p.length !== 3 ? esc(ds) : bn(parseInt(p[2], 10)) + " " + (MONTHS[parseInt(p[1], 10) - 1] || "") + " " + bn(parseInt(p[0], 10)); };
 const weekday = ds => { const p = ds.split("-"); return WEEK[new Date(+p[0], +p[1] - 1, +p[2]).getDay()]; };
 const warn = t => `<div class="msg warn">${t}</div>`;
 const info = t => `<div class="msg info">${t}</div>`;
@@ -378,7 +378,7 @@ async function loadFee(preset) {
   const payUrl = "payment.html?c=" + encodeURIComponent(idn.code) + "&roll=" + encodeURIComponent(student.roll);
   const rows = L.rows.filter(r => r.applicable).map(r => {
     const due = r.due > 0;
-    return `<div class="mrow ${due ? "due" : "paid"}"><span class="mn">${esc(r.month)} ${bn(r.year)}<small>ধার্য ${money(r.expected)} • পরিশোধ ${money(r.paid)}</small></span><span class="md">${due ? "বকেয়া " + money(r.due) : "পরিশোধিত ✓"}</span></div>`;
+    return `<div class="mrow ${due ? "due" : "paid"}"><span class="mn">${esc(r.month)} ${esc(bn(r.year))}<small>ধার্য ${money(r.expected)} • পরিশোধ ${money(r.paid)}</small></span><span class="md">${due ? "বকেয়া " + money(r.due) : "পরিশোধিত ✓"}</span></div>`;
   }).join("");
   box.innerHTML = `
     <div class="sumBig">
@@ -426,7 +426,7 @@ async function loadResults() {
       const subj = marks.length ? marks.map(m => {
         const ab = isAbsent(m);
         const low = !ab && Number(m.mark) < 33;
-        return `<div class="subj"><span>${esc(m.subject || "—")}</span><b class="${ab || low ? "low" : ""}">${ab ? "অনুপস্থিত" : bn(m.mark) + " / ১০০"}</b></div>`;
+        return `<div class="subj"><span>${esc(m.subject || "—")}</span><b class="${ab || low ? "low" : ""}">${ab ? "অনুপস্থিত" : esc(bn(m.mark)) + " / ১০০"}</b></div>`;
       }).join("") : '<p style="margin:0;font-size:16px;color:var(--muted)">বিষয়ভিত্তিক নম্বর নেই।</p>';
       return `<details class="res" name="resGroup" ${idx === 0 ? "open" : ""}>
         <summary><span>${esc(r.exam)} পরীক্ষা — ${esc(bn(r.year || "—"))}</span><span>${esc(overall)}</span></summary>
@@ -476,7 +476,7 @@ function drawAdvice() {
 
   /* প্রতিটি পরীক্ষার জন্য আলাদা অংশ — শুধু সর্বশেষ পরীক্ষা নয় */
   const examHtml = results.map(r => {
-    const title = `${esc(r.exam || "পরীক্ষা")}— ${esc(bn(r.year || ""))} সাল`;
+    const title = `${esc(r.exam || "পরীক্ষা")} পরীক্ষা — ${esc(bn(r.year || ""))} সাল`;
     const marks = Array.isArray(r.marks) ? r.marks : [];
     const allAbsent = r.status === "অনুপস্থিত" || (marks.length > 0 && marks.every(isAbsent));
     let tips = [];
