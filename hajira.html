@@ -54,6 +54,19 @@
   details.more[open] summary::after { content: "✕"; }
   details.more .in { padding: 0 14px 14px; }
   .note { margin-top: 12px; padding: 12px; border-radius: 12px; background: #f6f3e8; border: 1px solid #e5dfca; color: var(--muted); font-size: 16px; line-height: 1.8; }
+
+  .hol-list{display:grid;gap:8px;margin-top:12px}
+  .hol-head{font-weight:800;color:var(--deep);font-size:17px}
+  .hol-row{display:flex;gap:12px;align-items:center;background:#fff;border:1px solid var(--line);border-left:6px solid #c9a227;border-radius:12px;padding:10px 12px}
+  .hol-row.past{opacity:.62;border-left-color:#b9c1ba}
+  .hol-date{flex:0 0 auto;text-align:center;background:#f4e9c8;border:1.5px solid #c9a227;border-radius:12px;padding:6px 10px;min-width:74px}
+  .hol-date b{display:block;font-size:22px;line-height:1.15;color:var(--deep)}
+  .hol-date span{font-size:14px;font-weight:700;color:#7a5d0c}
+  .hol-info{min-width:0;line-height:1.55}
+  .hol-info b{display:block;font-size:17px;color:var(--deep);overflow-wrap:anywhere}
+  .hol-info small{font-size:15px;color:var(--muted)}
+  .hol-tag{flex:0 0 auto;margin-left:auto;padding:3px 12px;border-radius:999px;font-size:14px;font-weight:800;background:#e7efe8;color:#0f3d2e;white-space:nowrap}
+  .hol-tag.past{background:#e6e8e4;color:#566058}
 </style>
 </head>
 <body class="page">
@@ -186,7 +199,21 @@ function holidayBanner(ds, cls) {
 function monthHolidaysHtml(ym, cls) {
   const list = Object.keys(HOL).filter(ds => String(ds).startsWith(ym) && isHolidayFor(ds, cls)).sort();
   if (!list.length) return "";
-  return `<div class="note">🏖️ <b>ছুটির দিন:</b> ${list.map(ds => fmtDate(ds) + (HOL[ds] && HOL[ds].type ? " (" + esc(HOL[ds].type) + ")" : "") + (holidayClassNames(ds) ? " — শুধু " + esc(holidayClassNames(ds)) + " বন্ধ" : "")).join(" • ")}</div>`;
+  const today = todayStr();
+  const rows = list.map(ds => {
+    const p = String(ds).split("-");
+    const day = bn(parseInt(p[2], 10));
+    const mon = MONTHS[parseInt(p[1], 10) - 1] || "";
+    const h = HOL[ds] || {};
+    const when = ds === today ? "আজ" : (ds > today ? "আসন্ন" : "পেরিয়ে গেছে");
+    const scope = holidayClassNames(ds) ? "শুধু " + holidayClassNames(ds) + " বন্ধ" : "পুরো মাদ্রাসা বন্ধ";
+    return `<div class="hol-row${ds < today ? " past" : ""}">
+      <div class="hol-date"><b>${esc(day)}</b><span>${esc(mon)}</span></div>
+      <div class="hol-info"><b>🏖️ ${esc(h.type || "ছুটির দিন")}${h.note ? " — " + esc(h.note) : ""}</b>
+      <small>${esc(fmtDate(ds))} · ${esc(weekday(ds))} · ${esc(scope)}</small></div>
+      <span class="hol-tag${ds < today ? " past" : ""}">${when}</span></div>`;
+  }).join("");
+  return `<div class="hol-list"><div class="hol-head">🏖️ এই মাসের ছুটির দিন (${esc(bn(list.length))}টি)</div>${rows}</div>`;
 }
 
 /* ---------- দিনের হাজিরা ---------- */

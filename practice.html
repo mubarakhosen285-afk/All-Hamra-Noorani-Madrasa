@@ -68,6 +68,40 @@ import { db } from "./app-core.js?v=20261215b";
 import { ref, get, push, set } from "./firebase-bundle.js";
 const CLASSES=[{code:"c0",name:"শিশু শ্রেণি"},{code:"c1",name:"প্রথম শ্রেণি"},{code:"c2",name:"দ্বিতীয় শ্রেণি"},{code:"c3",name:"তৃতীয় শ্রেণি"}];
 const CACHE_KEY="alhamra_practice_cache_v1";
+/* বইয়ের তৈরি প্রশ্ন: Admin না খুললেও প্রথম শ্রেণির বাংলা পরীক্ষা চলবে।
+   Firebase-এ চালু প্রশ্ন থাকলে সেটাই দেখাবে, এগুলো নয়। */
+const BOOK_QUESTIONS=[
+ {q:"স্বরবর্ণ কয়টি?",options:["৯টি", "১০টি", "১১টি", "১২টি"],answer:2},
+ {q:"কোনটি স্বরবর্ণ?",options:["ক", "ই", "ত", "ম"],answer:1},
+ {q:"স্বরচিহ্ন কয়টি?",options:["৮টি", "৯টি", "১০টি", "১১টি"],answer:2},
+ {q:"আকার কোনটি?",options:["ি", "া", "ু", "ে"],answer:1},
+ {q:"মাত্রাবিহীন বর্ণ কোনটি?",options:["অ", "ক", "এ", "ত"],answer:2},
+ {q:"অর্ধ মাত্রাযুক্ত বর্ণ কয়টি?",options:["৮টি", "১০টি", "১১টি", "৩২টি"],answer:0},
+ {q:"“মিথ্যা কথা ___।” শূন্যস্থানে কী হবে?",options:["বলবো", "বলবো না", "শুনবো", "লিখবো"],answer:1},
+ {q:"ইকার কোনটি?",options:["া", "ী", "ি", "ু"],answer:2},
+ {q:"“ী” কোন স্বরচিহ্ন?",options:["ইকার", "ঈকার", "উকার", "একার"],answer:1},
+ {q:"ক + আ = ?",options:["কি", "কু", "কে", "কা"],answer:3},
+ {q:"“আযান দাও, ___ পড়ো।” শূন্যস্থানে কী হবে?",options:["নামাজ", "খেলা", "ঘুম", "বাজার"],answer:0},
+ {q:"“শাপলা আছে ___ জলে।” শূন্যস্থানে কী হবে?",options:["নদীর", "বিলের", "পুকুরের", "সাগরের"],answer:1},
+ {q:"“নৌকা” শব্দে কোন কার আছে?",options:["আকার", "ইকার", "ঔকার", "একার"],answer:2},
+ {q:"“কৃষক” শব্দে কোন কার আছে?",options:["ঋকার", "উকার", "ওকার", "ঐকার"],answer:0},
+ {q:"অ দিয়ে কোন শব্দটি হয়?",options:["কলা", "অজু", "খাতা", "গাছ"],answer:1},
+ {q:"ঈ দিয়ে কোন শব্দটি হয়?",options:["ইট", "আম", "ঈদ", "উট"],answer:2},
+ {q:"ক দিয়ে কোন শব্দটি হয়?",options:["কলম", "খাতা", "গরম", "ঘর"],answer:0},
+ {q:"আমাদের জাতীয় পাখি কোনটি?",options:["শালিক", "দোয়েল", "কবুতর", "ময়ূর"],answer:1},
+ {q:"আমাদের জাতীয় ফুল কোনটি?",options:["গোলাপ", "জবা", "শাপলা", "বকুল"],answer:2},
+ {q:"আমাদের জাতীয় মাছ কোনটি?",options:["রুই", "কাতলা", "পুঁটি", "ইলিশ"],answer:3},
+ {q:"ধান থেকে কী হয়?",options:["চাল", "আটা", "তেল", "চিনি"],answer:0},
+ {q:"পাট দেশের কোন ফসল?",options:["সবুজ", "সোনালী", "লাল", "সাদা"],answer:1},
+ {q:"আমাদের দেশের নাম কী?",options:["ভারত", "পাকিস্তান", "বাংলাদেশ", "নেপাল"],answer:2},
+ {q:"বাংলাদেশের রাজধানী কোনটি?",options:["খুলনা", "ঢাকা", "রাজশাহী", "সিলেট"],answer:1},
+ {q:"আমাদের জাতীয় কবির নাম কী?",options:["জসীম উদ্দীন", "রবীন্দ্রনাথ", "কাজী নজরুল ইসলাম", "ফররুখ আহমদ"],answer:2},
+ {q:"বাংলাদেশ কত সালে স্বাধীনতা লাভ করে?",options:["১৯৫২ সালে", "১৯৭১ সালে", "১৯৪৭ সালে", "২০০০ সালে"],answer:1},
+ {q:"প্রথম নবী কে?",options:["হযরত মুহাম্মদ (সা.)", "হযরত আদম (আ.)", "হযরত ইব্রাহিম (আ.)", "হযরত মুসা (আ.)"],answer:1},
+ {q:"সর্বশেষ নবী কে?",options:["হযরত আদম (আ.)", "হযরত ঈসা (আ.)", "হযরত মুহাম্মদ (সা.)", "হযরত নূহ (আ.)"],answer:2},
+ {q:"আমাদের নবীজির পিতার নাম কী?",options:["আব্দুল্লাহ", "আবু তালিব", "হামজা", "আব্বাস"],answer:0},
+ {q:"“মামার বাড়ি” কবিতাটি কার লেখা?",options:["কাজী নজরুল ইসলাম", "জসীম উদ্দীন", "রবীন্দ্রনাথ", "ফররুখ আহমদ"],answer:1}
+];
 function bn(s){ return String(s).replace(/[0-9]/g,d=>"০১২৩৪৫৬৭৮৯"[d]); }
 function shuffle(arr){
   const a=[...arr];
@@ -91,9 +125,13 @@ function closed(host){
 let data={}, curClass="c1", exam=null;
 function subjectsFor(code){
   const bySubj=(data&&data[code])||{};
-  return Object.entries(bySubj)
+  const list=Object.entries(bySubj)
     .map(([name,v])=>({name,published:!!(v&&v.published),questions:(v&&Array.isArray(v.questions))?v.questions.filter(q=>q&&q.q&&Array.isArray(q.options)&&q.options.length===4):[]}))
     .filter(s=>s.published&&s.questions.length);
+  if(code==="c1"&&!list.some(s=>s.name==="বাংলা")){
+    list.unshift({name:"বাংলা",published:true,questions:BOOK_QUESTIONS});
+  }
+  return list;
 }
 function renderHome(){
   exam=null;
@@ -212,7 +250,7 @@ function renderResult(){
   const score=scoreOf(), total=exam.questions.length;
   const card=document.createElement("section"); card.className="card";
   const head=document.createElement("div"); head.className="card-head";
-  head.textContent=exam.studentName+ "— আপনার ফলাফল  ";
+  head.textContent="🎉 ফলাফল — "+exam.studentName;
   const body=document.createElement("div"); body.className="card-body";
   const big=document.createElement("p"); big.className="bigscore";
   big.textContent=bn(score)+" / "+bn(total);
@@ -221,7 +259,7 @@ function renderResult(){
     score>=Math.ceil(total/2)?"আলহামদুলিল্লাহ, ভালো হয়েছে। ভুলগুলো দেখে শিখে নিন।":
     "চেষ্টা চালিয়ে যান, ইনশাআল্লাহ পারবেন। সঠিক উত্তরগুলো দেখে নিন।";
   const saveMsg=document.createElement("p"); saveMsg.className="msg";
- 
+  saveMsg.textContent="ফল সংরক্ষণ হচ্ছে...";
   body.append(big,line,saveMsg);
   for(const a of exam.answers){
     const r=document.createElement("div"); r.className="review";
@@ -253,13 +291,13 @@ function renderResult(){
   card.append(head,body); host.appendChild(card);
   saveResult().then(()=>{
     saveMsg.className="msg good";
-   
+    saveMsg.textContent="✅ ফল মাদ্রাসায় পাঠানো হয়েছে।";
   }).catch(()=>{
     saveMsg.className="msg bad";
     saveMsg.textContent="⚠️ ফল সংরক্ষণ করা যায়নি, তবে উপরে আপনার ফল ঠিকই আছে।";
   });
 }
-window.__practice={shuffle,subjectsFor,scoreOf,
+window.__practice={shuffle,subjectsFor,scoreOf,BOOK_QUESTIONS,
   setData:(d)=>{data=d;},setClass:(c)=>{curClass=c;},
   getExam:()=>exam,startExam,renderHome,renderResult,saveResult};
 (async()=>{
