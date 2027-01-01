@@ -1,7 +1,9 @@
 /* =====================================================================
    control-center.js — Admin Control Center (ধাপ ১ক–১খ: শ্রেণির কার্ড/পেজ ও হোম পেজের অংশ)
    - সেটিংস পড়ে: publicSite/control/items (শুধু পড়ে, কিছু লেখে না)
-   - সেটিংস না থাকলে/না এলে আগের মতোই সব চালু থাকে (ডিজাইন বদলায় না)
+   - সেটিংস লোড ব্যর্থ হলে সব চালু ধরা হয় না: শেষ জানা সেটিংস (cache)
+     থাকলে সেটাই, না থাকলে পেজ/শ্রেণি/অংশ বন্ধ ধরা হয় (fail-closed-ish);
+     হোম পেজ ও মেনু খোলা থাকে যাতে অভিভাবক আটকে না যান
    - বন্ধ থাকলে Admin-এর লেখা বার্তা দেখায়; লুকানো থাকলে অংশ দেখায় না
    ===================================================================== */
 import { db } from "./app-core.js?v=20261215b";
@@ -19,7 +21,19 @@ const DEFAULTS = {
   }
 };
 
-let items = {};
+const CONTROL_CACHE_KEY = "alhamra_control_items_v1";
+let loadFailed = false;
+function readControlCache() {
+  try {
+    const v = JSON.parse(localStorage.getItem(CONTROL_CACHE_KEY) || "null");
+    return v && typeof v === "object" ? normalize(v) : null;
+  } catch (e) { return null; }
+}
+function saveControlCache() {
+  try { localStorage.setItem(CONTROL_CACHE_KEY, JSON.stringify(items)); } catch (e) {}
+}
+/* শেষ জানা সেটিংস দিয়ে শুরু — লোড হওয়ার আগের মুহূর্তেও বন্ধ জিনিস খোলে না */
+let items = readControlCache() || {};
 let legacyOff = {};
 let loaded = false;
 const listeners = new Set();
@@ -53,7 +67,17 @@ function emit() {
 }
 
 export function controlItem(key) {
-  return items[key] || { mode: "on", title: "", message: "" };
+  if (items[key]) return items[key];
+  /* সেটিংস আসেনি আর cache-ও নেই: পেজ/শ্রেণি/অংশ/সুবিধা চালু ধরা হয় না।
+     site_all ও ভাসমান বাটন চালু থাকে, যাতে হোম পেজে এসে বার্তা পড়া যায়। */
+  if (loadFailed && (key === "classCards" || /^(page_|class_|section_|feature_)/.test(key))) {
+    return {
+      mode: key.startsWith("feature_") ? "hidden" : "off",
+      title: "সাময়িকভাবে বন্ধ আছে",
+      message: "দুঃখিত, এই মুহূর্তে এটি খোলা যাচ্ছে না। কিছুক্ষণ পর আবার চেষ্টা করুন। প্রয়োজনে মাদ্রাসায় যোগাযোগ করুন।"
+    };
+  }
+  return { mode: "on", title: "", message: "" };
 }
 
 export function effectiveClassControl(code) {
@@ -70,13 +94,17 @@ export async function waitControl(timeoutMs = 6000) {
       new Promise((_, reject) => setTimeout(() => reject(new Error("timeout")), timeoutMs))
     ]);
     items = normalize(snap.exists() ? snap.val() : {});
+    loadFailed = false;
+    saveControlCache();
     try {
       const legacySnap = await get(ref(db, "publicSite/sectionOff"));
       legacyOff = legacySnap.exists() && legacySnap.val() && typeof legacySnap.val() === "object" ? legacySnap.val() : {};
     } catch (e) { legacyOff = {}; }
   } catch (e) {
-    console.warn("Control settings load failed; keeping site on:", e);
-    items = {};
+    console.warn("Control settings load failed:", e);
+    const cached = readControlCache();
+    if (cached) { items = cached; loadFailed = false; }
+    else { items = {}; loadFailed = true; }
   }
   loaded = true;
   emit();
@@ -549,6 +577,7 @@ const PAGES = [
   { key: "page_results", file: "results.html" },
   { key: "page_routine", file: "routine.html" },
   { key: "page_syllabus", file: "silebas.html" },
+  { key: "page_syllabus", file: "subject.html" },
   { key: "page_chat", file: "chat.html" },
   { key: "page_identity", file: "identity.html" },
   { key: "page_hajira", file: "hajira.html" },
@@ -799,9 +828,20 @@ waitControl().then(() => { applyWidgets(); recordActivity(); });
 try {
   onValue(ref(db, PATH), (snap) => {
     items = normalize(snap.exists() ? snap.val() : {});
+    loadFailed = false;
+    saveControlCache();
     loaded = true;
     emit();
-  }, (error) => console.warn("Control settings watch failed:", error));
+  }, (error) => {
+    console.warn("Control settings watch failed:", error);
+    if (!loaded) {
+      const cached = readControlCache();
+      if (cached) items = cached;
+      else { items = {}; loadFailed = true; }
+      loaded = true;
+      emit();
+    }
+  });
   onValue(ref(db, "publicSite/control/blocked"), (snap) => {
     blockedDevices = snap.exists() && snap.val() && typeof snap.val() === "object" ? snap.val() : {};
     applyDeviceBlock();

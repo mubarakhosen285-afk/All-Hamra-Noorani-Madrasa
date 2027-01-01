@@ -160,9 +160,11 @@ function loadHolidays() {
   return holP;
 }
 const holidayOf = ds => HOL[ds] || null;
-/* শুক্রবার = সাপ্তাহিক ছুটি; এছাড়া HOL-এ থাকা তারিখও ছুটির দিন।
-   ছুটির দিনে ভুল করে প্রকাশিত হাজিরা থাকলেও তালিকায় উপস্থিত না দেখিয়ে ছুটি দেখানো হয়। */
-const isFriday = ds => { const p = String(ds).split("-"); return p.length === 3 && new Date(+p[0], +p[1] - 1, +p[2]).getDay() === 5; };
+/* মুবারকের সিদ্ধান্ত (২০২৭-০১-০২): শুক্রবার নিজে থেকে/স্থায়ীভাবে বন্ধ নয়।
+   তিনি নিজে ছুটি নির্ধারণ করেন — শুধু HOL-এ (publicSite/holidays) থাকা তারিখই
+   ছুটির দিন, শুক্রবার হলেও। ছুটি না থাকলে শুক্রবারের প্রকাশিত হাজিরা দেখাবে,
+   প্রকাশ না হলে "হাজিরা প্রকাশ হয়নি" দেখাবে। নির্ধারিত ছুটির দিনে ভুল করে
+   প্রকাশিত হাজিরা থাকলেও তালিকায় উপস্থিত না দেখিয়ে বন্ধ দেখানো হয়। */
 /* শ্রেণীভিত্তিক ছুটি: ছুটিতে classes (শ্রেণির কোডের তালিকা, যেমন ["c0"]) থাকলে শুধু
    ওই শ্রেণিগুলো বন্ধ। classes না থাকলে/খালি হলে বা সব শ্রেণি থাকলে = পুরো মাদ্রাসা বন্ধ। */
 const holidayClasses = ds => {
@@ -170,12 +172,12 @@ const holidayClasses = ds => {
   return (list.length && list.length < CLASSES.length) ? list : null;
 };
 const isHolidayFor = (ds, cls) => {
-  if (isFriday(ds)) return true;
   if (!holidayOf(ds)) return false;
   const list = holidayClasses(ds);
   return !list || !cls || list.indexOf(cls) !== -1;
 };
-const holidayLabel = ds => isFriday(ds) ? "সাপ্তাহিক ছুটি" : ((holidayOf(ds) && holidayOf(ds).type) || "ছুটির দিন");
+/* কারণ শুধু তিনি যে ছুটি নির্ধারণ করেছেন তার ধরন (type) থেকে আসে */
+const holidayLabel = ds => ((holidayOf(ds) && holidayOf(ds).type) || "ছুটির দিন");
 const holidayClassNames = ds => { const list = holidayClasses(ds); return list ? list.map(c => NAME_BY_CODE[c]).join(" ও ") : ""; };
 function holidayBanner(ds, cls) {
   const h = holidayOf(ds); if (!isHolidayFor(ds, cls)) return "";
@@ -185,14 +187,15 @@ function holidayBanner(ds, cls) {
            : "<br>এই দিনে মাদ্রাসা বন্ধ ছিল, হাজিরা নেওয়া হয়নি।"));
 }
 /* একটাই তারিখ-ক্রমিক তালিকা: বন্ধের দিন আলাদা তালিকায় নয়, হাজিরার সিরিয়ালেই।
-   আজ পর্যন্ত সব তারিখ + ভবিষ্যতের বন্ধের দিন (আগে থেকে জানা যায়)। */
-function monthDates(ym, cls, data) {
+   মুবারকের সিদ্ধান্ত (২০২৭-০১-০২): নির্বাচিত মাসের ১ তারিখ থেকে মাসের শেষ
+   তারিখ পর্যন্ত EVERY তারিখ সিরিয়ালে দেখাবে — কোনো তারিখ বাদ নয়, ভবিষ্যতের
+   তারিখও। প্রতিটি সারির অবস্থা: নির্ধারিত ছুটি হলে বন্ধ, হাজিরা প্রকাশিত হলে
+   উপস্থিত/অনুপস্থিত/ছুটি, নইলে "হাজিরা প্রকাশ হয়নি"। শুক্রবার নিজে থেকে
+   বাদও নয়, বন্ধও নয়। */
+function monthDates(ym) {
   const [y, m] = ym.split("-").map(Number);
-  const total = new Date(y, m, 0).getDate(), today = todayStr(), out = [];
-  for (let d = 1; d <= total; d++) {
-    const ds = y + "-" + pad2(m) + "-" + pad2(d);
-    if (ds <= today || isHolidayFor(ds, cls) || (data && data[ds])) out.push(ds);
-  }
+  const total = new Date(y, m, 0).getDate(), out = [];
+  for (let d = 1; d <= total; d++) out.push(y + "-" + pad2(m) + "-" + pad2(d));
   return out;
 }
 const holidayBadge = ds => `<span class="bd none">🏖️ বন্ধ — ${esc(holidayLabel(ds))}</span>`;
@@ -260,15 +263,16 @@ async function showMonth() {
   const days = Object.keys(r.data).sort();
   if (r.failed && !days.length) { box.innerHTML = warn("মাসিক হাজিরা লোড করা যায়নি। ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।") + '<button type="button" class="btn-o block" id="mRetry">🔄 আবার চেষ্টা করুন</button>'; $("mRetry").addEventListener("click", showMonth); return; }
   await loadHolidays();
-  const allDates = monthDates(ym, cls, r.data);
-  const workDays = allDates.filter(ds => !isHolidayFor(ds, cls) && r.data[ds]);
+  const allDates = monthDates(ym);
+  /* কার্যদিবস = মাসের সব তারিখ থেকে শুধু নির্ধারিত বন্ধ বাদ */
+  const workDays = allDates.filter(ds => !isHolidayFor(ds, cls));
   if (!allDates.length) { box.innerHTML = warn("এই মাসে কোনো তথ্য পাওয়া যায়নি।"); return; }
   box.innerHTML = `<div class="rows">${allDates.map(ds => {
       if (isHolidayFor(ds, cls)) return `<div class="rw n"><div class="dt"><b>${fmtDate(ds)}</b><small>${weekday(ds)}${holidayClassNames(ds) ? " • শুধু " + esc(holidayClassNames(ds)) + " বন্ধ" : ""}</small></div>${holidayBadge(ds)}</div>`;
       if (!r.data[ds]) return `<div class="rw n"><div class="dt"><b>${fmtDate(ds)}</b><small>${weekday(ds)}</small></div><span class="bd none">হাজিরা প্রকাশ হয়নি</span></div>`;
       const c = r.data[ds].counts || {};
       return `<div class="rw p"><div class="dt"><b>${fmtDate(ds)}</b><small>${weekday(ds)} • অনুপস্থিত ${esc(bn(c.absent || 0))} • ছুটি ${esc(bn(c.leave || 0))}</small></div><span class="bd present">উপস্থিত ${esc(bn(c.present || 0))}</span></div>`; }).join("")}</div>
-    <div class="note">এই মাসে ${bn(workDays.length)} দিনের হাজিরা প্রকাশিত হয়েছে। বন্ধের দিনও একই তালিকায় তারিখ অনুযায়ী দেখানো হয়েছে।</div>` +
+    <div class="note">মাসের সব তারিখ সিরিয়ালে দেখানো হয়েছে। কার্যদিবস ${bn(workDays.length)} দিন (শুধু নির্ধারিত বন্ধ বাদে)।</div>` +
     (r.failed ? warn(`${bn(r.failed)} দিনের তথ্য আনা যায়নি — তালিকা অসম্পূর্ণ হতে পারে।`) : "");
 }
 
@@ -294,12 +298,13 @@ async function showChild() {
   if (r.failed && !days.length) { box.innerHTML = warn("হাজিরা লোড করা যায়নি। ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।"); return; }
   await loadHolidays();
   const id = child.studentUid || child.__key || ("student:" + code + ":" + child.roll);
-  let p = 0, a = 0, l = 0, wd = 0;
-  const rows = monthDates(ym, code, r.data).map(ds => {
-    if (child.admissionDate && ds < String(child.admissionDate).slice(0, 10)) return "";
+  let p = 0, a = 0, l = 0;
+  const allDates = monthDates(ym);
+  /* কার্যদিবস = মাসের সব তারিখ থেকে শুধু নির্ধারিত বন্ধ বাদ */
+  const wd = allDates.filter(ds => !isHolidayFor(ds, code)).length;
+  const rows = allDates.map(ds => {
     if (isHolidayFor(ds, code)) return `<div class="rw n"><div class="dt"><b>${fmtDate(ds)}</b><small>${weekday(ds)}</small></div>${holidayBadge(ds)}</div>`;
     if (!r.data[ds]) return `<div class="rw n"><div class="dt"><b>${fmtDate(ds)}</b><small>${weekday(ds)}</small></div><span class="bd none">হাজিরা প্রকাশ হয়নি</span></div>`;
-    wd++;
     const rec = (r.data[ds].records || {})[id];
     const st = rec && rec.status ? rec.status : "";
     if (st === "present") p++; else if (st === "absent") a++; else if (st === "leave") l++;
@@ -313,7 +318,7 @@ async function showChild() {
       <div class="cn a"><b>${bn(a)}</b><span>অনুপস্থিত</span></div>
       <div class="cn l"><b>${bn(l)}</b><span>ছুটি</span></div></div>
     <div class="rows">${rows}</div>
-    <div class="note">${esc(child.name)} (রোল ${esc(bn(child.roll))}, ${esc(child.className || "")}) — ভর্তির আগের দিন গণনায় আসেনি। বন্ধের দিন একই তালিকায় তারিখ অনুযায়ী আছে।</div>` +
+    <div class="note">${esc(child.name)} (রোল ${esc(bn(child.roll))}, ${esc(child.className || "")}) — মাসের সব তারিখ সিরিয়ালে দেখানো হয়েছে; বন্ধ শুধু নির্ধারিত ছুটির দিনে।</div>` +
     (r.failed ? warn(`${bn(r.failed)} দিনের তথ্য আনা যায়নি — হিসাব অসম্পূর্ণ হতে পারে।`) : "");
 }
 

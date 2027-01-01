@@ -112,7 +112,7 @@ setTimeout(function () {
 <script type="module">
 window.__ahnmBooted = true;
 import {
-  NAME_BY_CODE, CODE_BY_NAME, MONTHS, bn, esc, money, norm, normName, $, wireBack, headerHtml, studentAvatarHtml, fmtDateTime,
+  CLASSES, NAME_BY_CODE, CODE_BY_NAME, MONTHS, bn, esc, money, norm, normName, $, wireBack, headerHtml, studentAvatarHtml, fmtDateTime,
   loadStudents, cachedStudents, verifyFee, fetchVerifiedLedger, hasFeeToken, computeLedger, offlineDueHtml,
   fetchMobileHint, mobileHintHtml,
   isVerified, markVerified, identityStudent, identityChildren, selectChild, studentCode, db, ref, get, withTimeout
@@ -167,16 +167,38 @@ const weekday = ds => { const p = ds.split("-"); return WEEK[new Date(+p[0], +p[
 const warn = t => `<div class="msg warn">${t}</div>`;
 const info = t => `<div class="msg info">${t}</div>`;
 
-/* ছুটির দিন (publicSite/holidays — অ্যাডমিন থেকে কপি করা); শুক্রবার = সাপ্তাহিক ছুটি */
+/* ছুটির দিন (publicSite/holidays — অ্যাডমিন থেকে কপি করা)।
+   মুবারকের সিদ্ধান্ত (২০২৭-০১-০২): শুক্রবার নিজে থেকে বন্ধ নয়; তিনি নিজে
+   ছুটি নির্ধারণ করেন। শুধু HOL-এ থাকা তারিখই বন্ধ — শুক্রবারে ছুটি নির্ধারণ
+   না থাকলে প্রকাশিত হাজিরাই দেখাবে। */
 let HOL = {}, holP = null;
 function loadHolidays() {
   if (!holP) holP = (async () => { try { const s = await withTimeout(get(ref(db, "publicSite/holidays")), 12000); if (s.exists() && s.val()) HOL = s.val(); } catch (e) {} })();
   return holP;
 }
 const holidayOf = ds => HOL[ds] || null;
-const isFriday = ds => { const p = String(ds).split("-"); return p.length === 3 && new Date(+p[0], +p[1] - 1, +p[2]).getDay() === 5; };
-const isHolidayDay = ds => !!holidayOf(ds) || isFriday(ds);
-const holidayLabel = ds => isFriday(ds) ? "সাপ্তাহিক ছুটি" : ((holidayOf(ds) && holidayOf(ds).type) || "ছুটির দিন");
+/* শ্রেণীভিত্তিক ছুটি (hajira.html-এর মতোই): ছুটিতে classes থাকলে শুধু ওই
+   শ্রেণিগুলো বন্ধ; classes না থাকলে/খালি হলে বা সব শ্রেণি থাকলে পুরো মাদ্রাসা বন্ধ। */
+const holidayClasses = ds => {
+  const h = holidayOf(ds), list = h && Array.isArray(h.classes) ? h.classes.filter(c => NAME_BY_CODE[c]) : [];
+  return (list.length && list.length < CLASSES.length) ? list : null;
+};
+const isHolidayFor = (ds, cls) => {
+  if (!holidayOf(ds)) return false;
+  const list = holidayClasses(ds);
+  return !list || !cls || list.indexOf(cls) !== -1;
+};
+/* কারণ শুধু তিনি যে ছুটি নির্ধারণ করেছেন তার ধরন (type) থেকে আসে */
+const holidayLabel = ds => ((holidayOf(ds) && holidayOf(ds).type) || "ছুটির দিন");
+/* মুবারকের সিদ্ধান্ত (২০২৭-০১-০২): নির্বাচিত মাসের ১ তারিখ থেকে মাসের শেষ
+   তারিখ পর্যন্ত EVERY তারিখ সিরিয়ালে দেখাবে — কোনো তারিখ বাদ নয়, ভবিষ্যতের
+   তারিখও। শুক্রবার নিজে থেকে বাদও নয়, বন্ধও নয়। */
+function monthDates(ym) {
+  const [y, m] = ym.split("-").map(Number);
+  const total = new Date(y, m, 0).getDate(), out = [];
+  for (let d = 1; d <= total; d++) out.push(y + "-" + pad2(m) + "-" + pad2(d));
+  return out;
+}
 
 async function start() {
   main.innerHTML = '<div class="msg info">⏳ লোড হচ্ছে…</div>';
@@ -541,13 +563,14 @@ function loadHajira() {
     await loadHolidays();
     const days = Object.keys(r.data).sort();
     if (r.failed && !days.length) { box.innerHTML = warn("হাজিরা লোড করা যায়নি। ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।"); return; }
-    if (!days.length) { box.innerHTML = warn("এই মাসে এই শ্রেণির কোনো প্রকাশিত হাজিরা পাওয়া যায়নি।"); return; }
     const sid = student.studentUid || student.__key || ("student:" + code + ":" + student.roll);
-    let p = 0, a = 0, l = 0, wd = 0;
-    const rows = days.map(ds => {
-      if (student.admissionDate && ds < String(student.admissionDate).slice(0, 10)) return "";
-      if (isHolidayDay(ds)) return `<div class="rw n"><div class="dt"><b>${fmtDate(ds)}</b><small>${weekday(ds)}</small></div><span class="bd none">🏖️ ${esc(holidayLabel(ds))}</span></div>`;
-      wd++;
+    let p = 0, a = 0, l = 0;
+    const allDates = monthDates(ym);
+    /* কার্যদিবস = মাসের সব তারিখ থেকে শুধু নির্ধারিত বন্ধ বাদ */
+    const wd = allDates.filter(ds => !isHolidayFor(ds, code)).length;
+    const rows = allDates.map(ds => {
+      if (isHolidayFor(ds, code)) return `<div class="rw n"><div class="dt"><b>${fmtDate(ds)}</b><small>${weekday(ds)}</small></div><span class="bd none">🏖️ বন্ধ — ${esc(holidayLabel(ds))}</span></div>`;
+      if (!r.data[ds]) return `<div class="rw n"><div class="dt"><b>${fmtDate(ds)}</b><small>${weekday(ds)}</small></div><span class="bd none">হাজিরা প্রকাশ হয়নি</span></div>`;
       const rec = (r.data[ds].records || {})[sid];
       const st = rec && rec.status ? rec.status : "";
       if (st === "present") p++; else if (st === "absent") a++; else if (st === "leave") l++;
@@ -561,7 +584,7 @@ function loadHajira() {
         <div class="cn a"><b>${bn(a)}</b><span>অনুপস্থিত</span></div>
         <div class="cn l"><b>${bn(l)}</b><span>ছুটি</span></div></div>
       <div>${rows}</div>
-      <p class="note">ভর্তির আগের দিন গণনায় আসেনি। যে দিন হাজিরা নেওয়া হয়নি, সে দিন এখানে দেখানো হয় না।</p>
+      <p class="note">মাসের সব তারিখ সিরিয়ালে দেখানো হয়েছে; বন্ধ শুধু নির্ধারিত ছুটির দিনে।</p>
       <a class="btn-o block" style="margin-top:10px" href="hajira.html">📝 হাজিরা খাতা পেজে যান</a>` +
       (r.failed ? warn(`${bn(r.failed)} দিনের তথ্য আনা যায়নি — হিসাব অসম্পূর্ণ হতে পারে।`) : "");
   };
