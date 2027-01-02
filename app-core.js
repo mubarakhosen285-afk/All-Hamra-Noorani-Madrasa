@@ -301,6 +301,34 @@ export function identityStudent() {
   return { name: r.studentName, className: r.className, roll: r.studentRoll, code: CODE_BY_NAME[r.className] || "" };
 }
 
+/* পরিচয় যাচাই (২০২৭-০১-০২ গুরুতর ভুল ঠিক): শুধু শ্রেণি+রোল দিয়ে শিক্ষার্থী
+   নেওয়া যাবে না — নতুন বছরে রোলের মালিক বদলে গেলে অন্য শিশুর তথ্য দেখাত।
+   নিয়ম: নাম+শ্রেণি+রোল হুবহু মিললে সেই শিক্ষার্থী; না মিললে একই নামের
+   ঠিক একজন থাকলে পরিচয় তার বর্তমান শ্রেণি/রোলে হালনাগাদ হয়; একই নামের
+   একাধিক বা কেউ না থাকলে null (ভুল শিশু দেখানোর চেয়ে আবার পরিচয় চাওয়া নিরাপদ)। */
+export function resolveIdentityStudent(list) {
+  const r = getIdentity();
+  if (!r || !r.studentName || !Array.isArray(list) || !list.length) return null;
+  const name = normName(r.studentName);
+  const exact = list.filter(s => normName(s.name) === name &&
+    String(s.className || "").trim() === String(r.className || "").trim() &&
+    String(s.roll ?? "") === String(r.studentRoll ?? ""));
+  if (exact.length === 1) return exact[0];
+  if (exact.length > 1) return null;
+  const sameName = list.filter(s => normName(s.name) === name);
+  if (sameName.length !== 1) return null;
+  const s = sameName[0];
+  const idx = r.selectedIndex || 0;
+  if (r.children && r.children[idx]) {
+    r.children[idx].className = s.className;
+    r.children[idx].studentRoll = s.roll;
+    r.children[idx].photo = s.photo || r.children[idx].photo || "";
+  }
+  r.className = s.className; r.studentRoll = s.roll; r.photo = s.photo || r.photo || "";
+  try { writeIdentityRecord(normalizeIdentity(r) || r); } catch (e) {}
+  return s;
+}
+
 /* ---------- বেতন খাতা দেখার যাচাই ----------
    নাম+মোবাইল সার্ভারে মিললে এই ব্রাউজারে (localStorage) ৩০ দিন মনে থাকে
    যে শিক্ষার্থীটি যাচাই করা হয়েছিল। তবে বেতনের তথ্য পেতে সার্ভারের

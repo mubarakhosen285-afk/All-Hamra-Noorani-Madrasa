@@ -115,15 +115,15 @@ import {
   CLASSES, NAME_BY_CODE, CODE_BY_NAME, MONTHS, bn, esc, money, norm, normName, $, wireBack, headerHtml, studentAvatarHtml, fmtDateTime,
   loadStudents, cachedStudents, verifyFee, fetchVerifiedLedger, hasFeeToken, computeLedger, offlineDueHtml,
   fetchMobileHint, mobileHintHtml,
-  isVerified, markVerified, identityStudent, identityChildren, selectChild, studentCode, db, ref, get, withTimeout
-} from "./app-core.js?v=20261215a";
+  isVerified, markVerified, identityStudent, identityChildren, selectChild, studentCode, resolveIdentityStudent, db, ref, get, withTimeout
+} from "./app-core.js?v=20270102a";
 
 $("hdr").innerHTML = headerHtml("বিস্তারিত বিবরণ", "index.html");
 $("yr").textContent = bn(new Date().getFullYear());
 wireBack($("stBack"), "index.html");
 const main = $("main");
 
-const idn = identityStudent();
+let idn = identityStudent();
 if (!idn || !idn.code || !idn.roll) {
   location.replace("identity.html?back=student-details.html");
 }
@@ -162,6 +162,18 @@ let allResults = []; /* এই শিক্ষার্থীর সব পর�
 const STATUS_BN = { present: "উপস্থিত", absent: "অনুপস্থিত", leave: "ছুটি" };
 const WEEK = ["রবিবার", "সোমবার", "মঙ্গলবার", "বুধবার", "বৃহস্পতিবার", "শুক্রবার", "শনিবার"];
 const pad2 = n => (n < 10 ? "0" : "") + n;
+/* তারিখ সবসময় বাংলাদেশের (Asia/Dhaka) সময়ে (hajira.html-এর মতোই) */
+const dhakaParts = () => {
+  try {
+    const o = {};
+    new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dhaka", year: "numeric", month: "2-digit", day: "2-digit" })
+      .formatToParts(new Date()).forEach(x => { o[x.type] = x.value; });
+    if (o.year && o.month && o.day) return o;
+  } catch (e) {}
+  const d = new Date();
+  return { year: String(d.getFullYear()), month: pad2(d.getMonth() + 1), day: pad2(d.getDate()) };
+};
+const todayStr = () => { const o = dhakaParts(); return o.year + "-" + o.month + "-" + o.day; };
 const fmtDate = ds => { const p = String(ds).split("-"); return p.length !== 3 ? esc(ds) : bn(parseInt(p[2], 10)) + " " + (MONTHS[parseInt(p[1], 10) - 1] || "") + " " + bn(parseInt(p[0], 10)); };
 const weekday = ds => { const p = ds.split("-"); return WEEK[new Date(+p[0], +p[1] - 1, +p[2]).getDay()]; };
 const warn = t => `<div class="msg warn">${t}</div>`;
@@ -190,15 +202,22 @@ const isHolidayFor = (ds, cls) => {
 };
 /* কারণ শুধু তিনি যে ছুটি নির্ধারণ করেছেন তার ধরন (type) থেকে আসে */
 const holidayLabel = ds => ((holidayOf(ds) && holidayOf(ds).type) || "ছুটির দিন");
-/* মুবারকের সিদ্ধান্ত (২০২৭-০১-০২): নির্বাচিত মাসের ১ তারিখ থেকে মাসের শেষ
-   তারিখ পর্যন্ত EVERY তারিখ সিরিয়ালে দেখাবে — কোনো তারিখ বাদ নয়, ভবিষ্যতের
-   তারিখও। শুক্রবার নিজে থেকে বাদও নয়, বন্ধও নয়। */
+/* মুবারকের সিদ্ধান্ত (২০২৭-০১-০২): তালিকায় শুধু আজ (ঢাকার তারিখ) পর্যন্ত
+   আসা তারিখগুলো সিরিয়ালে থাকবে — অতীত মাসে পুরো মাস ১–৩০/৩১, চলতি মাসে
+   ১ থেকে আজকের তারিখ, ভবিষ্যৎ মাসে একটাও নয়। প্রতিদিন নতুন তারিখ এলে
+   সেদিনের সারি নিজে যোগ হবে। শুক্রবার নিজে থেকে বাদও নয়, বন্ধও নয়। */
 function monthDates(ym) {
   const [y, m] = ym.split("-").map(Number);
   const total = new Date(y, m, 0).getDate(), out = [];
-  for (let d = 1; d <= total; d++) out.push(y + "-" + pad2(m) + "-" + pad2(d));
+  const today = todayStr();
+  for (let d = 1; d <= total; d++) {
+    const ds = y + "-" + pad2(m) + "-" + pad2(d);
+    if (ds > today) break; /* ভবিষ্যতের তারিখ তালিকায় আসবে না */
+    out.push(ds);
+  }
   return out;
 }
+const isFutureMonth = ym => ym > todayStr().slice(0, 7);
 
 async function start() {
   main.innerHTML = '<div class="msg info">⏳ লোড হচ্ছে…</div>';
@@ -211,9 +230,10 @@ async function start() {
     $("retryTop").addEventListener("click", start);
     return;
   }
-  student = list.find(s => studentCode(s) === idn.code && String(s.roll) === String(idn.roll));
+  student = resolveIdentityStudent(list);
+  if (student) idn = identityStudent();
   if (!student) {
-    main.innerHTML = `<div class="msg warn">আপনার নির্বাচিত শিক্ষার্থীর বর্তমান তথ্য পাওয়া যায়নি। অনুগ্রহ করে পরিচয় আবার দিন।</div>
+    main.innerHTML = `<div class="msg warn">⚠️ সংরক্ষিত পরিচয়ের সাথে বর্তমান তালিকার তথ্য মিলছে না (শ্রেণি/রোল বদলে যেতে পারে)। ভুল শিক্ষার্থীর তথ্য না দেখানোর জন্য এখানে থামানো হয়েছে। অনুগ্রহ করে পরিচয় আবার দিন।</div>
       <a class="btn-p block" href="identity.html?back=student-details.html">✏️ পরিচয় পরিবর্তন করুন</a>
       <a class="btn-o block" style="margin-top:10px" href="index.html">🏠 হোম পেজে যান</a>`;
     return;
@@ -525,8 +545,8 @@ function drawAdvice() {
 
 /* ---------- হাজিরা (নিজের সন্তান) ---------- */
 function hajPickerHtml() {
-  const now = new Date();
-  const cur = now.getFullYear() + "-" + pad2(now.getMonth() + 1);
+  const now = dhakaParts();
+  const cur = now.year + "-" + now.month;
   return `<div class="field" style="margin:0 0 12px"><label for="hMonth">মাস বেছে নিন</label><input type="month" id="hMonth" value="${cur}" max="${cur}"></div>
     <button type="button" class="btn-p block" id="hShow">হাজিরা দেখুন</button><div id="hResult"></div>`;
 }
@@ -534,9 +554,7 @@ function hajPickerHtml() {
 let hajSeq = 0;
 async function loadMonth(cls, ym, onProgress) {
   const my = ++hajSeq;
-  const [y, m] = ym.split("-").map(Number);
-  const total = new Date(y, m, 0).getDate();
-  const dates = []; for (let d = 1; d <= total; d++) dates.push(y + "-" + pad2(m) + "-" + pad2(d));
+  const dates = monthDates(ym); /* শুধু আজ পর্যন্ত তারিখের তথ্যই আনা হবে */
   const data = {}; let failed = 0, i = 0;
   while (i < dates.length) {
     const slice = dates.slice(i, i + 8); i += 8;
@@ -566,7 +584,8 @@ function loadHajira() {
     const sid = student.studentUid || student.__key || ("student:" + code + ":" + student.roll);
     let p = 0, a = 0, l = 0;
     const allDates = monthDates(ym);
-    /* কার্যদিবস = মাসের সব তারিখ থেকে শুধু নির্ধারিত বন্ধ বাদ */
+    if (!allDates.length) { box.innerHTML = warn(isFutureMonth(ym) ? "এই মাস এখনো আসেনি। মাস এলে প্রতিদিনের হাজিরা তারিখ অনুযায়ী এখানে যোগ হবে।" : "এই মাসে কোনো তথ্য পাওয়া যায়নি।"); return; }
+    /* কার্যদিবস = আজ পর্যন্ত আসা তারিখ থেকে শুধু নির্ধারিত বন্ধ বাদ */
     const wd = allDates.filter(ds => !isHolidayFor(ds, code)).length;
     const rows = allDates.map(ds => {
       if (isHolidayFor(ds, code)) return `<div class="rw n"><div class="dt"><b>${fmtDate(ds)}</b><small>${weekday(ds)}</small></div><span class="bd none">🏖️ বন্ধ — ${esc(holidayLabel(ds))}</span></div>`;
@@ -584,7 +603,7 @@ function loadHajira() {
         <div class="cn a"><b>${bn(a)}</b><span>অনুপস্থিত</span></div>
         <div class="cn l"><b>${bn(l)}</b><span>ছুটি</span></div></div>
       <div>${rows}</div>
-      <p class="note">মাসের সব তারিখ সিরিয়ালে দেখানো হয়েছে; বন্ধ শুধু নির্ধারিত ছুটির দিনে।</p>
+      <p class="note">আজ পর্যন্ত তারিখ সিরিয়ালে দেখানো হয়েছে; বন্ধ শুধু নির্ধারিত ছুটির দিনে।</p>
       <a class="btn-o block" style="margin-top:10px" href="hajira.html">📝 হাজিরা খাতা পেজে যান</a>` +
       (r.failed ? warn(`${bn(r.failed)} দিনের তথ্য আনা যায়নি — হিসাব অসম্পূর্ণ হতে পারে।`) : "");
   };

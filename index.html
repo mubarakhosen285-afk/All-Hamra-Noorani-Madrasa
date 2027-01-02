@@ -5592,9 +5592,39 @@ section{
                     box.textContent = initialCh;
                 }
             }
+            function validateRecord(record) {
+                /* পরিচয় যাচাই: নাম+শ্রেণি+রোল না মিললে অন্য শিশু দেখানো যাবে না।
+                   একই নামের ঠিক একজন থাকলে বর্তমান শ্রেণি/রোলে হালনাগাদ হয়। */
+                if (!record || !record.studentName) return record;
+                let list = (Array.isArray(students) && students.length) ? students : null;
+                if (!list) {
+                    try { const c = JSON.parse(localStorage.getItem("ahnm_public_students_cache_v1") || "null"); if (c && Array.isArray(c.list) && c.list.length) list = c.list; } catch (_) {}
+                }
+                if (!list) return record;
+                const nm = String(record.studentName).trim().replace(/\s+/g, " ").toLowerCase();
+                const exact = list.filter(s => String(s.name || "").trim().replace(/\s+/g, " ").toLowerCase() === nm &&
+                    String(s.className || "").trim() === String(record.className || "").trim() &&
+                    String(s.roll ?? "") === String(record.studentRoll ?? ""));
+                if (exact.length === 1) return record;
+                const same = list.filter(s => String(s.name || "").trim().replace(/\s+/g, " ").toLowerCase() === nm);
+                if (exact.length === 0 && same.length === 1) {
+                    const s = same[0], idx = record.selectedIndex || 0;
+                    if (record.children && record.children[idx]) {
+                        record.children[idx].className = s.className;
+                        record.children[idx].studentRoll = s.roll;
+                        record.children[idx].photo = s.photo || record.children[idx].photo || "";
+                    }
+                    record.className = s.className; record.studentRoll = s.roll;
+                    record.photo = s.photo || record.photo || "";
+                    saveRecord(record);
+                    return record;
+                }
+                record.__mismatch = true;
+                return record;
+            }
             function updateStudentCard() {
                 if (!studentCard) return;
-                const record = getRecord();
+                const record = validateRecord(getRecord());
                 const guestAction = studentCard.querySelector(".vsc-action");
                 const guestLabel = studentCard.querySelector(".vsc-label");
                 setStudentAvatar(record && record.studentName ? record : null);
@@ -5608,6 +5638,15 @@ section{
                     studentCard.style.display = "block";
                     const swG = document.getElementById("visitorChildSwitch");
                     if (swG) { swG.replaceChildren(); swG.style.display = "none"; }
+                    return;
+                }
+                if (record.__mismatch) {
+                    document.getElementById("visitorStudentCardName").textContent = "⚠️ পরিচয় হালনাগাদ করুন";
+                    document.getElementById("visitorStudentCardMeta").textContent = "সংরক্ষিত পরিচয় বর্তমান তালিকার সাথে মিলছে না";
+                    if (guestLabel) guestLabel.textContent = "শ্রেণি/রোল বদলে গিয়ে থাকতে পারে";
+                    if (guestAction) guestAction.textContent = "পরিচয় আবার দিন ›";
+                    studentCard.dataset.guest = "yes";
+                    studentCard.style.display = "block";
                     return;
                 }
                 studentCard.dataset.guest = "";
@@ -5680,7 +5719,7 @@ section{
                     ledgerBtn.className = "identity-action";
                     ledgerBtn.textContent = "💳 বেতন খাতা দেখুন (মোবাইল নম্বর যাচাই)";
                     ledgerBtn.addEventListener("click", async () => {
-                        const selected = findStudent(record.studentRoll, record.className);
+                        const selected = students.find(s => String(s.name || "").trim() === String(record.studentName || "").trim() && String(s.roll) === String(record.studentRoll) && String(s.className || "") === String(record.className || ""));
                         if (!selected) {
                             alert("এই শিক্ষার্থীর বর্তমান তথ্য পাওয়া যায়নি। পৃষ্ঠা রিফ্রেশ করে আবার চেষ্টা করুন।");
                             return;

@@ -116,9 +116,9 @@ setTimeout(function () {
 window.__ahnmBooted = true;
 import {
   CLASSES, CODE_BY_NAME, NAME_BY_CODE, bn, esc, norm, normName, $, wireBack, headerHtml, MONTHS,
-  db, ref, get, loadStudents, cachedStudents, getIdentity, identityChildren, selectChild, isVerified, markVerified, studentCode, withTimeout,
+  db, ref, get, loadStudents, cachedStudents, getIdentity, identityChildren, selectChild, resolveIdentityStudent, isVerified, markVerified, studentCode, withTimeout,
   verifyFee, fetchVerifiedLedger, hasFeeToken, fetchMobileHint, mobileHintHtml
-} from "./app-core.js?v=20261215a";
+} from "./app-core.js?v=20270102a";
 
 $("hdr").innerHTML = headerHtml("হাজিরা খাতা", "index.html");
 wireBack($("stBack"), "index.html");
@@ -187,17 +187,25 @@ function holidayBanner(ds, cls) {
            : "<br>এই দিনে মাদ্রাসা বন্ধ ছিল, হাজিরা নেওয়া হয়নি।"));
 }
 /* একটাই তারিখ-ক্রমিক তালিকা: বন্ধের দিন আলাদা তালিকায় নয়, হাজিরার সিরিয়ালেই।
-   মুবারকের সিদ্ধান্ত (২০২৭-০১-০২): নির্বাচিত মাসের ১ তারিখ থেকে মাসের শেষ
-   তারিখ পর্যন্ত EVERY তারিখ সিরিয়ালে দেখাবে — কোনো তারিখ বাদ নয়, ভবিষ্যতের
-   তারিখও। প্রতিটি সারির অবস্থা: নির্ধারিত ছুটি হলে বন্ধ, হাজিরা প্রকাশিত হলে
+   মুবারকের সিদ্ধান্ত (২০২৭-০১-০২): তালিকায় শুধু আজ (ঢাকার তারিখ) পর্যন্ত
+   আসা তারিখগুলো সিরিয়ালে থাকবে — অতীত মাসে পুরো মাস ১–৩০/৩১, চলতি মাসে
+   ১ থেকে আজকের তারিখ, ভবিষ্যৎ মাসে একটাও নয়। প্রতিদিন নতুন তারিখ এলে
+   সেদিনের সারি নিজে যোগ হবে; ভবিষ্যতের তারিখ আগাম দেখানো হবে না।
+   প্রতিটি সারির অবস্থা: নির্ধারিত ছুটি হলে বন্ধ, হাজিরা প্রকাশিত হলে
    উপস্থিত/অনুপস্থিত/ছুটি, নইলে "হাজিরা প্রকাশ হয়নি"। শুক্রবার নিজে থেকে
    বাদও নয়, বন্ধও নয়। */
 function monthDates(ym) {
   const [y, m] = ym.split("-").map(Number);
   const total = new Date(y, m, 0).getDate(), out = [];
-  for (let d = 1; d <= total; d++) out.push(y + "-" + pad2(m) + "-" + pad2(d));
+  const today = todayStr();
+  for (let d = 1; d <= total; d++) {
+    const ds = y + "-" + pad2(m) + "-" + pad2(d);
+    if (ds > today) break; /* ভবিষ্যতের তারিখ তালিকায় আসবে না */
+    out.push(ds);
+  }
   return out;
 }
+const isFutureMonth = ym => ym > todayStr().slice(0, 7);
 const holidayBadge = ds => `<span class="bd none">🏖️ বন্ধ — ${esc(holidayLabel(ds))}</span>`;
 
 /* ---------- দিনের হাজিরা ---------- */
@@ -237,9 +245,7 @@ async function showDay() {
 let runSeq = 0;
 async function loadMonth(cls, ym, onProgress) {
   const my = ++runSeq;
-  const [y, m] = ym.split("-").map(Number);
-  const total = new Date(y, m, 0).getDate();
-  const dates = []; for (let d = 1; d <= total; d++) dates.push(y + "-" + pad2(m) + "-" + pad2(d));
+  const dates = monthDates(ym); /* শুধু আজ পর্যন্ত তারিখের তথ্যই আনা হবে */
   const data = {}; let failed = 0, i = 0;
   while (i < dates.length) {
     const slice = dates.slice(i, i + 8); i += 8;
@@ -264,15 +270,15 @@ async function showMonth() {
   if (r.failed && !days.length) { box.innerHTML = warn("মাসিক হাজিরা লোড করা যায়নি। ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।") + '<button type="button" class="btn-o block" id="mRetry">🔄 আবার চেষ্টা করুন</button>'; $("mRetry").addEventListener("click", showMonth); return; }
   await loadHolidays();
   const allDates = monthDates(ym);
-  /* কার্যদিবস = মাসের সব তারিখ থেকে শুধু নির্ধারিত বন্ধ বাদ */
+  if (!allDates.length) { box.innerHTML = warn(isFutureMonth(ym) ? "এই মাস এখনো আসেনি। মাস এলে প্রতিদিনের হাজিরা তারিখ অনুযায়ী এখানে যোগ হবে।" : "এই মাসে কোনো তথ্য পাওয়া যায়নি।"); return; }
+  /* কার্যদিবস = আজ পর্যন্ত আসা তারিখ থেকে শুধু নির্ধারিত বন্ধ বাদ */
   const workDays = allDates.filter(ds => !isHolidayFor(ds, cls));
-  if (!allDates.length) { box.innerHTML = warn("এই মাসে কোনো তথ্য পাওয়া যায়নি।"); return; }
   box.innerHTML = `<div class="rows">${allDates.map(ds => {
       if (isHolidayFor(ds, cls)) return `<div class="rw n"><div class="dt"><b>${fmtDate(ds)}</b><small>${weekday(ds)}${holidayClassNames(ds) ? " • শুধু " + esc(holidayClassNames(ds)) + " বন্ধ" : ""}</small></div>${holidayBadge(ds)}</div>`;
       if (!r.data[ds]) return `<div class="rw n"><div class="dt"><b>${fmtDate(ds)}</b><small>${weekday(ds)}</small></div><span class="bd none">হাজিরা প্রকাশ হয়নি</span></div>`;
       const c = r.data[ds].counts || {};
       return `<div class="rw p"><div class="dt"><b>${fmtDate(ds)}</b><small>${weekday(ds)} • অনুপস্থিত ${esc(bn(c.absent || 0))} • ছুটি ${esc(bn(c.leave || 0))}</small></div><span class="bd present">উপস্থিত ${esc(bn(c.present || 0))}</span></div>`; }).join("")}</div>
-    <div class="note">মাসের সব তারিখ সিরিয়ালে দেখানো হয়েছে। কার্যদিবস ${bn(workDays.length)} দিন (শুধু নির্ধারিত বন্ধ বাদে)।</div>` +
+    <div class="note">আজ পর্যন্ত তারিখ সিরিয়ালে দেখানো হয়েছে। কার্যদিবস ${bn(workDays.length)} দিন (শুধু নির্ধারিত বন্ধ বাদে)।</div>` +
     (r.failed ? warn(`${bn(r.failed)} দিনের তথ্য আনা যায়নি — তালিকা অসম্পূর্ণ হতে পারে।`) : "");
 }
 
@@ -300,7 +306,8 @@ async function showChild() {
   const id = child.studentUid || child.__key || ("student:" + code + ":" + child.roll);
   let p = 0, a = 0, l = 0;
   const allDates = monthDates(ym);
-  /* কার্যদিবস = মাসের সব তারিখ থেকে শুধু নির্ধারিত বন্ধ বাদ */
+  if (!allDates.length) { box.innerHTML = warn(isFutureMonth(ym) ? "এই মাস এখনো আসেনি। মাস এলে প্রতিদিনের হাজিরা তারিখ অনুযায়ী এখানে যোগ হবে।" : "এই মাসে কোনো তথ্য পাওয়া যায়নি।"); return; }
+  /* কার্যদিবস = আজ পর্যন্ত আসা তারিখ থেকে শুধু নির্ধারিত বন্ধ বাদ */
   const wd = allDates.filter(ds => !isHolidayFor(ds, code)).length;
   const rows = allDates.map(ds => {
     if (isHolidayFor(ds, code)) return `<div class="rw n"><div class="dt"><b>${fmtDate(ds)}</b><small>${weekday(ds)}</small></div>${holidayBadge(ds)}</div>`;
@@ -318,7 +325,7 @@ async function showChild() {
       <div class="cn a"><b>${bn(a)}</b><span>অনুপস্থিত</span></div>
       <div class="cn l"><b>${bn(l)}</b><span>ছুটি</span></div></div>
     <div class="rows">${rows}</div>
-    <div class="note">${esc(child.name)} (রোল ${esc(bn(child.roll))}, ${esc(child.className || "")}) — মাসের সব তারিখ সিরিয়ালে দেখানো হয়েছে; বন্ধ শুধু নির্ধারিত ছুটির দিনে।</div>` +
+    <div class="note">${esc(child.name)} (রোল ${esc(bn(child.roll))}, ${esc(child.className || "")}) — আজ পর্যন্ত তারিখ সিরিয়ালে দেখানো হয়েছে; বন্ধ শুধু নির্ধারিত ছুটির দিনে।</div>` +
     (r.failed ? warn(`${bn(r.failed)} দিনের তথ্য আনা যায়নি — হিসাব অসম্পূর্ণ হতে পারে।`) : "");
 }
 
@@ -349,7 +356,7 @@ function wireChildSwitch() {
 
 /* পরিচয় সংরক্ষিত থাকলে: শিক্ষার্থী আগে থেকেই ঠিক করা; শুধু মোবাইল নম্বর যাচাই (সার্ভারে) */
 async function initIdentityMode(idn) {
-  const code = CODE_BY_NAME[idn.className] || "";
+  let code = CODE_BY_NAME[idn.className] || "";
   cTop.innerHTML = `<div class="who"><span class="ic">${esc((idn.studentName || "ছ").trim()[0] || "ছ")}</span><div><b>${esc(idn.studentName || "")}</b><span>${esc(idn.className || "")} • রোল ${esc(bn(idn.studentRoll || ""))}</span></div></div>`
     + childSwitchHtml(idn);
   wireChildSwitch();
@@ -358,8 +365,9 @@ async function initIdentityMode(idn) {
   { const c0 = cachedStudents(); if (c0 && c0.list.length) list = c0.list; } /* ক্যাশ থাকলে যাচাইয়ের ফরম তাৎক্ষণিক */
   if (!list) { try { list = await loadStudents(); } catch (e) { const c = cachedStudents(); if (c) list = c.list; } }
   if (!list) { cBody.innerHTML = warn("শিক্ষার্থীর তথ্য আনা যায়নি। কিছুক্ষণ পর আবার চেষ্টা করুন।") + '<button type="button" class="btn-o block" id="idRetry">🔄 আবার চেষ্টা করুন</button>'; $("idRetry").addEventListener("click", () => initIdentityMode(idn)); return; }
-  const s = list.find(x => studentCode(x) === code && String(x.roll) === String(idn.studentRoll));
-  if (!s) { cBody.innerHTML = warn("আপনার নির্বাচিত শিক্ষার্থীর বর্তমান তথ্য পাওয়া যায়নি।") + '<a class="btn-o block" href="identity.html?back=hajira.html">✏️ পরিচয় পরিবর্তন করুন</a>'; return; }
+  const s = resolveIdentityStudent(list);
+  if (s) code = studentCode(s) || code;
+  if (!s) { cBody.innerHTML = warn("⚠️ সংরক্ষিত পরিচয়ের সাথে বর্তমান তালিকার তথ্য মিলছে না। ভুল শিক্ষার্থীর হাজিরা না দেখানোর জন্য থামানো হয়েছে — পরিচয় আবার দিন।") + '<a class="btn-o block" href="identity.html?back=hajira.html">✏️ পরিচয় পরিবর্তন করুন</a>'; return; }
 
   /* আগের যাচাই ও বৈধ টোকেন থাকলে টোকেন দিয়েই যাচাইকৃত তথ্য (ভর্তির তারিখ/পরিচয়-চাবিসহ) আনা হয় */
   if (isVerified(code, String(s.roll)) && hasFeeToken(code, String(s.roll))) {
